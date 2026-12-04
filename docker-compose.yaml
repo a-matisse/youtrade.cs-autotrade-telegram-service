@@ -10,8 +10,9 @@ services:
 
     command: >
       java 
-      --enable-preview 
-      -XX:+UseShenandoahGC
-      -Xms512m -Xmx1024m
-      -XX:ShenandoahGCHeuristics=adaptive
+      --enable-preview
+      -XX:ActiveProcessorCount=2
+      -XX:+UseSerialGC
+      -XX:TieredStopAtLevel=1
+      -Xmx256m
       -jar telegram-bot/target/telegram-bot-1.0.0.jar
