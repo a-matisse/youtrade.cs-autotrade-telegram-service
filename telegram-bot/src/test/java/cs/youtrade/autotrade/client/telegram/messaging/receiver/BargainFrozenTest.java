@@ -6,6 +6,7 @@ import cs.youtrade.autotrade.client.telegram.prototype.UserInitializer;
 import cs.youtrade.autotrade.client.telegram.prototype.UserRegistry;
 import cs.youtrade.autotrade.client.telegram.prototype.data.UserData;
 import cs.youtrade.autotrade.client.telegram.prototype.data.UserLanguage;
+import cs.youtrade.autotrade.client.util.emoji.DynamicEmoji;
 import cs.youtrade.autotrade.client.util.notification.buy.YTBargainFrozenNotification;
 import org.junit.jupiter.api.Test;
 
@@ -45,10 +46,12 @@ class BargainFrozenTest {
         assertTrue(receiver.consume(PAYLOAD, null));
         assertEquals(1, messages.size());
         String text = messages.getFirst();
-        assertTrue(text.contains("Торги на CSFloat приостановлены"));
-        assertTrue(text.contains("26.12.2026 20:40:00 UTC"));
-        assertTrue(text.contains("27.12.2026 02:40:00 UTC"));
-        assertTrue(text.contains("Повторов подряд: <b>2</b>"));
+        assertTrue(text.startsWith(DynamicEmoji.MARKET_MARKET.getEmoji()
+                + " <b>Торги на CSFloat приостановлены</b>\n\n<blockquote>"
+                + DynamicEmoji.BULLET_YELLOW.getEmoji() + " Причина: <b>Слишком частые предложения</b>\n"
+                + DynamicEmoji.CLOCK.getEmoji() + " от <b>26.12 20:40</b> до <b>27.12 02:40</b> UTC\n"
+                + DynamicEmoji.BULLET_YELLOW.getEmoji() + " Повторов подряд: <b>2</b></blockquote>\n\n"
+                + DynamicEmoji.MAP.getEmoji()), text);
         assertTrue(text.contains("Moderate") && text.contains("Account 1"));
         assertTrue(text.contains("→") && text.contains("Market.CS"));
         assertTrue(recipient.isBargainAllowed());
@@ -62,9 +65,11 @@ class BargainFrozenTest {
                 .replace("Moderate", "A&B").replace("Account 1", "<test>");
         assertTrue(receiver.consume(payload, null));
         String text = messages.getFirst();
-        assertTrue(text.contains("CSFloat bargaining paused"));
+        assertTrue(text.startsWith(DynamicEmoji.MARKET_MARKET.getEmoji()
+                + " <b>CSFloat bargaining paused</b>\n\n<blockquote>"));
+        assertTrue(text.contains("Reason: <b>Offers sent too frequently</b>"));
         assertTrue(text.contains("Consecutive repeats: <b>0</b>"));
-        assertTrue(text.contains("27.12.2026 02:40:00 UTC"));
+        assertTrue(text.contains("from <b>26.12 20:40</b> to <b>27.12 02:40</b> UTC"));
         assertTrue(text.contains("A&amp;B") && text.contains("&lt;test&gt;"));
     }
 

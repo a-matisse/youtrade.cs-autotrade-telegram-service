@@ -71,7 +71,7 @@ enum кнопок наборам находятся в `MenuTextBundles`; их �
 |---|---|---|---|---|
 | `notification/AccessNotifications` | [RU](notification/AccessNotifications_ru.properties) | [EN](notification/AccessNotifications_en.properties) | 15 | Подключён |
 | `notification/BalanceNotifications` | [RU](notification/BalanceNotifications_ru.properties) | [EN](notification/BalanceNotifications_en.properties) | 24 | Подключён |
-| `notification/BargainNotifications` | [RU](notification/BargainNotifications_ru.properties) | [EN](notification/BargainNotifications_en.properties) | 16 | Подключён |
+| `notification/BargainNotifications` | [RU](notification/BargainNotifications_ru.properties) | [EN](notification/BargainNotifications_en.properties) | 21 | Подключён |
 | `notification/BuyNotifications` | [RU](notification/BuyNotifications_ru.properties) | [EN](notification/BuyNotifications_en.properties) | 18 | Подключён |
 | `notification/InventoryNotifications` | [RU](notification/InventoryNotifications_ru.properties) | [EN](notification/InventoryNotifications_en.properties) | 8 | Подключён |
 | `notification/SellNotifications` | [RU](notification/SellNotifications_ru.properties) | [EN](notification/SellNotifications_en.properties) | 11 | Подключён |
