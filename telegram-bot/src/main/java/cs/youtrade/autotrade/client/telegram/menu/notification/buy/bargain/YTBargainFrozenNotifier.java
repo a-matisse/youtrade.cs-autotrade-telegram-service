@@ -13,11 +13,12 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Map;
 
 @Component
 public class YTBargainFrozenNotifier extends YTTextNotifier<YTBargainFrozenNotification> {
     private static final DateTimeFormatter UTC_TIME = DateTimeFormatter
-            .ofPattern("dd.MM.uuuu HH:mm:ss 'UTC'", Locale.ROOT)
+            .ofPattern("dd.MM HH:mm", Locale.ROOT)
             .withZone(ZoneOffset.UTC);
 
     public YTBargainFrozenNotifier(UserTextMessageSender sender, TelegramClient bot, BotTexts botTexts) {
@@ -27,21 +28,26 @@ public class YTBargainFrozenNotifier extends YTTextNotifier<YTBargainFrozenNotif
     @Override
     public String getText(UserData user, YTBargainFrozenNotification data) {
         var texts = botTexts.forUser(user, "notification.BargainNotifications");
+        String interval = texts.format("freeze-interval", Map.of(
+                "from", formatTime(data.getFrozenAt()),
+                "to", formatTime(data.getUnfreezeAt())));
         return String.format("""
                         %s <b>%s</b>
 
-                        %s
                         <blockquote>%s %s: <b>%s</b>
-                        %s %s: <b>%s</b>
+                        %s %s
                         %s %s: <b>%d</b></blockquote>
 
                         %s
                         """,
-                DynamicEmoji.WARNING.getEmoji(), texts.get("bargain-frozen"),
-                texts.get("freeze-reason"),
-                DynamicEmoji.CLOCK.getEmoji(), texts.get("frozen-at"), UTC_TIME.format(Instant.parse(data.getFrozenAt())),
-                DynamicEmoji.CLOCK.getEmoji(), texts.get("unfreeze-at"), UTC_TIME.format(Instant.parse(data.getUnfreezeAt())),
+                DynamicEmoji.MARKET_MARKET.getEmoji(), texts.get("bargain-frozen"),
+                DynamicEmoji.BULLET_YELLOW.getEmoji(), texts.get("reason"), texts.get("freeze-reason"),
+                DynamicEmoji.CLOCK.getEmoji(), interval,
                 DynamicEmoji.BULLET_YELLOW.getEmoji(), texts.get("repeat-count"), data.getRepeatCount(),
                 data.getTokenInfoStr(texts.inBundle("notification.SkinNotification")));
+    }
+
+    private static String formatTime(String timestamp) {
+        return "<b>" + UTC_TIME.format(Instant.parse(timestamp)) + "</b>";
     }
 }

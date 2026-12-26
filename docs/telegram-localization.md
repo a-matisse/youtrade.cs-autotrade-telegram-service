@@ -93,6 +93,24 @@ tutorial.button=Tutorial
 `tutorial.link` и `tutorial.button` разделены по смыслу: внутри русской фразы
 нужен предложный падеж, на кнопке — именительный.
 
+## Оформление уведомлений о торгах
+
+В [созданном торге](../telegram-bot/src/main/java/cs/youtrade/autotrade/client/telegram/menu/notification/buy/bargain/YTBargainCreatedNotifier.java)
+и [неудачном торге](../telegram-bot/src/main/java/cs/youtrade/autotrade/client/telegram/menu/notification/buy/bargain/YTBargainFailedNotifier.java)
+первая строка сочетает эмодзи статуса и короткий жирный заголовок.
+После пустой строки укажите предмет в `<code><b>…</b></code>`, если событие относится к предмету.
+Для события аккаунта сразу переходите к `<blockquote>`. Поместите причину и остальные
+детали внутрь цитаты, по одному факту на строку. Выделяйте значения жирным.
+
+Для [приостановки торгов](../telegram-bot/src/main/java/cs/youtrade/autotrade/client/telegram/menu/notification/buy/bargain/YTBargainFrozenNotifier.java)
+используйте 🧊 из [карточки аккаунта](../telegram-bot/src/main/java/cs/youtrade/autotrade/client/util/autotrade/util/accounts/FcdAccountV2Dto.java)
+(`purchaseFreezeStr`, `DynamicEmoji.MARKET_MARKET`). В цитате идут причина, один интервал
+с эмодзи часов и число повторов. Обе даты важны при переходе через полночь.
+Фраза «от {from} до {to} UTC» хранится в словаре целиком, без переноса и повторения часового пояса.
+
+После цитаты отделите пустой строкой [общий блок маршрута](../telegram-bot/src/main/java/cs/youtrade/autotrade/client/util/notification/YTSkinNotification.java)
+(`getTokenInfoStr`). Он выводит площадки, профиль и аккаунт и экранирует имена.
+
 ## Параметры и оформление внутри фразы
 
 `get(key)` возвращает строку без параметров. `format(key, arguments)` использует

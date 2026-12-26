@@ -1,0 +1,9 @@
+# YTATS-003 · Оформление BARGAIN_FROZEN
+
+26.12.2026 · Small · Основа main d7e31023919351bfc65b46abdedcfa771dbc3bb1. Оформление обновлено и проверено в отдельном рабочем дереве YTATS-003.
+
+[Уведомление](../../../telegram-bot/src/main/java/cs/youtrade/autotrade/client/telegram/menu/notification/buy/bargain/YTBargainFrozenNotifier.java) (стр. 20–52) использует тот же 🧊, что и [активный фриз в /accounts](../../../telegram-bot/src/main/java/cs/youtrade/autotrade/client/util/autotrade/util/accounts/FcdAccountV2Dto.java) (стр. 112–135). После заголовка сразу идёт цитата с причиной, интервалом и повторами. Маршрут и данные аккаунта по-прежнему выводит общий блок. Доставка и права не менялись.
+
+[Русская фраза](../../../telegram-bot/src/main/resources/i18n/notification/BargainNotifications_ru.properties) и [английская фраза](../../../telegram-bot/src/main/resources/i18n/notification/BargainNotifications_en.properties) (стр. 2–6) задают один интервал с общим UTC. Даты показаны с точностью до минуты по образцу [уведомления о выплате](../../../telegram-bot/src/main/java/cs/youtrade/autotrade/client/telegram/menu/notification/balance/YTBalanceMarketPayoutNotifier.java) (стр. 24). Год и секунды опущены для компактности. Правила собраны в [руководстве](../../telegram-localization.md) (стр. 96–113). В [оглавлении](../../../telegram-bot/src/main/resources/i18n/README.md) (стр. 74) указан проверенный размер обоих словарей — 21 ключ.
+
+Docker ytats003-final-full, Maven 3.9.15, JDK 25, mvn -B -ntp -o test. 26.12.2026 14:20:12 UTC, BUILD SUCCESS. По девяти отчётам Surefire в telegram-bot/target/ytats003-final/surefire-reports прошли 37 тестов без пропусков, включая [проверки сообщения](../../../telegram-bot/src/test/java/cs/youtrade/autotrade/client/telegram/messaging/receiver/BargainFrozenTest.java) (стр. 43–82). git diff --check без ошибок. Отправку в Telegram не запускали. Перенос длинной строки клиентом зависит от ширины экрана и шрифта.
