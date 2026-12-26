@@ -21,6 +21,7 @@ public enum YTNotificationType {
     BARGAIN_CREATED,
     BARGAIN_ACCEPTED,
     BARGAIN_FAILED,
+    BARGAIN_FROZEN,
     // Асинхронные уведомления из портфеля
     PORTFOLIO_UPLOADED,
     PORTFOLIO_RESTRICTED,

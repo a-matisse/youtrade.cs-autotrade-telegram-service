@@ -6,6 +6,9 @@ import cs.youtrade.autotrade.client.util.autotrade.dto.user.params.FcdParamsGetD
 import cs.youtrade.autotrade.client.util.emoji.DynamicEmoji;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.springframework.web.util.HtmlUtils;
+
+import java.nio.charset.StandardCharsets;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
@@ -24,9 +27,13 @@ public abstract class YTSkinNotification extends YTBaseNotification {
                         DynamicEmoji.MAP.getEmoji(),
                         getDirection(),
                         translations.get("parameters"),
-                        givenName,
+                        escapeName(givenName),
                         translations.get("account"),
-                        accountName);
+                        escapeName(accountName));
+    }
+
+    private static String escapeName(String name) {
+        return name == null ? "—" : HtmlUtils.htmlEscape(name, StandardCharsets.UTF_8.name());
     }
 
     public String getDirection() {
