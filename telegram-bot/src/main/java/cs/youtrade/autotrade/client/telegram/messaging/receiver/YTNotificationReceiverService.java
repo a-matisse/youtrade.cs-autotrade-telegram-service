@@ -11,6 +11,7 @@ import cs.youtrade.autotrade.client.telegram.menu.notification.buy.YTBuyFailedNo
 import cs.youtrade.autotrade.client.telegram.menu.notification.buy.bargain.YTBargainAcceptedNotifier;
 import cs.youtrade.autotrade.client.telegram.menu.notification.buy.bargain.YTBargainCreatedNotifier;
 import cs.youtrade.autotrade.client.telegram.menu.notification.buy.bargain.YTBargainFailedNotifier;
+import cs.youtrade.autotrade.client.telegram.menu.notification.buy.bargain.YTBargainFrozenNotifier;
 import cs.youtrade.autotrade.client.telegram.menu.notification.general.YTWaitNotifier;
 import cs.youtrade.autotrade.client.telegram.menu.notification.general.YTAccessNotifier;
 import cs.youtrade.autotrade.client.telegram.menu.notification.mafile.YTMaFileDeletedNotifier;
@@ -33,6 +34,7 @@ import cs.youtrade.autotrade.client.util.minio.dto.MinIODto;
 import cs.youtrade.autotrade.client.util.minio.dto.MinIOInputStream;
 import cs.youtrade.autotrade.client.util.notification.*;
 import cs.youtrade.autotrade.client.util.notification.buy.YTBargainNotification;
+import cs.youtrade.autotrade.client.util.notification.buy.YTBargainFrozenNotification;
 import cs.youtrade.autotrade.client.util.notification.buy.YTBuyCompletedNotification;
 import cs.youtrade.autotrade.client.util.notification.buy.YTBuyFailedNotification;
 import cs.youtrade.autotrade.client.util.notification.general.YTWaitNotification;
@@ -86,6 +88,7 @@ public class YTNotificationReceiverService implements IRedisConsumer<YTAnyNotifi
     private final YTBargainCreatedNotifier bargainCreatedNotifier;
     private final YTBargainAcceptedNotifier bargainAcceptedNotifier;
     private final YTBargainFailedNotifier bargainFailedNotifier;
+    private final YTBargainFrozenNotifier bargainFrozenNotifier;
     private final YTAccessNotifier accessNotifier;
     private final YTWelcomeMessageState welcomeMessageState;
 
@@ -154,6 +157,8 @@ public class YTNotificationReceiverService implements IRedisConsumer<YTAnyNotifi
                     bargainAcceptedNotifier.notify(user, GSON.fromJson(json, YTBargainNotification.class));
             case BARGAIN_FAILED ->
                     bargainFailedNotifier.notify(user, GSON.fromJson(json, YTBargainNotification.class));
+            case BARGAIN_FROZEN ->
+                    bargainFrozenNotifier.notify(user, GSON.fromJson(json, YTBargainFrozenNotification.class));
             case USER_BLOCKED, USER_UNBLOCKED, BARGAIN_ACCESS_GRANTED, BARGAIN_ACCESS_REVOKED -> {
                 YTAccessNotification access = GSON.fromJson(json, YTAccessNotification.class);
                 switch (notificationType) {
