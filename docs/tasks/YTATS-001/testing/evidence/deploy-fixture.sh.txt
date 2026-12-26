@@ -62,6 +62,13 @@ case "$cmd" in
       'inspect '*working_dir*) if [[ "$FAIL" == foreign ]]; then echo other; else echo "$APP_DIR"; fi ;;
       'inspect '*compose.service*) echo youtrade-autotrade-telegram-service ;;
       'inspect '*State.Running*) if [[ "$FAIL" == stopped ]]; then echo false; else echo true; fi ;;
+      'inspect '*"Telegram status="*)
+        [[ "$FAIL" != stopped ]] || exit 1
+        echo 'Telegram status=running exit=0 oom=false restarts=0'
+        echo 'health=starting checks=no-listener' ;;
+      'logs '*)
+        echo 'APPLICATION FAILED TO START'
+        echo 'PortInUseException: fixture-private-value' >&2 ;;
       'inspect '*) echo previous ;;
       'image inspect '*checkout*) if [[ "$FAIL" == foreign-tag ]]; then echo other; else echo "$APP_DIR"; fi ;;
       'image inspect '*) echo previous ;;
@@ -71,6 +78,7 @@ case "$cmd" in
         echo candidate > "$2" ;;
       'image tag '*) echo "$3" > "$TRACE.image" ;;
       'compose '*" up "*)
+        [[ "$COMPOSE_REMOVE_ORPHANS" == 0 && "$*" == *" --wait-timeout $START_TIMEOUT "* ]] || exit 3
         [[ "$*" == *" -d "* && "$*" == *" --wait "* && "$*" == *" --force-recreate "* ]] || exit 2
         if [[ "$FAIL" == start || "$FAIL" == stopped || "$FAIL" == restore-env || "$FAIL" == first-bad ]]; then [[ "$(cat "$TRACE.image")" == previous ]]; fi ;;
       'ps '*) echo old ;;
@@ -112,8 +120,16 @@ for FAIL in foreign build docs interrupt nginx api start stopped first-bad; do
   [[ "$(cat "$APP_DIR/default.env")" == example && ! -e "$WEB_ROOT/previous" ]]
   [[ "$(grep -c 'prune' "$TRACE" || :)" == 0 ]]
   case "$FAIL" in
-    start) [[ "$(grep -c ' up -d ' "$TRACE")" == 2 && "$(cat "$TRACE.image")" == previous ]] ;;
-    stopped) [[ "$(grep -c ' up -d ' "$TRACE")" == 1 ]]; grep -q ' create --no-build ' "$TRACE" ;;
+    start)
+      grep -q 'checks=no-listener' out
+      grep -q 'порт занят' out
+      grep -q 'Spring не запустился' out
+      ! grep -q 'fixture-private-value' out || exit 1
+      [[ "$(grep -c ' up -d ' "$TRACE")" == 2 && "$(cat "$TRACE.image")" == previous ]] ;;
+    stopped)
+      grep -q 'Диагностика Telegram неполна' out
+      grep -q 'Предыдущий контейнер создан без запуска' out
+      [[ "$(grep -c ' up -d ' "$TRACE")" == 1 ]]; grep -q ' create --no-build ' "$TRACE" ;;
     first-bad) grep -q ' rm --stop --force ' "$TRACE" ;;
     *) [[ "$(grep -c ' up -d ' "$TRACE" || :)" == 0 ]] ;;
   esac

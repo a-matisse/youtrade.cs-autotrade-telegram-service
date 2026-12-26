@@ -9,24 +9,26 @@ services:
         - bash
         - -ec
         - |
-          # В host-сети проверяем принадлежность слушающего сокета процессу приложения.
+          # В host-сети чужой процесс тоже может слушать этот порт.
           port="$${SERVER_PORT:-19884}"
-          [[ "$$port" =~ ^[0-9]+$$ ]]
-          hex="$$(printf '%04X' "$$port")"
-          for table in /proc/net/tcp /proc/net/tcp6; do
-            [[ -r "$$table" ]] || continue
-            while read -r slot address remote state queue timer retry uid timeout inode rest; do
-              [[ "$$state" == 0A && "$$address" == *:"$$hex" ]] || continue
-              for fd in /proc/1/fd/*; do
-                if [[ "$$(readlink "$$fd")" == "socket:[$$inode]" ]]; then exit 0; fi
-              done
-            done < "$$table"
+          [[ "$$port" =~ ^[0-9]{1,5}$$ ]] && (( 10#$$port > 0 && 10#$$port <= 65535 )) ||
+            { echo invalid-port; exit 1; }
+          hex="$$(printf '%04X' "$$((10#$$port))")"
+          tables=()
+          for table in /proc/net/tcp6 /proc/net/tcp; do
+            if [[ -r "$$table" ]]; then tables+=("$$table"); fi
           done
-          exit 1
+          (( $${#tables[@]} )) || { echo missing-tcp; exit 1; }
+          # Один readlink для всех дескрипторов. Часть может закрыться во время чтения.
+          readlink /proc/1/fd/* 2>/dev/null | awk -v port=":$$hex" '
+            FILENAME == "-" { if ($$0 ~ /^socket:\[[0-9]+\]$$/) sockets[$$0] = 1; next }
+            $$4 == "0A" && $$2 ~ (port "$$") && ("socket:[" $$10 "]") in sockets { ready=1; exit }
+            END { if (!ready) { print "no-listener"; exit 1 } }
+          ' - "$${tables[@]}"
       interval: 3s
-      timeout: 2s
+      timeout: 5s
       retries: 5
-      start_period: 45s
+      start_period: ${START_TIMEOUT:-120}s
     network_mode: "host"
     env_file:
       - ./default.env

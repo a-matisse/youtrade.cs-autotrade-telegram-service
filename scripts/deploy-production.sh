@@ -15,9 +15,11 @@ NGINX_CONFIG="${NGINX_CONFIG:-/etc/nginx/sites-available/default}"
 NGINX_ENABLED="${NGINX_ENABLED:-/etc/nginx/sites-enabled/default}"
 export IMAGE_NAME="${IMAGE_NAME:-youtrade.cs-autotrade-telegram-service}"
 SERVICE=youtrade-autotrade-telegram-service
+# Проект Compose может включать соседние сервисы, отсутствующие в этом файле.
+export COMPOSE_REMOVE_ORPHANS=0
 COMPOSE=(docker compose -f "$APP_DIR/docker-compose.yaml")
 PRUNE_MODE="${PRUNE_MODE:-project}"
-START_TIMEOUT="${START_TIMEOUT:-120}"
+export START_TIMEOUT="${START_TIMEOUT:-120}"
 ENV_FILE="$APP_DIR/default.env"
 IMAGE_LABEL="io.youtradecs.telegram.checkout=$APP_DIR"
 
@@ -53,9 +55,36 @@ SERVED_FILE="$BACKUP/served"
 DOCS_BOOTSTRAP_CONFIG="/etc/nginx/sites-available/youtradecs-docs-bootstrap"
 DOCS_BOOTSTRAP_ENABLED="/etc/nginx/sites-enabled/youtradecs-docs-bootstrap"
 
+diagnose_bot() {
+  local id
+  id="$("${COMPOSE[@]}" ps --all --quiet "$SERVICE")" || return 1
+  [[ -n "$id" && "$id" != *$'\n'* ]] || return 1
+  # Не печатаем переменные окружения, сообщения приложения и произвольный вывод проб.
+  docker inspect -f 'Telegram status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} restarts={{.RestartCount}}
+{{with .State.Health}}health={{.Status}} checks={{range .Log}}{{if eq .Output "no-listener\n"}}no-listener{{else if eq .Output "invalid-port\n"}}invalid-port{{else if eq .Output "missing-tcp\n"}}missing-tcp{{else if eq .Output "Health check exceeded timeout (5s)"}}timeout{{else}}code={{.ExitCode}}{{end}} {{end}}{{end}}' "$id" || return 1
+  timeout 5s docker logs --tail 250 "$id" 2>&1 | awk '
+    /PortInUseException|Address already in use/ { port=1 }
+    /Could not resolve placeholder|ConfigurationPropertiesBindException/ { config=1 }
+    /OutOfMemoryError/ { memory=1 }
+    /ConnectException|UnknownHostException|SocketTimeoutException/ { network=1 }
+    /Application run failed|APPLICATION FAILED TO START/ { failed=1 }
+    END {
+      if (port) print "Telegram: порт занят"
+      if (config) print "Telegram: ошибка конфигурации Spring"
+      if (memory) print "Telegram: не хватает памяти JVM"
+      if (network) print "Telegram: ошибка соединения"
+      if (failed) print "Telegram: Spring не запустился"
+    }'
+}
+
 start_bot() {
+  local rc
   "${COMPOSE[@]}" up -d --no-deps --no-build --pull never --force-recreate \
-    --wait --wait-timeout "$START_TIMEOUT" "$SERVICE"
+    --wait --wait-timeout "$START_TIMEOUT" "$SERVICE" || {
+      rc=$?
+      diagnose_bot >&2 || echo "Диагностика Telegram неполна." >&2
+      return "$rc"
+    }
 }
 
 restore_site() {
@@ -115,7 +144,11 @@ rollback() {
     if [[ "$WAS_RUNNING" == true ]]; then
       start_bot || bot_failed=1
     else
-      "${COMPOSE[@]}" create --no-build --pull never "$SERVICE" || bot_failed=1
+      if "${COMPOSE[@]}" create --no-build --pull never "$SERVICE"; then
+        echo "До установки Telegram был остановлен. Предыдущий контейнер создан без запуска." >&2
+      else
+        bot_failed=1
+      fi
     fi
   fi
   return $(( failed || bot_failed ))
