@@ -1,0 +1,13 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.site-header-inner>.site-nav').getByRole('link', { name: 'Документы', exact: true })
+
+    at /work/webapp/scripts/check-startup.mjs:62:106 {
+  name: 'TimeoutError'
+}
+
+Node.js v22.24.0
