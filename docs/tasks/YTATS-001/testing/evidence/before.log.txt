@@ -1,0 +1,377 @@
+trace {
+  LayoutCount: 60,
+  LayoutDuration: 0.008214,
+  RecalcStyleCount: 89,
+  TaskDuration: 0.14409000000000002,
+  ScriptDuration: 0.020193
+}
+[
+  [
+    '',
+    608,
+    608,
+    'Inter, system-ui, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    'orbit-deal',
+    245,
+    258,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    'orbit-deal',
+    245,
+    258,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    'orbit-deal',
+    245,
+    258,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    'module-meta',
+    367,
+    367,
+    'ui-monospace, SFMono-Regular, Consolas, monospace',
+    'rgb(162, 168, 164)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    'module-meta',
+    367,
+    367,
+    'ui-monospace, SFMono-Regular, Consolas, monospace',
+    'rgb(162, 168, 164)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    'module-meta',
+    367,
+    367,
+    'ui-monospace, SFMono-Regular, Consolas, monospace',
+    'rgb(162, 168, 164)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    'legend-gross',
+    149,
+    149,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(132, 43, 49)',
+    'rgba(0, 0, 0, 0)'
+  ]
+]
+reduce {
+  x: 945.250244140625,
+  y: 247.09234619140625,
+  width: 181.49951171875,
+  height: 133.3465576171875
+} undefined {
+  x: 948.788818359375,
+  y: 247.29763793945312,
+  width: 181.57861328125,
+  height: 133.40472412109375
+}
+tip { x: -37.5, y: 424.09375, width: 155, height: 72 }
+[
+  [
+    'site-control site-control--quiet site-control--icon site-theme-toggle',
+    34,
+    34,
+    'ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    'site-control site-control--solid site-account-link',
+    72,
+    72,
+    'ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(21, 26, 23)',
+    'rgb(231, 234, 230)'
+  ],
+  [
+    'site-control site-control--quiet site-control--icon',
+    34,
+    34,
+    'ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    'site-control site-control--solid site-control--large auth-page-login',
+    297,
+    297,
+    'ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(255, 255, 255)',
+    'rgb(54, 62, 56)'
+  ],
+  [
+    'site-control site-control--quiet site-control--icon',
+    34,
+    34,
+    'ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ]
+]
+[
+  [
+    'site-account site-account--portfolio',
+    129,
+    129,
+    'ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    'portfolio-section ',
+    311,
+    311,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgb(22, 26, 23)'
+  ],
+  [
+    'portfolio-section ',
+    311,
+    311,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgb(22, 26, 23)'
+  ],
+  [
+    'portfolio-section ',
+    311,
+    311,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgb(22, 26, 23)'
+  ],
+  [
+    'portfolio-valuation',
+    277,
+    277,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    77,
+    77,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    64,
+    64,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    77,
+    77,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    'portfolio-section portfolio-income',
+    311,
+    311,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgb(22, 26, 23)'
+  ],
+  [
+    '',
+    208,
+    208,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    208,
+    208,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    219,
+    219,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ]
+]
+[
+  [
+    'dark',
+    360,
+    364,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(23, 32, 51)',
+    'rgb(243, 245, 248)'
+  ],
+  [
+    'site-account site-account--portfolio',
+    191,
+    191,
+    'ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    162,
+    162,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    224,
+    224,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    216,
+    216,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    83,
+    128,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    82,
+    128,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    83,
+    83,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    82,
+    82,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    77,
+    77,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    64,
+    64,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    77,
+    77,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    208,
+    208,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    208,
+    208,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    219,
+    219,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(160, 167, 162)',
+    'rgba(0, 0, 0, 0)'
+  ]
+]
+before 810.625
+during 699.84375
+after 810.625
+[
+  [
+    '',
+    297,
+    297,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(231, 234, 230)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    0,
+    0,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(184, 74, 82)',
+    'rgba(0, 0, 0, 0)'
+  ],
+  [
+    '',
+    0,
+    0,
+    'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif',
+    'rgb(184, 74, 82)',
+    'rgba(0, 0, 0, 0)'
+  ]
+]
+[]

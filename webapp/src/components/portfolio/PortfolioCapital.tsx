@@ -1,5 +1,6 @@
-import {useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import type {PortfolioBreakdown, PortfolioCapital, PortfolioSummary} from '../../api/portfolioTypes'
+import {useChoice} from '../../hooks/preferences'
 import {PortfolioAmount} from './PortfolioAmount'
 import {PortfolioMetrics} from './PortfolioSection'
 import icons from '../../../../shared/site/icons.svg?no-inline'
@@ -25,17 +26,44 @@ function saleBalances(portfolios: PortfolioBreakdown[]) {
   return {available: total('availableUsd'), pending: total('pendingUsd')}
 }
 
+function BalanceHint({pending = false}: {pending?: boolean}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLButtonElement>(null)
+  const label = pending ? 'В ожидании' : 'Доступно'
+  useEffect(() => {
+    if (!open) return
+    const close = (event: Event) => {
+      if (!ref.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+  return <button type="button" ref={ref} className="site-control site-control--quiet site-control--icon balance-hint"
+    aria-label={label} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
+    onPointerEnter={event => { if (event.pointerType !== 'touch') setOpen(true) }}
+    onPointerLeave={event => { if (event.pointerType !== 'touch') setOpen(false) }}
+    onClick={() => setOpen(true)}>
+    <svg aria-hidden="true"><use href={icons + (pending ? '#snowflake' : '#flame')}/></svg>
+    {open && <span role="tooltip">{label}</span>}
+  </button>
+}
+
 function BalancePair({title, available, pending}: {title: string; available: number | null; pending: number | null}) {
   return <div className="portfolio-balance-row">
     <h3>{title}</h3>
     <dl className="portfolio-balance-pair">
       <div>
         <dt className="portfolio-visually-hidden">Доступно</dt>
-        <dd><svg aria-hidden="true"><use href={`${icons}#flame`}/></svg><PortfolioAmount value={available}/></dd>
+        <dd><BalanceHint/><PortfolioAmount value={available}/></dd>
       </div>
       <div className="portfolio-pending-balance">
         <dt className="portfolio-visually-hidden">В ожидании</dt>
-        <dd><svg aria-hidden="true"><use href={`${icons}#snowflake`}/></svg><PortfolioAmount value={pending}/></dd>
+        <dd><BalanceHint pending/><PortfolioAmount value={pending}/></dd>
       </div>
     </dl>
   </div>
@@ -70,8 +98,8 @@ export function PortfolioCapitalDetails({summary}: {summary: PortfolioSummary}) 
   </>
 }
 
-export function PortfolioDistribution({capital}: {capital: PortfolioCapital}) {
-  const [selectedKind, setSelectedKind] = useState<string | null>(null)
+export function PortfolioDistribution({capital, owner, tdpId}: {capital: PortfolioCapital; owner: number; tdpId: number | null}) {
+  const [selectedKind, setSelectedKind] = useChoice<string>(owner, 'segment-' + tdpId, '', value => ['sale','items','buy'].includes(value), false)
   const {buyAvailableUsd, buyPendingUsd, saleCashEstimatedUsd, inventoryEstimatedUsd} = capital
   const buy = buyAvailableUsd === null || buyPendingUsd === null ? null : buyAvailableUsd + buyPendingUsd
   const buckets = [
@@ -79,6 +107,7 @@ export function PortfolioDistribution({capital}: {capital: PortfolioCapital}) {
     {kind: 'sale', label: 'Продажа', value: saleCashEstimatedUsd},
     {kind: 'items', label: 'Предметы', value: inventoryEstimatedUsd},
   ]
+  const incomplete = capital.partial || buckets.some(bucket => bucket.value === null)
   const total = buckets.reduce((sum, bucket) => sum + (bucket.value ?? 0), 0)
   let offset = 0
   const segments = total > 0 ? buckets.filter(bucket => (bucket.value ?? 0) > 0).map(bucket => {
@@ -91,7 +120,7 @@ export function PortfolioDistribution({capital}: {capital: PortfolioCapital}) {
   const active = selected ?? segments.reduce<(typeof segments)[number] | undefined>((largest, segment) =>
     !largest || segment.percent > largest.percent ? segment : largest, undefined)
 
-  return <div className="portfolio-distribution">
+  return <><div className="portfolio-distribution">
     <div className="portfolio-distribution-ring">
       <svg viewBox="-4 -4 108 108" role="group" aria-label="Доли капитала">
         <circle className="portfolio-distribution-track" cx="50" cy="50" r="38"/>
@@ -106,14 +135,17 @@ export function PortfolioDistribution({capital}: {capital: PortfolioCapital}) {
           />
         })}
       </svg>
-      {active && <output className="portfolio-distribution-percent" data-kind={active.kind}>
+      {active ? <output className="portfolio-distribution-percent" data-kind={active.kind}>
         <PortfolioAmount key={active.kind} value={active.percent} percent/>
-      </output>}
+      </output> : <span className="portfolio-distribution-percent">
+        {incomplete ? '—' : <PortfolioAmount value={0}/>}
+      </span>}
     </div>
     <dl className="portfolio-distribution-legend">
-      {buckets.map(({kind, label, value}) => <div key={kind} data-kind={kind}>
+      {buckets.map(({kind, label, value}) => <div key={kind} data-kind={kind} data-active={active?.kind === kind}>
         <dt>{label}</dt><dd><PortfolioAmount value={value}/></dd>
       </div>)}
     </dl>
   </div>
+  {incomplete && <p className="portfolio-note">{active ? 'Доли рассчитаны по доступным данным' : 'Недостаточно данных для расчёта долей'}</p>}</>
 }

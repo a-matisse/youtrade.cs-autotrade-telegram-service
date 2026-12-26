@@ -1,0 +1,23 @@
+const fs=require('fs'), hash=x=>require('crypto').createHash('sha256').update(x).digest('hex')
+function files(ver){
+ const tar=require('zlib').gunzipSync(fs.readFileSync('.tmp/'+ver+'.tgz'))
+ const map=new Map()
+ for(let i=0;i+512<=tar.length;){
+  const s=(a,b)=>tar.subarray(i+a,i+b).toString().split(String.fromCharCode(0))[0]
+  const file=s(0,100)
+  if(!file)break
+  const size=parseInt(s(124,136),8)
+  if(!Number.isInteger(size))throw Error(file)
+  if(s(156,157)==='0')map.set(file,hash(tar.subarray(i+512,i+512+size)))
+  i+=512+512*Math.ceil(size/512)
+ }
+ return map
+}
+const a=files('round8'),b=files('round9')
+console.log(a.size,b.size)
+for(const pre of ['webapp/dist/','user-docs/.vitepress/dist/','webapp/scripts/']){
+ const names=[...new Set([...a.keys(),...b.keys()])].filter(n=>n.startsWith(pre)).sort()
+ const differences=names.filter(n=>a.get(n)!==b.get(n))
+ console.log(pre,names.length,differences.length,differences.slice(0,6))
+ for(const files of [a,b])console.log(hash(JSON.stringify(names.map(n=>[n,files.get(n)]))))
+}

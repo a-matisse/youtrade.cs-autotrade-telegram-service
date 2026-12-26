@@ -1,0 +1,9 @@
+for(const [n,url] of Object.entries({home:'/',terms:'/terms',auth:'/auth',err:'/404',callback:'/auth/callback',guard:'/dashboard',desk:'/dashboard',signed:'/',signedterms:'/terms',help:docs+'/'})){
+if(n==='desk'){await login(p);await wait(1100)}else await go(url)
+log(n,p.url(),await measure());await shot(n,560,true)
+if(['desk','signed','signedterms'].includes(n)){await openProfile(p);log(JSON.stringify(await head()));await shot(n+'menu');await p.mouse.move(0,300)}
+for(let [w,h] of [[360,800],[390,844],[430,932],[768,1024],[1280,720],[1920,1080],[2560,1440]]){
+await size(w,h);await wait(75);let m=await measure();if(m.length>2||m[0]>w)log(w,JSON.stringify(m));if(w===360||n==='desk'||n==='home')await shot(n+w,360)}
+await size(1440)
+}
+log(errors)

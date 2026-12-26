@@ -1,0 +1,75 @@
+v22.24.0
+{ checked: 6969, denseSamples: 289, denseSegments: 49 }
+{
+  width: 180,
+  retained: 180,
+  lostPeak: 3.4005849330828823,
+  startShiftSeconds: 300
+}
+{ width: 181, retained: 181, lostPeak: 0, startShiftSeconds: 300 }
+{ width: 640, retained: 289, lostPeak: 0, startShiftSeconds: 0 }
+
+added 182 packages, and audited 183 packages in 11s
+
+47 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+found 0 vulnerabilities
+found 0 vulnerabilities
+
+> youtrade-webapp@0.1.0 lint
+> eslint .
+
+
+/work/webapp/src/main.tsx
+  10:10  warning  Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components
+
+/work/webapp/src/pages/DataPages.tsx
+  36:8  warning  React Hook useEffect has a missing dependency: 'q'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 2 problems (0 errors, 2 warnings)
+
+
+> youtrade-webapp@0.1.0 build
+> tsc -b && vite build && node scripts/prerender.mjs
+
+vite v6.4.6 building for production...
+transforming...
+✓ 111 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/.vite/manifest.json                              0.59 kB │ gzip:  0.25 kB
+dist/assets/icons-BOkNAvkp.svg                        2.59 kB │ gzip:  0.90 kB
+dist/index.html                                       6.17 kB │ gzip:  2.25 kB
+dist/assets/youtrade-mark-transparent-CkCo9hbr.png  220.07 kB
+dist/assets/index-CAJkl5EJ.css                       93.79 kB │ gzip: 19.34 kB
+dist/assets/index-PqjZgNhg.js                       288.27 kB │ gzip: 94.28 kB
+✓ built in 2.43s
+
+added 129 packages, and audited 130 packages in 6s
+
+39 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+found 0 vulnerabilities
+
+> youtradecs-user-docs@1.0.0 build
+> vitepress build
+
+
+  vitepress v1.6.4
+
+- building client + server bundles...
+✓ building client + server bundles...
+- rendering pages...
+✓ rendering pages...
+- generating sitemap...
+✓ generating sitemap...
+build complete in 5.83s.

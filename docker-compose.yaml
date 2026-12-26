@@ -1,15 +1,38 @@
-version: '3.8'
 services:
 
   youtrade-autotrade-telegram-service:
-    image: youtrade.cs-autotrade-telegram-service
-    restart: on-failure
+    image: ${IMAGE_NAME:-youtrade.cs-autotrade-telegram-service}
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          # В host-сети проверяем принадлежность слушающего сокета процессу приложения.
+          port="$${SERVER_PORT:-19884}"
+          [[ "$$port" =~ ^[0-9]+$$ ]]
+          hex="$$(printf '%04X' "$$port")"
+          for table in /proc/net/tcp /proc/net/tcp6; do
+            [[ -r "$$table" ]] || continue
+            while read -r slot address remote state queue timer retry uid timeout inode rest; do
+              [[ "$$state" == 0A && "$$address" == *:"$$hex" ]] || continue
+              for fd in /proc/1/fd/*; do
+                if [[ "$$(readlink "$$fd")" == "socket:[$$inode]" ]]; then exit 0; fi
+              done
+            done < "$$table"
+          done
+          exit 1
+      interval: 3s
+      timeout: 2s
+      retries: 5
+      start_period: 45s
     network_mode: "host"
     env_file:
       - ./default.env
 
     command: >
-      java 
+      java
       --enable-preview
       -XX:ActiveProcessorCount=2
       -XX:+UseSerialGC

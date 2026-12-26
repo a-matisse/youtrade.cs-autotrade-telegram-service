@@ -5,6 +5,7 @@ export function closeHeaderMenus(header: HTMLElement, except?: HTMLDetailsElemen
 }
 
 export function bindHeaderMenus(header: HTMLElement) {
+  const pinned = new WeakSet<HTMLDetailsElement>()
   let restoringFocus = false
   let profileCloseTimer: number | undefined
   const outside = (event: Event) => {if (!header.contains(event.target as Node)) closeHeaderMenus(header)}
@@ -16,16 +17,28 @@ export function bindHeaderMenus(header: HTMLElement) {
     restoringFocus = false
   }
   const select = (event: Event) => {
+    const menu = (event.target as Element).closest('.site-profile-trigger')?.closest<HTMLDetailsElement>('details')
+    if (menu) {
+      event.preventDefault()
+      const open = !menu.open || !pinned.has(menu)
+      closeHeaderMenus(header, menu)
+      menu.open = open
+      if (open) pinned.add(menu)
+      else pinned.delete(menu)
+      return
+    }
     if ((event.target as Element).closest('a,button')) closeHeaderMenus(header)
   }
   const toggle = (event: Event) => {
-    if (event.target instanceof HTMLDetailsElement && event.target.open) closeHeaderMenus(header, event.target)
+    if (!(event.target instanceof HTMLDetailsElement)) return
+    if (event.target.open) closeHeaderMenus(header, event.target)
+    else pinned.delete(event.target)
   }
   const focusProfile = (event: FocusEvent) => {
     const element = event.target as Element
     if (restoringFocus || !element.matches('.site-profile-trigger:focus-visible')) return
     const menu = element.closest<HTMLDetailsElement>('.site-profile')
-    if (menu) {closeHeaderMenus(header, menu); menu.open = true}
+    if (menu && !menu.open) {pinned.delete(menu); closeHeaderMenus(header, menu); menu.open = true}
   }
   const blurProfile = (event: FocusEvent) => {
     const menu = (event.target as Element).closest<HTMLDetailsElement>('.site-profile')
@@ -39,6 +52,7 @@ export function bindHeaderMenus(header: HTMLElement) {
       if (event.pointerType === 'touch' || !window.matchMedia('(hover: hover)').matches) return
       window.clearTimeout(profileCloseTimer)
       closeHeaderMenus(header, menu)
+      if (!menu.open) pinned.delete(menu)
       menu.open = true
     } else if (!menu.contains(document.activeElement)) {
       profileCloseTimer = window.setTimeout(() => {

@@ -1,0 +1,16 @@
+const fs=require('fs')
+const ext='/tmp/ext'
+fs.mkdirSync(ext,{recursive:true})
+fs.writeFileSync(ext+'/manifest.json',JSON.stringify({manifest_version:3,name:'Local zoom check',version:'1.0',permissions:['tabs'],background:{service_worker:'worker.js'}}))
+fs.writeFileSync(ext+'/worker.js','chrome.runtime.onInstalled.addListener(()=>{});')
+const c=await playwright.chromium.launchPersistentContext('/tmp/zoom-profile',{channel:'chromium',headless:true,viewport:null,args:['--window-size=1440,900','--disable-extensions-except='+ext,'--load-extension='+ext]})
+const sw=c.serviceWorkers()[0]||await c.waitForEvent('serviceworker',{timeout:7000})
+await c.route('https://**',route=>route.abort())
+const p=c.pages()[0]||await c.newPage()
+await login(p)
+for(const z of [1,1.25,1.5,2]){
+console.log(await sw.evaluate(async z=>{const t=(await chrome.tabs.query({active:true}))[0];await chrome.tabs.setZoom(t.id,z);return chrome.tabs.getZoom(t.id)},z))
+await p.waitForTimeout(400)
+console.log(await p.evaluate(()=>[innerWidth,devicePixelRatio,document.documentElement.scrollWidth,document.documentElement.clientWidth,getComputedStyle(document.querySelector('.portfolio-valuation dl')).gridTemplateColumns]))
+}
+await c.close()

@@ -1,0 +1,27 @@
+const stat=async()=>log(p.url(),await p.locator('select').evaluateAll(es=>es.map(e=>e.value)),await L('.site-account').boundingBox())
+await login(p);await wait(800)
+const period=p.getByRole('combobox',{name:'Период',exact:true}),status=p.getByRole('combobox',{name:'Статус',exact:true}),port=p.getByRole('combobox',{name:'Портфель',exact:true})
+await period.selectOption('7');await status.selectOption('LISTED');await stat()
+await size(960);await wait(100);await size(961);await wait(200);await stat();await shot('threshold')
+await size(1440);await port.selectOption('5');await wait(200);await stat()
+await L('[aria-label="Скрывать суммы"]').click();await stat();await shot('hidden')
+await p.reload();await wait(900);await stat();await L('[aria-label="Скрывать суммы"]').click()
+await L('.site-theme-toggle').click();await wait(350);await openProfile(p);await shot('lightmenu')
+await p.keyboard.press('Escape');log('focus',await p.evaluate(()=>document.activeElement.className))
+await L('.portfolio-chart-plot').hover();await shot('light');await period.selectOption('7');await L('.site-brand').click();await wait(300);await p.goBack();await wait(600);await stat()
+await p.goForward();await wait(350)
+for(const url of ['/accounts','/portfolio','/parameters','/dictionaries','/home','/connect-bot','/auth','/offers']){await navigate(p,url);await wait(180);log(url,p.url())}
+for(const lang of ['en','ka']){await L('[lang='+lang+'].site-control').click();await wait(400);await size(360,800);await shot(lang);log(await measure())}
+await p.reload();await wait(550);log('lang',await L('.document-languages [aria-pressed=true]').innerText())
+await p.route('**/overview/documents*',r=>r.fulfill({json:[]}));await go('/terms');await shot('emptyterms')
+await p.route('**/user/service-wallet*',async r=>{const res=await r.fetch();await r.fulfill({json:{...await res.json(),serviceBalanceUsd:123456789.12}})})
+let mode='big'
+await p.route('**/portfolio/history?*',async r=>{const res=await r.fetch(),h=await res.json();if(mode==='err')return r.fulfill({status:503,json:{}});if(mode==='slow')await wait(1600);if(mode==='one')h.points=h.points.slice(0,1);if(mode==='empty')h.points=[];if(mode==='big')h.points.forEach(x=>x.capital.totalCapitalUsd+=123456789);await r.fulfill({json:h}).catch(()=>{})})
+await go('/dashboard');await L('.portfolio-chart-plot').hover();await shot('big');log('big',await measure(),await head())
+for(const v of ['empty','err','one','slow']){mode=v;await period.selectOption(['err','slow'].includes(v)?'30':'7');await wait(400);await shot(v);log(v,await L('.portfolio-charts').innerText())}
+await size(1440);await wait(1500);await shot('onewide')
+await p.unrouteAll({behavior:'wait'})
+await go('/dashboard')
+for(let w of [359,360,361,539,540,541,619,620,621,799,800,801,959,960,961,1099,1100,1101,1152,960,720]){await size(w);await wait(70);log(w,await L('.portfolio-chart-plot').boundingBox(),JSON.stringify(await measure()))}
+await size(390,844);await L('.site-mobile-nav summary').click();await shot('mobilenav')
+log('errors',errors)

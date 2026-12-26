@@ -1,0 +1,24 @@
+let tiles=[]
+for(let status of [400,401,403,404,405,408,410,413,414,415,422,429,500,501,502,503,504]){
+await size(360,800);await p.goto(origin+'/errors/'+status+'.html');await shot('s'+status,120);log(status,await L('h1').allTextContents(),await p.evaluate(()=>document.documentElement.scrollWidth));tiles.push({input:'/out/s'+status+'s.png',left:tiles.length%6*120,top:Math.floor(tiles.length/6)*270})}
+await sharp({create:{width:720,height:810,channels:3,background:'#555'}}).composite(tiles).png().toFile('/out/statics.png')
+await size(1440)
+await login(p);await wait(600)
+for(let w of [361,801,960,961,1440]){await size(w);await wait(200);log(w,await p.evaluate(()=>Array.from(document.querySelectorAll('dt')).filter(e=>e.clientWidth<e.scrollWidth).map(e=>[e.innerText,e.clientWidth,e.scrollWidth])));await shot('audit'+w,480,true)}
+await L('.site-profile-trigger').hover();await wait(300);await p.screenshot({path:'/out/crop.png',clip:{x:1080,y:14,width:250,height:140}})
+await p.mouse.move(0,300)
+await size(390,844)
+let step=0
+await p.route('**/user/portfolio/history?*',async r=>{let res=await r.fetch();let h=await res.json();if(new URL(r.request().url()).searchParams.get('until_seconds')-new URL(r.request().url()).searchParams.get('from_seconds')===604800)await wait(1200);await r.fulfill({json:h}).catch(()=>{})})
+const period=L('.portfolio-filters label:nth-child(2) select'),box=async()=>log('geometry',await L('.portfolio-overview').boundingBox(),await L('.portfolio-chart-dates').allTextContents())
+await box();await period.selectOption('7');await wait(350);await box();await period.selectOption('1');await wait(450);await box();await wait(1100);await box()
+await p.route('**/user/portfolio',async r=>{const res=await r.fetch(),d=await res.json();Object.assign(d.capital,step===0?{partial:true,inventoryEstimatedUsd:null}:step===1?{buyAvailableUsd:0,buyPendingUsd:0,inventoryEstimatedUsd:0,saleCashEstimatedUsd:0,totalCapitalUsd:0}:{buyAvailableUsd:12345678.12,totalCapitalUsd:12345838.12});d.portfolios[0].name='VeryLong'.repeat(14);await r.fulfill({json:d})})
+for(step=0;step<3;step++){await go('/dashboard');await shot('partial'+step,330,true);log(step,await measure())}
+await p.unrouteAll({behavior:'wait'})
+for(let z of [1,1.25,1.5,2]){
+let c=await newContext({viewport:{width:Math.floor(1440/z),height:Math.floor(900/z)},deviceScaleFactor:z,storageState:await ctx.storageState(),locale:'ru-RU'}),a=await c.newPage();await a.goto(origin+'/dashboard');await wait(550);log(z,a.url(),await a.evaluate(()=>[innerWidth,devicePixelRatio,document.documentElement.scrollWidth,!!document.querySelector('.portfolio-table')]));await a.screenshot({path:'/out/zoom'+z+'.png'});await ctx.addCookies(await c.cookies());await c.close()}
+const touch=await newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,locale:'ru-RU'}),t=await touch.newPage();t.setDefaultTimeout(5000);await login(t);await wait(400);let plot=t.locator('.portfolio-chart-plot')
+await plot.tap();log('tap tooltip',await t.locator('.portfolio-chart-tooltip').count(),await t.locator('.site-actions .site-control').evaluateAll(es=>es.map(e=>[e.className,e.offsetWidth,e.offsetHeight])));await t.screenshot({path:'/out/touch.png'})
+await t.locator('.site-profile-trigger').tap();await t.screenshot({path:'/out/touchmenu.png'})
+await go(docs+'/faq');await L('.VPLocalNav button').click();await wait(420);await shot('sidebar')
+log(errors)

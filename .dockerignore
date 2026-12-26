@@ -1,0 +1,9 @@
+**
+!pom.xml
+!telegram-bot/
+telegram-bot/**
+!telegram-bot/pom.xml
+!telegram-bot/src/
+!telegram-bot/src/**
+**/*.env
+**/.env*

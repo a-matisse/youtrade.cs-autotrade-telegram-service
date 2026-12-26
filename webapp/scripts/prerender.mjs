@@ -63,10 +63,10 @@ try {
 
   const {ErrorPage} = await vite.ssrLoadModule('/src/pages/ErrorPage.tsx')
   const errorStyles = await readFile(join(root, 'src/pages/ErrorPage.css'), 'utf8')
-  const sharedStyles = await Promise.all(['palette', 'buttons', 'currency', 'header', 'footer'].map(name =>
+  const sharedStyles = await Promise.all(['palette', 'tokens', 'buttons', 'currency', 'header', 'footer'].map(name =>
     readFile(join(root, `../shared/site/${name}.css`), 'utf8')))
   const shellStyles = sharedStyles.join('\n').replace(/^@import.*$/gm, '')
-  const errorLogo = `data:image/png;base64,${(await readFile(join(root, 'public/favicon-64.png'))).toString('base64')}`
+  const errorLogo = `data:image/png;base64,${(await readFile(join(output, logo))).toString('base64')}`
   const embeddedIcons = (await readFile(join(root, '../shared/site/icons.svg'), 'utf8'))
     .replace('<svg ', '<svg aria-hidden="true" style="display:none" ')
   const errors = join(output, 'errors')
@@ -84,7 +84,7 @@ try {
 <meta name="theme-color" content="#111412"/>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"/>
 <title>Ошибка ${status} — Y.CS</title>
-<style>html,body{margin:0;min-width:320px}body{font-family:var(--site-header-font)}${shellStyles}${errorStyles}</style>
+<style>html,body{margin:0}body{font-family:var(--site-header-font)}${shellStyles}${errorStyles}</style>
 </head><body>${embeddedIcons}${errorMarkup}</body></html>`
     await writeFile(join(errors, `${status}.html`), errorHtml)
   }

@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# Run only in a disposable Linux container with --network none, no Docker socket and fake env.
+set -Eeuo pipefail
+[[ -e /.dockerenv && ! -S /var/run/docker.sock && "$EUID" == 0 ]] || exit 2
+base="$(mktemp -d)"
+export APP_DIR="$base/app" WEB_ROOT="$base/site" DOCS_ROOT="$base/articles" OLD_WEB_ROOT="$base/old"
+export NGINX_CONFIG="$base/nginx" NGINX_ENABLED="$base/enabled" REPO_URL="$base/repo"
+export GITHUB_TOKEN=dummy TRACE="$base/trace" PATH="$base/bin:$PATH"
+mkdir -p "$base/bin" "$OLD_WEB_ROOT" "$REPO_URL"/{webapp,user-docs,docs,scripts}
+touch "$OLD_WEB_ROOT/index.html"
+echo old-config > "$NGINX_CONFIG"
+ln -s "$NGINX_CONFIG" "$NGINX_ENABLED"
+echo new-config > "$REPO_URL/docs/nginx-youtradecs.xyz.conf"
+echo example > "$base/default.env"
+cd "$REPO_URL"
+cp /fixture/{install-youtrade.sh,uninstall-youtrade.sh,docker-compose.yaml} .
+cp /fixture/scripts/deploy-production.sh scripts/
+# Isolate system paths and the Ubuntu check from the host.
+sed -i '/^if .*os-release/,/^fi/d' install-youtrade.sh
+sed -i "s|/etc/letsencrypt/live/docs.youtradecs.xyz/fullchain.pem|$base/cert|g;s|/etc/nginx/sites-available/|$base/|g;s|/etc/nginx/sites-enabled/|$base/links-|g" scripts/deploy-production.sh
+touch "$base/cert"
+cp install-youtrade.sh "$base/"
+touch webapp/package.json user-docs/package.json
+git init -q -b main
+git add .
+git -c user.email=fixture@example.org -c user.name=fixture commit -qm fixture
+cat > "$base/bin/mock" <<'MOCK'
+#!/usr/bin/env bash
+set -eu
+cmd="$(basename "$0")"
+echo "$cmd $*" >> "$TRACE"
+case "$cmd" in
+  npm)
+    [[ "$1" == run ]] || exit 0
+    d=dist
+    if [[ "$PWD" == */user-docs ]]; then
+      [[ "$FAIL" != docs ]] || exit 1
+      d=.vitepress/dist
+    fi
+    mkdir -p "$d"
+    for file in index.html terms.html robots.txt sitemap.xml; do echo "new $file" > "$d/$file"; done ;;
+  rsync) cp -r -- "$3" "$4" ;;
+  nginx) [[ "$FAIL" != nginx || "$(cat "$NGINX_CONFIG")" == old-config ]] ;;
+  systemctl|certbot) exit 0 ;;
+  curl)
+    url="${!#}"
+    case "$url" in
+      */old/) if [[ "$url" == http:* ]]; then echo 200; else echo 404; fi ;;
+      */private-probe) echo 404 ;;
+      */sign-up) echo 204 ;;
+      */api/*) [[ "$FAIL" != api ]] ;;
+      *)
+        while [[ "$1" != --output ]]; do shift; done
+        name="${url##*/}"
+        if [[ "$name" == terms ]]; then name=terms.html; fi
+        echo "new ${name:-index.html}" > "$2" ;;
+    esac ;;
+  docker)
+    case "$*" in
+      'compose up --help') echo --wait-timeout ;;
+      'compose '*" ps "*) if [[ "$FAIL" != first && "$FAIL" != first-bad ]]; then echo old; fi ;;
+      'inspect '*working_dir*) if [[ "$FAIL" == foreign ]]; then echo other; else echo "$APP_DIR"; fi ;;
+      'inspect '*compose.service*) echo youtrade-autotrade-telegram-service ;;
+      'inspect '*State.Running*) if [[ "$FAIL" == stopped ]]; then echo false; else echo true; fi ;;
+      'inspect '*) echo previous ;;
+      'image inspect '*checkout*) if [[ "$FAIL" == foreign-tag ]]; then echo other; else echo "$APP_DIR"; fi ;;
+      'image inspect '*) echo previous ;;
+      'build '*)
+        [[ "$FAIL" != build ]] || exit 1
+        while [[ "$1" != --iidfile ]]; do shift; done
+        echo candidate > "$2" ;;
+      'image tag '*) echo "$3" > "$TRACE.image" ;;
+      'compose '*" up "*)
+        [[ "$*" == *" -d "* && "$*" == *" --wait "* && "$*" == *" --force-recreate "* ]] || exit 2
+        if [[ "$FAIL" == start || "$FAIL" == stopped || "$FAIL" == restore-env || "$FAIL" == first-bad ]]; then [[ "$(cat "$TRACE.image")" == previous ]]; fi ;;
+      'ps '*) echo old ;;
+      'info'|'compose '*" create "*|'compose version'|'image prune '*|'system prune '*|'compose '*" config "*|'compose '*" rm "*|'rm '*|'stop '*|'image rm '*) exit 0 ;;
+      *) echo "unexpected Docker command" >&2; exit 2 ;;
+    esac ;;
+  install)
+    if [[ "$FAIL" == restore-env && "$3" == */default.env && "$3" != "$ENV_SOURCE" && "$4" == "$APP_DIR/default.env" ]]; then exit 1; fi
+    /usr/bin/install "$@" ;;
+  mv)
+    /bin/mv "$@"
+    if [[ "$FAIL" == interrupt && "$*" == *"/new $WEB_ROOT" ]]; then kill -TERM "$PPID"; fi ;;
+esac
+MOCK
+chmod +x "$base/bin/mock"
+for tool in npm rsync nginx systemctl certbot docker curl mv install; do ln -s mock "$base/bin/$tool"; done
+export FAIL=first
+cd "$base"
+trap 'echo "FAIL $FAIL line $LINENO"; tail -n 10 "$base/out"; tail -n 12 "$TRACE"' ERR
+bash "$base/install-youtrade.sh" >out 2>&1
+grep -q 'docker image prune -f --filter label=' "$TRACE"
+[[ -f "$WEB_ROOT/index.html" && -f "$DOCS_ROOT/index.html" && "$(stat -c %a "$APP_DIR/default.env")" == 600 ]]
+echo "first install and project cleanup passed"
+: > "$TRACE"
+export FAIL=repeat
+PRUNE_MODE=system bash "$APP_DIR/scripts/deploy-production.sh" >out 2>&1
+grep -q 'docker system prune -f' "$TRACE"
+[[ "$(grep -c ' up -d ' "$TRACE")" == 1 ]]
+echo "repeat, same env, compose replacement and simulated system cleanup passed"
+echo new-env > "$base/default.env"
+for FAIL in foreign build docs interrupt nginx api start stopped first-bad; do
+  : > "$TRACE"
+  echo old > "$WEB_ROOT/index.html"
+  echo old > "$DOCS_ROOT/index.html"
+  echo old-config > "$NGINX_CONFIG"
+  if bash "$base/install-youtrade.sh" >out 2>&1; then echo "unexpected success $FAIL"; exit 1; fi
+  [[ "$(cat "$WEB_ROOT/index.html")" == old && "$(cat "$DOCS_ROOT/index.html")" == old ]]
+  [[ "$(cat "$NGINX_CONFIG")" == old-config && -L "$NGINX_ENABLED" ]]
+  [[ "$(cat "$APP_DIR/default.env")" == example && ! -e "$WEB_ROOT/previous" ]]
+  [[ "$(grep -c 'prune' "$TRACE" || :)" == 0 ]]
+  case "$FAIL" in
+    start) [[ "$(grep -c ' up -d ' "$TRACE")" == 2 && "$(cat "$TRACE.image")" == previous ]] ;;
+    stopped) [[ "$(grep -c ' up -d ' "$TRACE")" == 1 ]]; grep -q ' create --no-build ' "$TRACE" ;;
+    first-bad) grep -q ' rm --stop --force ' "$TRACE" ;;
+    *) [[ "$(grep -c ' up -d ' "$TRACE" || :)" == 0 ]] ;;
+  esac
+  echo "$FAIL failure and restoration passed"
+done
+FAIL=restore-env
+: > "$TRACE"
+if bash "$base/install-youtrade.sh" >out 2>&1; then exit 1; fi
+grep -q 'Автозапуск отменён' out
+[[ "$(grep -c ' up -d ' "$TRACE")" == 1 ]]
+echo example > "$APP_DIR/default.env"
+echo "failed env restore skips restart"
+FAIL=preflight
+git -C "$APP_DIR" remote set-url origin "$base/different"
+if bash "$base/install-youtrade.sh" >out 2>&1; then exit 1; fi
+grep -q 'REPO_URL' out
+git -C "$APP_DIR" remote set-url origin "$REPO_URL"
+mv "$APP_DIR/default.env" "$base/previous.env"
+if bash "$base/install-youtrade.sh" >out 2>&1; then exit 1; fi
+grep -q 'Нет прежнего default.env' out
+[[ ! -e "$APP_DIR/default.env" ]]
+mv "$base/previous.env" "$APP_DIR/default.env"
+echo "unexpected origin and missing rollback env rejected"
+FAIL=uninstall
+: > "$TRACE"
+bash "$APP_DIR/uninstall-youtrade.sh" >out
+[[ "$(grep -c 'docker stop' "$TRACE" || :)" == 0 ]]
+bash "$APP_DIR/uninstall-youtrade.sh" --yes --remove-image >out
+grep -q 'docker rm old' "$TRACE"
+grep -q 'docker image rm ' "$TRACE"
+FAIL=foreign-tag
+: > "$TRACE"
+bash "$APP_DIR/uninstall-youtrade.sh" --yes --remove-image >out
+[[ "$(grep -c 'docker image rm' "$TRACE" || :)" == 0 ]]
+echo "uninstall preview, explicit removal, foreign image protection passed"

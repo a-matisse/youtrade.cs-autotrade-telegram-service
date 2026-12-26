@@ -1,5 +1,6 @@
 import {useEffect, useId, useState} from 'react'
 import type {LandingOperation} from '../../api/types'
+import {MoneyGroup} from '../ui/MoneyGroup'
 import {useNotifications} from '../ui/notifications'
 import icons from '../../../../shared/site/icons.svg?no-inline'
 
@@ -45,7 +46,7 @@ export function AuthOperationCard({operation, leaving}: {operation: LandingOpera
                     {operation.type === 'BUY' ? 'Покупка' : 'Продажа'}
                 </span>
                 <span className="operation-preview-amount">
-                    {amountFormat.format(operation.amount)}&nbsp;<span className="operation-preview-currency">{operation.currency}</span>
+                    <MoneyGroup text={amountFormat.format(operation.amount)}/>&nbsp;<span className="operation-preview-currency">{operation.currency}</span>
                 </span>
             </span>
         </button>

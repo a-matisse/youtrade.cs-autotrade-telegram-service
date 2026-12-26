@@ -1,6 +1,6 @@
 .auth-page {
   min-height: calc(100svh - var(--site-header-height));
-  padding-inline: max(24px,calc((100% - 1180px)/2));
+  padding-inline: max(var(--site-gutter), calc((100% - var(--site-content-max))/2));
   background-color: var(--site-paper);
   background-image: linear-gradient(var(--site-grid) 1px,transparent 1px),linear-gradient(90deg,var(--site-grid) 1px,transparent 1px);
   background-size: 40px 40px;
@@ -17,30 +17,30 @@
 
 .auth-page-label {
   color: var(--site-accent-label);
-  font: 700 12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;
+  font: var(--site-weight-bold) var(--site-text-12)/var(--site-leading-control) var(--site-font-mono);
   letter-spacing: .1em;
   text-transform: uppercase;
 }
 
 .auth-page h1 {
-  margin: 20px 0;
+  margin: var(--site-space-20) 0;
   font-size: clamp(38px,5vw,56px);
   line-height: 1.05;
   letter-spacing: -.045em;
 }
 
 .auth-page p {
-  font-size: 16px;
+  font-size: var(--site-text-16);
   line-height: 1.7;
   color: var(--site-muted);
 }
 
 .auth-page-content>small {
   display: block;
-  margin-top: 14px;
+  margin-top: var(--site-space-14);
   color: var(--site-muted);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: var(--site-text-13);
+  line-height: var(--site-leading-note);
 }
 
 .auth-page-progress .site-wait-line {
@@ -53,28 +53,28 @@
 
 .auth-page .auth-page-progress p {
   margin: .75rem 0 0;
-  font-size: .875rem;
-  line-height: 1.5;
+  font-size: var(--site-type-field);
+  line-height: var(--site-leading-body);
 }
 
 .auth-page-bot {
-  margin-top: 36px;
-  padding-top: 28px;
+  margin-top: var(--site-space-36);
+  padding-top: var(--site-space-28);
   border-top: 1px solid var(--site-line);
 }
 
 .auth-page-bot b {
-  font-size: 15px;
+  font-size: var(--site-text-15);
 }
 
 .auth-page-bot p {
-  font-size: 14px;
-  margin-block: 8px 18px;
+  font-size: var(--site-text-14);
+  margin-block: var(--site-space-8) var(--site-space-18);
 }
 
 .auth-page-bot a {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--site-text-14);
+  font-weight: var(--site-weight-bold);
 }
 
 .auth-page-login:disabled {
@@ -152,10 +152,10 @@
 
 @media (max-width:620px) {
   .auth-page:not(.auth-page--split) {
-    padding-inline: 20px;
+    padding-inline: var(--site-space-20);
   }
 
   .auth-page-content {
-    padding-block: 48px;
+    padding-block: var(--site-space-48);
   }
 }

@@ -1,7 +1,8 @@
-import {Fragment, useEffect, useRef, useState} from 'react'
+import {useChoice} from '../hooks/preferences'
+import {useApiData} from '../hooks/useApiData'
+import {Fragment, useCallback, useEffect, useRef, useState} from 'react'
 import {documentApi, landingApi, type DocumentAcceptance} from '../api/services'
 import {useAuth} from '../auth/authState'
-import type {LandingDocument} from '../api/types'
 import '../landing.css'
 import '../offers-document.css'
 import {useNotifications} from '../components/ui/notifications'
@@ -40,19 +41,19 @@ const labels = {
     draftDocument: 'Проект документа', language: 'Язык', loading: 'Загрузка документов…', loadError: 'Не удалось загрузить документы',
     choose: 'Выберите документ', accepted: 'Документ принят', accepting: 'Сохраняем согласие…', accept: 'Принять условия',
     saveError: 'Не удалось сохранить согласие', acceptanceError: 'Не удалось загрузить ваши согласия',
-    fallback: 'Этот проект пока доступен только на русском языке.'},
+    empty: 'Доступных документов пока нет', retry: 'Повторить', fallback: 'Перевод недоступен. Ниже документ на языке оригинала.'},
   en: {documents: 'Documents', title: 'Offers and terms', back: 'Home', available: 'Available documents',
     version: 'Version', published: 'Published', draft: 'Draft', publishedDocument: 'Published document',
     draftDocument: 'Draft document', language: 'Language', loading: 'Loading documents…', loadError: 'Could not load documents',
     choose: 'Select a document', accepted: 'Document accepted', accepting: 'Saving acceptance…', accept: 'Accept terms',
     saveError: 'Could not save acceptance', acceptanceError: 'Could not load your acceptances',
-    fallback: 'This draft is currently available in Russian only.'},
+    empty: 'No documents available yet', retry: 'Retry', fallback: 'Translation unavailable. The original language is shown.'},
   ka: {documents: 'დოკუმენტები', title: 'ოფერტები და პირობები', back: 'მთავარზე', available: 'ხელმისაწვდომი დოკუმენტები',
     version: 'ვერსია', published: 'გამოქვეყნებულია', draft: 'პროექტი', publishedDocument: 'გამოქვეყნებული დოკუმენტი',
     draftDocument: 'დოკუმენტის პროექტი', language: 'ენა', loading: 'დოკუმენტები იტვირთება…', loadError: 'დოკუმენტები ვერ ჩაიტვირთა',
     choose: 'აირჩიეთ დოკუმენტი', accepted: 'დოკუმენტი მიღებულია', accepting: 'თანხმობა ინახება…', accept: 'პირობების მიღება',
     saveError: 'თანხმობა ვერ შეინახა', acceptanceError: 'თქვენი თანხმობები ვერ ჩაიტვირთა',
-    fallback: 'ეს პროექტი ჯერჯერობით მხოლოდ რუსულად არის ხელმისაწვდომი.'},
+    empty: 'დოკუმენტები ჯერ არ არის', retry: 'ხელახლა', fallback: 'თარგმანი მიუწვდომელია. ნაჩვენებია ორიგინალი.'},
 }
 
 function InlineText({text}: {text: string}) {
@@ -79,12 +80,19 @@ function DocumentText({content}: {content: string}) {
 }
 
 export function OffersPage() {
-  const [locale, setLocale] = useState<DocumentLocale>('ru')
-  const [documents, setDocuments] = useState<LandingDocument[]>([])
-  const [selectedType, setSelectedType] = useState<string | null>(null)
-  const [error, setError] = useState(false)
   const {user} = useAuth()
-  const [acceptances, setAcceptances] = useState<DocumentAcceptance[]>([])
+  return <Documents key={user?.id ?? 'guest'} signedIn={!!user}/>
+}
+
+function Documents({signedIn}: {signedIn: boolean}) {
+  const [locale, setLocale] = useChoice<DocumentLocale>('public', 'locale', 'ru', value => locales.some(item => item === value))
+  const [selectedType, setSelectedType] = useChoice<string>('public', 'document', '', value => !!value, 'tab')
+  const t = labels[locale]
+  const load = useCallback((signal: AbortSignal) => landingApi.documents(locale, signal), [locale])
+  const {data, error, loading, reload} = useApiData(load)
+  const documents = (data ?? []).filter(item => !deferredDocumentTypes.has(item.type))
+  const approvals = useApiData(documentApi.acceptances, undefined, signedIn)
+  const [saved, setSaved] = useState<DocumentAcceptance[]>([])
   const [accepting, setAccepting] = useState(false)
   const {error: notifyError, dismiss} = useNotifications()
   const documentTab = useRef(0)
@@ -95,46 +103,31 @@ export function OffersPage() {
   }
 
   useEffect(() => {
-    let cancelled = false
-    void landingApi.documents(locale).then(items => {
-      if (cancelled) return
-      const visible = items.filter(item => !deferredDocumentTypes.has(item.type))
-      setDocuments(visible)
-      setSelectedType(current => visible.some(item => item.type === current) ? current : visible.find(item => item.published)?.type ?? visible[0]?.type ?? null)
-      setError(false)
-    }).catch(() => {
-      if (cancelled) return
-      setError(true)
-      notifyError(labels[locale].loadError)
-    })
-    return () => { cancelled = true }
-  }, [locale, notifyError])
-
+    if (error) notifyError(t.loadError)
+  }, [error, notifyError, t])
   useEffect(() => {
-    if (!user) { setAcceptances([]); return }
-    let cancelled = false
-    void documentApi.acceptances().then(response => {
-      if (!cancelled) setAcceptances(response.data)
-    }, () => {
-      if (!cancelled) notifyError(labels[locale].acceptanceError)
-    })
-    return () => { cancelled = true }
-  }, [user, locale, notifyError])
+    if (approvals.error) notifyError(t.acceptanceError)
+  }, [approvals.error, notifyError, t])
 
-  const t = labels[locale]
-  const selected = documents.find(item => item.type === selectedType) ?? documents[0]
+  const selected = documents.find(item => item.type === selectedType) ?? documents.find(item => item.published) ?? documents[0]
   const contract = selected?.published && selected.locale === locale && contractDocumentTypes.has(selected.type)
-  const accepted = selected && acceptances.some(item => item.type === selected.type
-    && item.version === selected.version && item.contentHash === selected.contentHash)
+    && !!selected.version && !!selected.contentHash
+  const matches = (item: DocumentAcceptance) => item.type === selected.type
+    && item.version === selected.version && item.contentHash === selected.contentHash
+  const accepted = selected && (saved.some(matches) || approvals.data?.data.some(matches))
 
   async function acceptSelected() {
-    if (!selected || !contract || accepting) return
+    if (!selected || !contract || accepting || accepted || !approvals.data) return
     const tab = documentTab.current
     setAccepting(true)
     dismiss()
     try {
       const response = await documentApi.accept(selected)
-      setAcceptances(items => [...items, response.data])
+      if (!matches(response.data)) {
+        approvals.reload()
+        throw new Error(t.saveError)
+      }
+      setSaved(items => [...items, response.data])
     } catch (cause) {
       if (tab === documentTab.current) notifyError(cause instanceof Error ? cause.message : t.saveError)
     } finally {
@@ -144,11 +137,16 @@ export function OffersPage() {
   return <main className="offers-page">
     <div className="offers-heading"><span>{t.documents}</span><h1>{t.title}</h1></div>
     <div className="offers-layout">
-      <aside className="documents-nav"><div className="documents-nav-head"><span>{t.available}</span><b>{documents.length.toString().padStart(2, '0')}</b></div>{documents.map(document => <button type="button" aria-pressed={document.type === selected?.type} className={`site-control site-control--quiet${document.type === selected?.type ? ' is-selected' : ''}`} key={`${document.type}-${document.version}`} onClick={() => { changeTab(); setSelectedType(document.type) }}><span>{documentNames[locale][document.type] ?? document.type}</span><small>{t.version} {document.version.replace(/-(en|ka)$/, '')} · {document.published ? t.published : t.draft}</small></button>)}{!documents.length && !error && <div className="documents-state">{t.loading}</div>}{error && <div className="documents-state is-error">{t.loadError}</div>}</aside>
-      <article className="document-view site-control-surface--light"><nav className="document-languages" aria-label={t.language}>{locales.map(option => <button type="button" key={option} lang={option} aria-pressed={locale === option} className={`site-control site-control--large site-control--${locale === option ? 'solid' : 'quiet'}`} onClick={() => { if (option === locale) return; changeTab(); setDocuments([]); setLocale(option); setError(false) }}>{option === 'ru' ? 'Русский' : option === 'en' ? 'English' : 'ქართული'}</button>)}</nav>{selected ? <><div className="document-meta"><div><span>{selected.published ? t.publishedDocument : t.draftDocument}</span><b>{documentNames[locale][selected.type] ?? selected.type}</b></div><dl><div><dt>{t.version}</dt><dd>{selected.version.replace(/-(en|ka)$/, '')}</dd></div><div><dt>{t.language}</dt><dd>{selected.locale.toUpperCase()}</dd></div></dl></div>{selected.locale !== locale && <p className="document-language-fallback">{t.fallback}</p>}<DocumentText content={selected.content}/>{contract && user && <div className="document-acceptance">
-        {accepted ? <span>{t.accepted}</span>
-          : <button className="site-control site-control--accent site-control--large" type="button" disabled={accepting} onClick={() => void acceptSelected()}>{accepting ? t.accepting : t.accept}</button>}
-      </div>}</> : !error && <div className="document-empty">{t.choose}</div>}</article>
+      <aside className="documents-nav"><div className="documents-nav-head"><span>{t.available}</span><b>{documents.length.toString().padStart(2, '0')}</b></div>{documents.map(document => <button type="button" aria-pressed={document.type === selected?.type} className={`site-control site-control--quiet${document.type === selected?.type ? ' is-selected' : ''}`} key={`${document.type}-${document.version}`} onClick={() => { changeTab(); setSelectedType(document.type) }}><span>{documentNames[locale][document.type] ?? document.type}</span><small>{t.version} {document.version.replace(/-(en|ka)$/, '')} · {document.published ? t.published : t.draft}</small></button>)}
+        {loading && <div className="documents-state" role="status">{t.loading}</div>}
+        {error && <div className="documents-state is-error">{t.loadError}
+          <button type="button" className="site-control site-control--quiet site-control--large" onClick={reload}>{t.retry}</button>
+        </div>}</aside>
+      <article className="document-view site-control-surface--light"><nav className="document-languages" aria-label={t.language}>{locales.map(option => <button type="button" key={option} lang={option} aria-pressed={locale === option} className={`site-control site-control--large site-control--${locale === option ? 'solid' : 'quiet'}`} onClick={() => { if (option === locale) return; changeTab(); setLocale(option) }}>{option === 'ru' ? 'Русский' : option === 'en' ? 'English' : 'ქართული'}</button>)}</nav>{selected ? <><div className="document-meta"><div><span>{selected.published ? t.publishedDocument : t.draftDocument}</span><b>{documentNames[locale][selected.type] ?? selected.type}</b></div><dl><div><dt>{t.version}</dt><dd>{selected.version.replace(/-(en|ka)$/, '')}</dd></div><div><dt>{t.language}</dt><dd>{selected.locale.toUpperCase()}</dd></div></dl></div>{selected.locale !== locale && <p className="document-language-fallback">{t.fallback}</p>}<DocumentText content={selected.content}/>{contract && signedIn && <div className="document-acceptance">
+        {approvals.error ? <button type="button" className="site-control site-control--quiet site-control--large"
+          onClick={approvals.reload}>{t.retry}</button> : accepted ? <span>{t.accepted}</span>
+          : <button className="site-control site-control--accent site-control--large" type="button" disabled={accepting || approvals.loading} onClick={() => void acceptSelected()}>{accepting ? t.accepting : t.accept}</button>}
+      </div>}</> : !error && !loading && <div className="document-empty" role="status">{t.empty}</div>}</article>
     </div>
   </main>
 }

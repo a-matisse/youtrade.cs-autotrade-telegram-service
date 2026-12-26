@@ -1,5 +1,4 @@
 import {useContext} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {AuthStateContext, useAuth} from '../../auth/authState'
 import {SiteLink} from './SiteLink'
 import {ProfileAvatar} from './ProfileAvatar'
@@ -13,23 +12,17 @@ export function SiteAccountMenu({pathname}: {pathname: string}) {
     </SiteLink>
     const inDashboard = pathname === '/dashboard'
     return <div className={inDashboard ? 'site-account site-account--portfolio' : 'site-account'}>
-        {inDashboard && <SitePortfolioBalance/>}
+        <SitePortfolioBalance key={auth.user.id} active={inDashboard}/>
         <SiteProfileMenu inDashboard={inDashboard}/>
     </div>
 }
 
 function SiteProfileMenu({inDashboard}: {inDashboard: boolean}) {
     const auth = useAuth()
-    const navigate = useNavigate()
 
     return <details className="site-profile">
         <summary className="site-control site-control--quiet site-control--icon site-profile-trigger"
-            aria-label={inDashboard ? 'Открыть меню профиля' : 'Перейти в личный кабинет'}
-            onClick={event => {
-                if (inDashboard) return
-                event.preventDefault()
-                navigate('/dashboard')
-            }}>
+            aria-label="Меню профиля">
             <ProfileAvatar profile={auth.profile} refresh={auth.refreshProfile}/>
         </summary>
         <div className="site-profile-menu">

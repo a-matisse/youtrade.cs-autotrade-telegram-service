@@ -1,0 +1,18 @@
+let points=4
+await p.route('**/v1/overview',r=>r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{pricing:{},balanceMarketPricing:{available:true,totalFeePercent:2},statistics:{purchases:23456,sales:75,purchaseVolume:254879,revenue:14560,daily:Array.from({length:points},(_,i)=>({date:'2026-11-2'+i,sales:5,revenue:115+i*15,cost:100+i*i*5}))}}}))
+await p.route('**/overview/deals',r=>r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:Array.from({length:5},(_,i)=>({itemName:'Test item '+i,imageUrl:null,cost:100,revenue:112,profit:12,source:'CSFLOAT',destination:'MARKET_CSGO',soldAt:'2026-11-20T12:00:00Z'}))}))
+await p.addInitScript(()=>{window.ls=[];window.lt=[];new PerformanceObserver(l=>l.getEntries().forEach(x=>ls.push([Math.round(x.startTime),x.value,x.hadRecentInput]))).observe({type:'layout-shift',buffered:true});new PerformanceObserver(l=>l.getEntries().forEach(x=>lt.push(x.duration))).observe({type:'longtask',buffered:true})})
+await go('/');await wait(800);await shot('live')
+const frames=async()=>log(await p.evaluate(async()=>{let t=[],x=[];for(let i=0;i<45;i++){t.push(await new Promise(requestAnimationFrame));if(i%11===0)x.push(document.querySelector('.hero-deals article')?.style.left)}let d=t.slice(1).map((v,i)=>v-t[i]);return {x,max:Math.max(...d),median:d.sort((a,b)=>a-b)[22],ls,lt}}))
+await frames();await p.emulateMedia({reducedMotion:'reduce'});await frames()
+await size(360,800);await L('#how').evaluate(e=>e.scrollIntoView());await wait(450);await shot('how')
+await L('.video-frame').hover();await wait(400);await shot('video')
+await L('#results').evaluate(e=>e.scrollIntoView());await wait(500);await shot('results')
+if(await L('.profit-chart').count()){await L('.profit-chart svg').hover({position:{x:1,y:20}});await shot('first');await L('#withdrawal-fee').press('ArrowRight');await wait(200);await shot('fee');await frames()}
+points=1;await go('/');await L('#results').evaluate(e=>e.scrollIntoView());await wait(400);await shot('single')
+await size(1440);await go('/auth');await wait(1600);await shot('cards');log(await p.evaluate(()=>({ls,lt})))
+const grid=[]
+for(let url of ['404','faq','start/what-is-ycs','start/checklist','start/money','csfloat/account','csfloat/keys','csfloat/funding','connect/account','connect/worker','connect/bargain','connect/autosell','connect/quickconfig','connect/launch','observe/history','observe/trade-lock','help/security','help/troubleshooting']){
+for(const w of [1440,360]){await size(w,900);await p.goto(docs+'/'+url);await wait(230);let name=url.replace('/','-')+w;await shot(name,w===360?180:300);log(name,await L('h1').allTextContents(),await p.evaluate(()=>[document.documentElement.scrollWidth,document.body.scrollHeight]));grid.push({input:'/out/'+name+'s.png',left:(Math.floor(grid.length/2)%3)*480+(w===360?300:0),top:Math.floor(grid.length/6)*460})}}
+await sharp({create:{width:1440,height:2760,channels:3,background:'#555'}}).composite(grid).resize(1440).png().toFile('/out/docs.png')
+log(errors)

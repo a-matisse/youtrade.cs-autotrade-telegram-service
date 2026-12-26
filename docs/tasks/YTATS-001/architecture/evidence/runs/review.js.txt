@@ -1,0 +1,28 @@
+let points=4
+await p.route('**/v1/overview',r=>r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{pricing:{},balanceMarketPricing:{available:true,totalFeePercent:2},statistics:{purchases:23456,sales:75,purchaseVolume:254879,revenue:14560,daily:Array.from({length:points},(_,i)=>({date:'2026-11-2'+i,sales:5,revenue:115+i*15,cost:100+i*i*5}))}}}))
+await p.route('**/overview/deals',r=>r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:Array.from({length:3},(_,i)=>({itemName:'Test item '+i,imageUrl:null,cost:100,revenue:112,profit:12,source:'CSFLOAT',destination:'MARKET_CSGO',soldAt:'2026-11-20T12:00:00Z'}))}))
+const frames=async()=>log(await p.evaluate(async()=>{let t=[],x=[];for(let i=0;i<45;i++){t.push(await new Promise(requestAnimationFrame));if(i%11===0)x.push(document.querySelector('.hero-deals article')?.style.left)}let d=t.slice(1).map((v,i)=>v-t[i]);return {x,max:Math.max(...d),median:d.sort((a,b)=>a-b)[22]}}))
+await go('/');await wait(700)
+log('browser',browser.version())
+const sample=async s=>log(s,await L(s).evaluate(e=>{let a=[];while(e){let c=getComputedStyle(e);a.push([e.className,c.color,c.backgroundColor,c.fontSize,c.opacity]);e=e.parentElement}return a.slice(0,5)}))
+await L('.orbit-deal').focus();await wait(450);await shot('orbit')
+await p.emulateMedia({reducedMotion:'reduce'});await frames()
+for(let w of [360,620,621,979,980,981,1440]){
+await size(w,900);await L('.profit-chart').evaluate(e=>e.scrollIntoView({block:'center'}));await wait(250)
+let svg=L('.profit-chart svg'),b=await svg.boundingBox()
+for(let x of [1,b.width-1]){await svg.hover({position:{x,y:35}});await wait(120);log(w,x,await L('.chart-tooltip').boundingBox())}
+if(w===360||w===1440)await shot('profit'+w)
+}
+await sample('.legend-gross')
+await p.emulateMedia({reducedMotion:'no-preference'})
+await L('#withdrawal-fee').press('End')
+for(let i of [0,140,250,500]){await wait(i);log('slider',await L('.results-total').innerText())}
+await L('.site-theme-toggle').click();await wait(450);await shot('white');await sample('.legend-gross')
+await p.evaluate(()=>scrollTo(0,1450));await wait(700);log('before',await p.evaluate(()=>scrollY));await navigate(p,'/terms');await wait(600);await p.goBack();await wait(850);log('back',await p.evaluate(()=>scrollY))
+await go(docs+'/help/security');await sample('.vp-doc li a');await shot('security')
+await go('/auth');await wait(3400);await shot('signinfinal')
+await login(p);await wait(800);await shot('finaldesk',600,true)
+await L('.site-account button').click();await wait(250);await shot('mask',600,true)
+await L('.site-account button').click();await L('.site-brand').click();await wait(450);await openProfile(p);await shot('finalhome')
+await L('.site-profile-trigger').click();await wait(750);log('profileclick',p.url())
+log(errors)

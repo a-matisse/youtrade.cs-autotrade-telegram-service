@@ -1,0 +1,71 @@
+﻿[auth]
+{"checks":"passed","cases":["public operation grid, loading, rotation and copy","OAuth failure return and retry","expired callback with toast","callback progress in login form","guest","OIDC callback","memory-only access","HttpOnly cookie","button hover/pressed/focus","button contrast in both themes","stable header alignment","separate authenticated profile","signed avatar URL","avatar error and expiry renewal","missing profile without logout","compact profile menu","hover and keyboard profile menu","touch profile menu","header visible during session restoration","SPA shell persists","shared theme","learning header","cross-domain theme handoff","reload","parallel tabs","new callback with an existing peer","expired access","no automatic write replay","server logout","new login in peer","lost refresh reply","independent devices","503/403 messages","mobile layout","portfolio filters, history and cursors","portfolio background refresh","toast dismissal on navigation"],"refreshRequests":19,"pageErrors":[]}
+
+[chromium]
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed chromium 141.0.7390.37
+
+[firefox]
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed firefox 142.0.1
+
+[webkit]
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed webkit 26.0
+
+[startup]
+{"checks":"passed","cases":["cold website startup","ready transition","cached reload","SPA navigation without startup screen"]}
+
+[zoom]
+1
+[ 1440, 1, 1425, 1440, '144.844px 144.844px 144.844px' ]
+1.25
+[ 1152, 1.25, 1140, 1152, '410.8px' ]
+1.5
+[ 960, 1.5, 950, 960, '296.229px' ]
+2
+[ 720, 2, 712, 720, '201.5px 201.5px 201.5px' ]
+
+[motion]
+same timestamp, shortened history, deleted observation passed
+rounded amounts, 01, 06, mask, reduced motion passed
+orbit focus, refresh, fee transition, tooltip edges passed
+player pending, confirmed play, mute, timeout and recovery passed
+
+[continuity]
+history, mask, restart, owners, unavailable portfolio, invalid preferences, storage denied passed
+touch inspection and dismissal passed
+midnight, retry, stale wallet, locale, acceptance hash passed
+
+[edge]
+redirects and 404 passed
+reversed response order [ 1, 7, 30 ]
+403 1 /dashboard
+429 1 /dashboard
+503 1 /dashboard
+0 1 /dashboard
+401 2 /auth
+failure and retry passed []
+
+[extras]
+visibility, single resumption passed
+deferred, draft, delayed language, single acceptance list passed
+delayed logout and peer writes passed []
+
+[links]
+local references 778 missing 0 []
+/help/security dark 2 7.323158017503957
+/help/security  2 6.9299051924709385
+/start/money dark 1 6.24072478372951
+/start/money  1 6.163675515650174
+/faq dark 14 7.323158017503957
+/faq  14 6.9299051924709385
+
+[touch]
+masked wallet accessibility, 36px, hints, vertical swipe, rotation, profile passed []

@@ -8,10 +8,14 @@ import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 
 const require = createRequire(import.meta.url)
-const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const engine = process.env.UI_ENGINE ?? 'chromium'
+assert.ok(['chromium','webkit','firefox'].includes(engine))
 const root = fileURLToPath(new URL('../dist', import.meta.url))
 const backend = `http://127.0.0.1:${process.env.WEB_AUTH_MOCK_PORT || '4921'}/backend`
-const origin = 'http://127.0.0.1:4192'
+// WebKit requires HTTPS even on loopback for the fixture's Secure cookie.
+const tls = process.env.UI_TLS_DIR
+const origin = (tls ? 'https' : 'http') + '://127.0.0.1:4192'
 const docsRoot = fileURLToPath(new URL('../../user-docs/.vitepress/dist', import.meta.url))
 const request = (path, init) => fetch(backend + path, init)
 const state = async () => (await request('/__fixture__/state')).json()
@@ -27,7 +31,7 @@ function contrast(foreground, background) {
   return (Math.max(a, b) + .05) / (Math.min(a, b) + .05)
 }
 
-const server = createServer(async (req, res) => {
+const handle = async (req, res) => {
   try {
     const path = new URL(req.url, origin).pathname
     if (path.startsWith('/api/') || path.startsWith('/__fixture__/')) {
@@ -49,21 +53,26 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, {'Content-Type': {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2'}[extname(file)]})
     res.end(await readFile(file))
   } catch {res.writeHead(502); res.end('Fixture connection failed')}
-})
+}
+const server = tls ? (await import('node:https')).createServer({
+  key: await readFile(resolve(tls,'key.pem')), cert: await readFile(resolve(tls,'cert.pem'))
+}, handle) : createServer(handle)
 await new Promise(resolve => server.listen(4192, '127.0.0.1', resolve))
-const browser = await chromium.launch({headless: true,
+const browser = await playwright[engine].launch({headless: true,
   ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? {executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH} : {})})
 const errors = []
 const contexts = []
 async function newContext(options = {}) {
-  const context = await browser.newContext(options)
+  const context = await browser.newContext({ignoreHTTPSErrors: !!tls, ...options})
   contexts.push(context)
-  await context.route('https://**', route => route.abort())
+  await context.route('https://**', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort())
   await context.route('https://docs.youtradecs.xyz/**', async route => {
     const url = new URL(route.request().url())
     const reply = url.pathname === '/api/web/v1/steam/currency' ? await request(url.pathname)
-      : await fetch(origin + '/__docs__' + url.pathname + url.search)
-    await route.fulfill({status: reply.status, headers: Object.fromEntries(reply.headers), body: Buffer.from(await reply.arrayBuffer())})
+      : await context.request.get(origin + '/__docs__' + url.pathname + url.search)
+    if (reply instanceof Response) {
+      await route.fulfill({status: reply.status, headers: Object.fromEntries(reply.headers), body: Buffer.from(await reply.arrayBuffer())})
+    } else await route.fulfill({response: reply})
   })
   await context.route(/^https:\/\/youtradecs\.xyz\/api\/web\/v1\/(overview(?:\/(deals|documents|operations))?|steam\/currency)(\?.*)?$/, async route => {
     const url = new URL(route.request().url())
@@ -152,7 +161,7 @@ async function checkPortfolio(page) {
     const offsets = []
     for (const cell of await box.locator(':scope > div').all()) {
       const icon = await cell.locator('svg').boundingBox()
-      assert.equal(icon.width, 14)
+      assert.equal(icon.width, 20)
       assert.equal(await cell.locator('dd').evaluate(amount => getComputedStyle(amount).textAlign), 'center')
       offsets.push(icon.x)
     }
@@ -254,6 +263,17 @@ async function checkPortfolio(page) {
   for (const [days, minimum, turns] of [['7', '100,00', 1], ['30', '130,00', 0]]) {
     await period.selectOption(days)
     await capitalLine.waitFor()
+    const chart = page.locator('.portfolio-chart-plot')
+    const popup = chart.locator('.portfolio-chart-tooltip')
+    await chart.press('Home')
+    await popup.locator('.portfolio-chart-estimate').waitFor({state:'hidden'})
+    assert.equal(await popup.locator('strong').innerText(), await popup.locator('.portfolio-amount').innerText())
+    const size = node => [node.offsetWidth, node.offsetHeight]
+    const exactSize = await popup.evaluate(size)
+    await chart.hover({position:{x:40,y:40}})
+    await popup.locator('.portfolio-chart-estimate').waitFor({state:'visible'})
+    assert.deepEqual(await popup.evaluate(size), exactSize)
+    await chart.press('Escape')
     const amounts = await page.locator('.portfolio-chart-scale .portfolio-amount').allTextContents()
     assert.ok(amounts[0].startsWith('220,00') && amounts[1].startsWith(minimum))
     assert.equal((await capitalLine.getAttribute('d')).match(/Q /g)?.length ?? 0, turns)
@@ -310,17 +330,22 @@ async function checkPortfolio(page) {
   }
   const plot = page.locator('.portfolio-chart-plot')
   const tooltip = plot.locator('.portfolio-chart-tooltip')
+  // Keep keyboard focus on the mask toggle while the pointer inspects the chart.
+  await privacy.focus()
   const bounds = await plot.boundingBox()
-  const entryX = commands[1].coordinates[0]
-  const [cornerX, , exitX] = commands[2].coordinates
-  const hoverX = (entryX + 2 * cornerX + exitX) / 4
+  // Inspect a point well outside the 3px snap zone, then the exact endpoint.
+  const hoverX = (commands.at(-2).coordinates.at(-2) + 99) / 2
   await page.mouse.move(bounds.x + bounds.width * hoverX / 100, bounds.y + bounds.height / 2)
   await tooltip.waitFor()
   assert.equal(await plot.locator('.portfolio-chart-marker').count(), 1)
   assert.match(await tooltip.locator('strong').innerText(), /^≈/)
   const estimate = Number((await tooltip.locator('.portfolio-amount').innerText()).match(/[\d,]+/)[0].replace(',', '.'))
-  assert.ok(estimate > 208 && estimate < 225, 'the tooltip interpolates the drawn curve between observations')
+  assert.ok(estimate > 214 && estimate < 240, 'the tooltip interpolates the drawn curve between observations')
   assert.ok(await tooltip.locator('time').getAttribute('datetime'))
+  await page.mouse.move(bounds.x + bounds.width * .99, bounds.y + bounds.height / 2)
+  await tooltip.getByText(/240,00/).first().waitFor()
+  await tooltip.locator('.portfolio-chart-estimate').waitFor({state:'hidden'})
+  assert.doesNotMatch(await tooltip.locator('strong').innerText(), /^≈/)
   await privacy.press('Space')
   assert.equal(await tooltip.locator('.portfolio-amount').innerText(), '****')
   await privacy.press('Space')
@@ -649,7 +674,25 @@ async function checkLayout(page, name) {
   assert.equal(Math.round(await page.locator('.site-header').evaluate(element => element.getBoundingClientRect().top)), 0)
   await page.evaluate(() => window.scrollTo(0, 0))
 }
-try {
+async function run() {
+  if (process.env.UI_MOTION) {
+    const {checkMotion} = await import('./check-motion.mjs')
+    await checkMotion({origin, newContext, login})
+    assert.deepEqual(errors, [])
+    return
+  }
+  if (process.env.UI_CONTINUITY) {
+    const {checkContinuity} = await import('./check-continuity.mjs')
+    await checkContinuity({origin, newContext, login, dashboard, navigate})
+    assert.deepEqual(errors, [])
+    return
+  }
+  if (process.env.UI_ENGINE) {
+    const {checkInterface} = await import('./check-interface.mjs')
+    await checkInterface({origin, newContext, login, dashboard, navigate, browser})
+    assert.deepEqual(errors, [])
+    return
+  }
   await request('/__fixture__/reset')
   await checkOperationPreview()
   await request('/__fixture__/reset')
@@ -764,7 +807,9 @@ try {
   const groupIcon = await groupLink.boundingBox()
   assert.equal(logo.x + logo.width / 2, groupIcon.x + groupIcon.width / 2)
   assert.ok(logo.y + logo.height < groupIcon.y)
-  assert.equal((await groupLink.locator('svg').boundingBox()).width, 14)
+  const icon = await groupLink.locator('svg').boundingBox()
+  assert.deepEqual([icon.width, icon.height], [20, 20])
+  assert.deepEqual([groupIcon.width, groupIcon.height], [34, 34])
   const groupBackground = () => groupLink.evaluate(link => getComputedStyle(link).backgroundColor)
   assert.equal(await groupBackground(), 'rgba(0, 0, 0, 0)')
   await groupLink.hover()
@@ -822,7 +867,14 @@ try {
   await login(page)
   await navigate(page, '/')
   assert.equal(await page.getByRole('link', {name: /^Зайти в кабинет/}).getAttribute('href'), '/dashboard')
-  await page.locator('.site-profile-trigger').click()
+  const trigger = page.locator('.site-profile-trigger')
+  await trigger.click()
+  await page.locator('.site-profile[open]').waitFor()
+  assert.equal(page.url(), origin + '/')
+  await trigger.click()
+  await page.locator('.site-profile:not([open])').waitFor()
+  await trigger.press('Enter')
+  await page.locator('.site-profile-menu').getByRole('link', {name: 'Личный кабинет'}).click()
   await dashboard(page)
   await footer.getByRole('link', {name: 'Telegram-бот'}).waitFor()
   await checkLayout(page, 'cabinet')
@@ -852,6 +904,7 @@ try {
   await page.locator('.site-theme-toggle').focus()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
+  await page.getByRole('link', {name: 'Личный кабинет', exact: true}).click()
   await dashboard(page)
   await request('/__fixture__/profile?value=broken')
   const profilePath = '/api/web/v1/user/profile'
@@ -1019,6 +1072,7 @@ try {
   await login(touch)
   await navigate(touch, '/')
   await touch.locator('.site-profile-trigger').tap()
+  await touch.getByRole('link', {name: 'Личный кабинет', exact: true}).tap()
   await dashboard(touch)
   await touch.locator('.site-profile-trigger').tap()
   await touch.getByRole('link', {name: 'Личный кабинет', exact: true}).waitFor()
@@ -1041,6 +1095,10 @@ try {
     'button hover/pressed/focus', 'button contrast in both themes', 'stable header alignment', 'separate authenticated profile', 'signed avatar URL', 'avatar error and expiry renewal', 'missing profile without logout', 'compact profile menu', 'hover and keyboard profile menu', 'touch profile menu',
     'header visible during session restoration', 'SPA shell persists', 'shared theme', 'learning header', 'cross-domain theme handoff', 'reload', 'parallel tabs', 'new callback with an existing peer', 'expired access', 'no automatic write replay', 'server logout', 'new login in peer', 'lost refresh reply', 'independent devices', '503/403 messages', 'mobile layout', 'portfolio filters, history and cursors', 'portfolio background refresh', 'toast dismissal on navigation'],
     refreshRequests: count(calls, '/api/web/v1/auth/refresh'), pageErrors: errors}))
+}
+
+try {
+  await run()
 } finally {
   for (const context of contexts) await context.close()
   await browser.close()

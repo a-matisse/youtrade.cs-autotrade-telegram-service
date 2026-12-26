@@ -3,25 +3,25 @@
   z-index: 100;
   top: calc(var(--site-header-height) + 16px);
   right: 24px;
-  width: min(420px, calc(100% - 32px));
+  width: min(420px, var(--site-compact-width));
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: start;
-  gap: 12px;
-  padding: 16px;
+  gap: var(--site-space-12);
+  padding: var(--site-space-16);
   border: 1px solid var(--site-line);
   border-left: 3px solid var(--site-control-focus);
-  border-radius: 12px;
+  border-radius: var(--site-menu-radius);
   background: var(--site-paper);
   color: var(--site-ink);
-  box-shadow: 0 12px 32px #0003;
-  animation: site-toast-in 160ms ease-out;
+  box-shadow: 0 12px 32px var(--toast-shadow);
+  animation: site-toast-in var(--site-toast-duration) ease-out;
 }
 
 .site-toast-status {
   width: 20px;
   height: 20px;
-  margin-top: 2px;
+  margin-top: var(--site-space-2);
   fill: none;
   stroke: var(--site-control-focus);
   stroke-width: 1.75;
@@ -31,15 +31,15 @@
 
 .site-toast-title {
   display: block;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: var(--site-text-14);
+  line-height: var(--site-leading-body);
 }
 
 .site-toast .site-toast-message {
-  margin: 6px 0 0;
+  margin: var(--site-space-6) 0 0;
   color: var(--site-muted);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: var(--site-text-14);
+  line-height: var(--site-leading-note);
   overflow-wrap: anywhere;
 }
 

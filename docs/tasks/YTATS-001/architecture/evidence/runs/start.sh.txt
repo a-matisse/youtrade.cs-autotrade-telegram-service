@@ -1,0 +1,7 @@
+cd /work/webapp/scripts
+sed 's@4921@4920@;s@}/backend@}@' check-auth.mjs > fixture.mjs
+export PLAYWRIGHT_EXECUTABLE_PATH=""
+case "$1" in
+tests) node fixture.mjs > /out/tests.log 2>&1; node check-startup.mjs > /out/startup.log 2>&1;;
+*) head -n 95 fixture.mjs > "$1.mjs"; cat /out/base.js /out/$1.js >> "$1.mjs"; echo 'await browser.close();server.close();' >> "$1.mjs"; node "$1.mjs" > /out/$1.log 2>&1;;
+esac

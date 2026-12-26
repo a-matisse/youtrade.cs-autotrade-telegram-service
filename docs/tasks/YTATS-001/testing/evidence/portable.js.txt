@@ -1,0 +1,32 @@
+﻿const ctx=await newContext({locale:'ru-RU',viewport:{width:1440,height:900}})
+const p=await ctx.newPage()
+p.setDefaultTimeout(7000)
+await p.goto(origin+'/auth')
+await p.locator('#app-loader').waitFor({state:'detached'})
+const widths=[240,280,300,301,305,320,339,340,341,360,390,430,540,619,620,621,679,680,681,768,800,801,961,1180,1320]
+const data = await p.evaluate(async widths=>{
+ const el=document.querySelector('.site-footer')
+ const host=document.createElement('div')
+ host.style.cssText='display:flex;flex-direction:column;font:italic 32px/2 serif;letter-spacing:6px;text-align:center;text-transform:uppercase;position:absolute;left:0;top:100px;z-index:99'
+ const footer=el.cloneNode(true)
+ host.append(footer)
+ document.body.append(host)
+ const results=[]
+ for(const w of widths) {
+  host.style.width=w+'px'
+  const frame=footer.getBoundingClientRect(),box=footer.firstElementChild.getBoundingClientRect()
+  const children=Array.from(footer.querySelectorAll('a,p,small,svg,img')).map(n=>n.getBoundingClientRect())
+  const outside=children.some(b=>b.x<box.x-1||b.right>box.right+1||b.top<frame.top||b.bottom>frame.bottom)
+  const overlap=[...footer.querySelectorAll('a,p,small')].some((n,i,all)=>all.slice(i+1).some(t=>{
+    const a=n.getBoundingClientRect(),b=t.getBoundingClientRect()
+    return a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1
+  }))
+  results.push([w,frame.width,frame.height,box.left,frame.right-box.right,outside,overlap])
+ }
+ host.remove()
+ return results
+},widths)
+console.log(JSON.stringify(data))
+assert.ok(data.every(([w,actual,h,left,right,out,overlap])=>Math.abs(w-actual)<1&&Math.abs(left-right)<1&&!out&&!overlap))
+console.log('embedded footer passed',errors)
+await ctx.close()

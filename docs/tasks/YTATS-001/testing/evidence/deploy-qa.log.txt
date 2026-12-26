@@ -1,0 +1,60 @@
+--- docker build ---
+#12 52.62 [INFO] Tests run: 37, Failures: 0, Errors: 0, Skipped: 0
+#12 54.99 [INFO] BUILD SUCCESS
+#13 exporting manifest list sha256:f69b978e766290c31756bd4b5fc74f8b7274317d1b66826c7a1bc1765de73f98 0.0s done
+
+--- mock6 ---
+first install and project cleanup passed
+repeat, same env, compose replacement and simulated system cleanup passed
+foreign failure and restoration passed
+build failure and restoration passed
+docs failure and restoration passed
+interrupt failure and restoration passed
+nginx failure and restoration passed
+api failure and restoration passed
+start failure and restoration passed
+stopped failure and restoration passed
+first-bad failure and restoration passed
+failed env restore skips restart
+unexpected origin and missing rollback env rejected
+uninstall preview, explicit removal, foreign image protection passed
+
+--- health-owner ---
+Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Creating
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Created
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Starting
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Started
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Waiting
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Healthy
+running healthy none 0
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Recreate
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Recreated
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Starting
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Started
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Waiting
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Healthy
+running healthy none 0
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Stopping
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Stopped
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Removing
+ Container ytats001-health-2c391d3120-youtrade-autotrade-telegram-service-1 Removed
+
+--- java-health2 ---
+Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Creating
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Created
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Starting
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Started
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Waiting
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Healthy
+running healthy none 0
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Recreate
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Recreated
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Starting
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Started
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Waiting
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Healthy
+running healthy none 0
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Stopping
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Stopped
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Removing
+ Container ytats001-health-629f7f1455-youtrade-autotrade-telegram-service-1 Removed

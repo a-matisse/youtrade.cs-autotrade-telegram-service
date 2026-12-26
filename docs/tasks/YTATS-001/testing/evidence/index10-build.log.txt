@@ -1,0 +1,192 @@
+v22.24.0
+{ checked: 6969, denseSamples: 289, denseSegments: 49 }
+{
+  width: 180,
+  retained: 180,
+  lostPeak: 3.4005849330828823,
+  startShiftSeconds: 300
+}
+{ width: 181, retained: 181, lostPeak: 0, startShiftSeconds: 300 }
+{ width: 640, retained: 289, lostPeak: 0, startShiftSeconds: 0 }
+
+added 182 packages, and audited 183 packages in 5s
+
+47 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+found 0 vulnerabilities
+found 0 vulnerabilities
+
+> youtrade-webapp@0.1.0 lint
+> eslint . && npm run check:design
+
+
+/work/webapp/src/main.tsx
+  10:10  warning  Fast refresh only works when a file has exports. Move your component(s) to a separate file  react-refresh/only-export-components
+
+/work/webapp/src/pages/DataPages.tsx
+  36:8  warning  React Hook useEffect has a missing dependency: 'q'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 2 problems (0 errors, 2 warnings)
+
+
+> youtrade-webapp@0.1.0 check:design
+> node scripts/check-design.mjs && node --test scripts/design-rules.test.mjs
+
+Design rules passed for 15 stylesheets
+TAP version 13
+# Subtest: component uses shared roles and can keep its own responsive geometry
+ok 1 - component uses shared roles and can keep its own responsive geometry
+  ---
+  duration_ms: 9.29739
+  type: 'test'
+  ...
+# Subtest: rejects .panel { color: rebeccapurple; }
+ok 2 - rejects .panel { color: rebeccapurple; }
+  ---
+  duration_ms: 4.213926
+  type: 'test'
+  ...
+# Subtest: rejects .panel { box-shadow: 0 0 1px TOMATO; }
+ok 3 - rejects .panel { box-shadow: 0 0 1px TOMATO; }
+  ---
+  duration_ms: 3.881386
+  type: 'test'
+  ...
+# Subtest: rejects .panel { color: \#123456; }
+ok 4 - rejects .panel { color: \#123456; }
+  ---
+  duration_ms: 1.958072
+  type: 'test'
+  ...
+# Subtest: rejects .panel { background: linear-gradient(rgb(0 0 0), transparent); }
+ok 5 - rejects .panel { background: linear-gradient(rgb(0 0 0), transparent); }
+  ---
+  duration_ms: 2.071975
+  type: 'test'
+  ...
+# Subtest: rejects .panel { --site-ink: transparent; }
+ok 6 - rejects .panel { --site-ink: transparent; }
+  ---
+  duration_ms: 2.084814
+  type: 'test'
+  ...
+# Subtest: rejects .panel { --site-form-height: 20px; }
+ok 7 - rejects .panel { --site-form-height: 20px; }
+  ---
+  duration_ms: 2.091463
+  type: 'test'
+  ...
+# Subtest: rejects .panel { width: var(--site-wrong); }
+ok 8 - rejects .panel { width: var(--site-wrong); }
+  ---
+  duration_ms: 2.144848
+  type: 'test'
+  ...
+# Subtest: rejects .panel { border-radius: 10px; }
+ok 9 - rejects .panel { border-radius: 10px; }
+  ---
+  duration_ms: 2.048509
+  type: 'test'
+  ...
+# Subtest: rejects .panel { padding: 0 12px; }
+ok 10 - rejects .panel { padding: 0 12px; }
+  ---
+  duration_ms: 1.858466
+  type: 'test'
+  ...
+# Subtest: rejects .panel { font: 600 14px/1.4 sans-serif; }
+ok 11 - rejects .panel { font: 600 14px/1.4 sans-serif; }
+  ---
+  duration_ms: 1.976322
+  type: 'test'
+  ...
+# Subtest: rejects .panel { font-family: Arial; }
+ok 12 - rejects .panel { font-family: Arial; }
+  ---
+  duration_ms: 1.145574
+  type: 'test'
+  ...
+# Subtest: rejects .panel { transition: opacity .2s ease; }
+ok 13 - rejects .panel { transition: opacity .2s ease; }
+  ---
+  duration_ms: 1.468716
+  type: 'test'
+  ...
+# Subtest: rejects @media (hover: hover) { .site-control--quiet:hover { color: inherit; } }
+ok 14 - rejects @media (hover: hover) { .site-control--quiet:hover { color: inherit; } }
+  ---
+  duration_ms: 1.782335
+  type: 'test'
+  ...
+# Subtest: rejects .button-row .site-control:hover { border: 1px solid currentColor; }
+ok 15 - rejects .button-row .site-control:hover { border: 1px solid currentColor; }
+  ---
+  duration_ms: 0.951236
+  type: 'test'
+  ...
+# Subtest: rejects .site-control { &:active { transform: scale(1.1); } }
+ok 16 - rejects .site-control { &:active { transform: scale(1.1); } }
+  ---
+  duration_ms: 1.350114
+  type: 'test'
+  ...
+# Subtest: rejects .page .site-footer-inner { width: 70%; }
+ok 17 - rejects .page .site-footer-inner { width: 70%; }
+  ---
+  duration_ms: 1.706382
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 145.134028
+
+> youtrade-webapp@0.1.0 build
+> tsc -b && vite build && node scripts/prerender.mjs
+
+vite v6.4.6 building for production...
+transforming...
+✓ 111 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/.vite/manifest.json                              0.59 kB │ gzip:  0.25 kB
+dist/assets/icons-CxMIhkTc.svg                        2.57 kB │ gzip:  0.89 kB
+dist/index.html                                       6.12 kB │ gzip:  2.24 kB
+dist/assets/youtrade-mark-transparent-CkCo9hbr.png  220.07 kB
+dist/assets/index-CeI3ZEEC.css                      106.80 kB │ gzip: 20.85 kB
+dist/assets/index-DCN2oNRn.js                       288.27 kB │ gzip: 94.28 kB
+✓ built in 1.16s
+
+added 129 packages, and audited 130 packages in 3s
+
+39 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+found 0 vulnerabilities
+
+> youtradecs-user-docs@1.0.0 build
+> vitepress build
+
+
+  vitepress v1.6.4
+
+- building client + server bundles...
+✓ building client + server bundles...
+- rendering pages...
+✓ rendering pages...
+- generating sitemap...
+✓ generating sitemap...
+build complete in 3.11s.

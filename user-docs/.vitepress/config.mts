@@ -22,6 +22,12 @@ export default defineConfig({
     ['meta', { name: 'theme-color', content: '#111412' }]
   ],
   themeConfig: {
+    notFound: {
+      title: 'Страница не найдена',
+      quote: 'Проверьте адрес или выберите раздел обучения.',
+      linkLabel: 'На главную страницу обучения',
+      linkText: 'К началу обучения'
+    },
     logo: '/logo.png',
     siteTitle: 'Y.CS / DOCS',
     outline: { label: 'На этой странице', level: [2, 3] },

@@ -1,0 +1,80 @@
+--- debugwebkit ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+begin 0 1798304871288
+pending [ '/dashboard' ]
+pending [ '/dashboard' ]
+pending [ '/dashboard' ]
+pending [ '/dashboard' ]
+pending [ '/dashboard' ]
+pending [ '/dashboard' ]
+pending [ '/dashboard' ]
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.reload: Timeout 23000ms exceeded.
+Call log:
+  - waiting for navigation until "load"
+
+    at checkInterface (/work/webapp/scripts/check-interface.mjs:219:21)
+    at async run (/work/webapp/scripts/fixture.mjs:692:5)
+    at async file:///work/webapp/scripts/fixture.mjs:1101:3 {
+  name: 'TimeoutError'
+}
+
+Node.js v22.20.0
+
+--- keepwebkit ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.reload: Timeout 7000ms exceeded.
+Call log:
+  - waiting for navigation until "load"
+
+    at checkInterface (/work/webapp/scripts/check-interface.mjs:212:16)
+    at async run (/work/webapp/scripts/fixture.mjs:693:5)
+    at async file:///work/webapp/scripts/fixture.mjs:1102:3 {
+  name: 'TimeoutError'
+}
+
+Node.js v22.20.0
+
+--- isolatewebkit ---
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed webkit 26.0
+
+--- embedwebkit ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.reload: Timeout 7000ms exceeded.
+Call log:
+  - waiting for navigation until "load"
+
+    at checkInterface (/work/webapp/scripts/check-interface.mjs:217:16)
+    at async run (/work/webapp/scripts/fixture.mjs:692:5)
+    at async file:///work/webapp/scripts/fixture.mjs:1101:3 {
+  name: 'TimeoutError'
+}
+
+Node.js v22.20.0
+
+--- tabwebkit ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed webkit 26.0
+
+--- trialauth ---
+{"checks":"passed","cases":["public operation grid, loading, rotation and copy","OAuth failure return and retry","expired callback with toast","callback progress in login form","guest","OIDC callback","memory-only access","HttpOnly cookie","button hover/pressed/focus","button contrast in both themes","stable header alignment","separate authenticated profile","signed avatar URL","avatar error and expiry renewal","missing profile without logout","compact profile menu","hover and keyboard profile menu","touch profile menu","header visible during session restoration","SPA shell persists","shared theme","learning header","cross-domain theme handoff","reload","parallel tabs","new callback with an existing peer","expired access","no automatic write replay","server logout","new login in peer","lost refresh reply","independent devices","503/403 messages","mobile layout","portfolio filters, history and cursors","portfolio background refresh","toast dismissal on navigation"],"refreshRequests":19,"pageErrors":[]}
