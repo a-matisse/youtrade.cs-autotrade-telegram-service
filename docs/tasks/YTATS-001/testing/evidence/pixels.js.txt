@@ -1,0 +1,41 @@
+﻿const ctx=await newContext({locale:'ru-RU',reducedMotion:'reduce',viewport:{width:1440,height:900}})
+const p=await ctx.newPage()
+p.setDefaultTimeout(7000)
+const sizes=[320,360,390,430,620,621,680,681,768,800,801,960,961,980,981,1100,1101,1280,1440,1920,2560]
+async function scan(name){
+ await p.locator('.site-footer').waitFor()
+ await p.locator('#app-loader').waitFor({state:'detached'})
+ const reports=[]
+ for(const w of sizes){
+  await p.setViewportSize({width:w,height:900})
+  const res=await p.evaluate(async()=>{
+   await document.fonts.ready
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+   const q=sel=>document.querySelector(sel), b=sel=>q(sel)?.getBoundingClientRect()
+   const inner=b('.site-footer-inner'),footer=b('.site-footer'),nav=b('.site-header-inner')
+   const root=document.documentElement.getBoundingClientRect()
+   const page=b('.landing-hero,.portfolio-grid,.offers-heading,.auth-page,.error-page-content,.VPContent')
+   const outside=[...q('.site-footer').querySelectorAll('*')].filter(n=>{
+    const box=n.getBoundingClientRect()
+    return box.left<inner.left-1||box.right>inner.right+1||box.top<footer.top-1||box.bottom>footer.bottom+1
+   }).map(n=>n.tagName+':'+n.className)
+   const center=sel=>{const rect=b(sel);return rect.y+rect.height/2}
+   const diff=(a,b)=>Math.round(Math.abs(a-b)*100)/100
+   const top=diff(center('.site-footer-brand'),center('.site-footer-link'))
+   const last=diff(center('.site-footer-identity .site-control'),center('.site-footer-legal a:last-child'))
+   const pairs=[['.portfolio-header','.portfolio-grid'],['.offers-heading','.offers-layout'],['.landing-hero','.final-cta'],['.landing-hero','#pricing'],['.portfolio-overview','.portfolio-charts']]
+   const drift=pairs.map(([s,t])=>b(s)&&b(t)&&[s,diff(b(s).x,b(t).x),diff(b(s).right,b(t).right)]).filter(Boolean)
+   const metrics=[root.width,footer.width,inner.left,nav.left,page?.left,footer.height,top,last]
+   return [metrics.map(x=>Math.round(x*10)/10),outside,drift,document.documentElement.scrollWidth]
+  })
+  reports.push([w,...res])
+ }
+ console.log(name,JSON.stringify(reports))
+}
+await p.goto(origin+'/auth');await scan('auth')
+await login(p);await scan('dashboard')
+for(const path of ['/','/terms','/404-test']){await navigate(p,path);await p.waitForTimeout(250);await scan(path)}
+await p.goto(origin+'/errors/503.html');await scan('503')
+await p.goto('https://docs.youtradecs.xyz/help/security');await scan('docs')
+console.log('errors',errors)
+await ctx.close()

@@ -1,0 +1,53 @@
+--- round8layout ---
+{"checks":"passed","cases":["cold website startup","ready transition","cached reload","SPA navigation without startup screen"]}
+routes and widths 18 elements 280 errors []
+[[240,240,399.375,16,16,false,false],[280,280,381.78125,16,16,false,false],[300,300,381.78125,16,16,false,false],[301,301,247.78125,16,16,false,false],[305,305,247.78125,16,16,false,false],[320,320,247.78125,16,16,false,false],[339,339,247.78125,16,16,false,false],[340,340,247.78125,16,16,false,false],[341,341,247.78125,16,16,false,false],[360,360,247.78125,16,16,false,false],[390,390,247.78125,16,16,false,false],[430,430,230.1875,16,16,false,false],[540,540,230.1875,16,16,false,false],[619,619,230.1875,16,16,false,false],[620,620,230.1875,16,16,false,false],[621,621,246.1875,24,24,false,false],[679,679,246.1875,24,24,false,false],[680,680,246.1875,24,24,false,false],[681,681,220.59375,24,24,false,false],[768,768,220.59375,24,24,false,false],[800,800,220.59375,24,24,false,false],[801,801,220.59375,24,24,false,false],[961,961,220.59375,24,24,false,false],[1180,1180,220.59375,24,24,false,false],[1320,1320,220.59375,70,70,false,false]]
+embedded footer passed []
+masked wallet accessibility, 36px, hints, vertical swipe, rotation, profile passed []
+1
+[ 1440, 1, 1425, 1440, '144.844px 144.844px 144.844px' ]
+1.25
+[ 1152, 1.25, 1140, 1152, '410.8px' ]
+1.5
+[ 960, 1.5, 950, 960, '296.229px' ]
+2
+[ 720, 2, 712, 720, '201.5px 201.5px 201.5px' ]
+local references 778 missing 0 []
+/help/security dark 2 7.323158017503957
+/help/security  2 6.9299051924709385
+/start/money dark 1 6.24072478372951
+/start/money  1 6.163675515650174
+/faq dark 14 7.323158017503957
+/faq  14 6.9299051924709385
+
+--- round8core ---
+estimate fade in, delayed fade out and interruption passed
+same timestamp, shortened history, deleted observation passed
+rounded amounts, 01, 06, mask, reduced motion passed
+orbit focus, refresh, fee transition, tooltip edges passed
+player pending, confirmed play, mute, timeout and recovery passed
+history, mask, restart, owners, unavailable portfolio, invalid preferences, storage denied passed
+touch inspection and dismissal passed
+midnight, retry, stale wallet, locale, acceptance hash passed
+{"checks":"passed","cases":["public operation grid, loading, rotation and copy","OAuth failure return and retry","expired callback with toast","callback progress in login form","guest","OIDC callback","memory-only access","HttpOnly cookie","button hover/pressed/focus","button contrast in both themes","stable header alignment","separate authenticated profile","signed avatar URL","avatar error and expiry renewal","missing profile without logout","compact profile menu","hover and keyboard profile menu","touch profile menu","header visible during session restoration","SPA shell persists","shared theme","learning header","cross-domain theme handoff","reload","parallel tabs","new callback with an existing peer","expired access","no automatic write replay","server logout","new login in peer","lost refresh reply","independent devices","503/403 messages","mobile layout","portfolio filters, history and cursors","portfolio background refresh","toast dismissal on navigation"],"refreshRequests":19,"pageErrors":[]}
+
+--- round8chromium ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed chromium 141.0.7390.37
+
+--- round8firefox ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed firefox 142.0.1
+
+--- round8webkit ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed webkit 26.0

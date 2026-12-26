@@ -1,0 +1,64 @@
+[qa4heldjumps]
+7 0 Среднее 210,74 $ [ 138, 57, 772.078125 ]
+7 5 ≈ 211,62 $ [ 122, 57, 753.015625 ]
+7 0 Среднее 210,74 $ [ 138, 57, 772.078125 ]
+30 0 Среднее 208,40 $ [ 138, 57, 772.078125 ]
+30 5 ≈ 209,17 $ [ 122, 57, 753.015625 ]
+30 0 Среднее 208,40 $ [ 138, 57, 772.078125 ]
+1 Далее [[621,295,584.640625,705.640625],[523,196.390625,null,705.03125],[621,295,584.640625,705.640625]]
+1 Назад [[621,295,584.640625,705.640625],[523,196.390625,null,705.03125],[621,295,584.640625,705.640625]]
+50 Далее [[3866,3539.71875,584.359375,705.359375],[497,196.390625,null,731.03125],[497,295,708.640625,829.640625]]
+50 Назад [[621,295,584.640625,705.640625],[523,196.390625,null,705.03125],[621,3539.71875,3829.359375,3950.359375]]
+[]
+
+[qa5heldjumps]
+7 0 210,74 $ [ 122, 57, 740.34375 ]
+7 5 ≈
+211,62 $ [ 122, 57, 745.34375 ]
+7 0 210,74 $ [ 122, 57, 740.34375 ]
+30 0 208,40 $ [ 122, 57, 740.34375 ]
+30 5 ≈
+209,17 $ [ 122, 57, 745.34375 ]
+30 0 208,40 $ [ 122, 57, 740.34375 ]
+1 Далее [[621,295,584.640625,705.640625],[621,295,584.640625,705.640625],[621,295,584.640625,705.640625]]
+1 Назад [[621,295,584.640625,705.640625],[621,295,584.640625,705.640625],[621,295,584.640625,705.640625]]
+50 Далее [[3866,3539.71875,584.359375,705.359375],[3866,3539.71875,584.359375,705.359375],[621,295,584.640625,705.640625]]
+50 Назад [[621,295,584.640625,705.640625],[621,295,584.640625,705.640625],[3866,3539.71875,584.359375,705.359375]]
+[]
+
+[qa5jumpfail]
+503 and retry [ 800, 404.828125 ]
+user scroll retained [ 100, 1104.828125 ]
+invalid cursor cleared, height released []
+
+[qa5auth]
+{"checks":"passed","cases":["public operation grid, loading, rotation and copy","OAuth failure return and retry","expired callback with toast","callback progress in login form","guest","OIDC callback","memory-only access","HttpOnly cookie","button hover/pressed/focus","button contrast in both themes","stable header alignment","separate authenticated profile","signed avatar URL","avatar error and expiry renewal","missing profile without logout","compact profile menu","hover and keyboard profile menu","touch profile menu","header visible during session restoration","SPA shell persists","shared theme","learning header","cross-domain theme handoff","reload","parallel tabs","new callback with an existing peer","expired access","no automatic write replay","server logout","new login in peer","lost refresh reply","independent devices","503/403 messages","mobile layout","portfolio filters, history and cursors","portfolio background refresh","toast dismissal on navigation"],"refreshRequests":19,"pageErrors":[]}
+
+[qa5motion]
+same timestamp, shortened history, deleted observation passed
+rounded amounts, 01, 06, mask, reduced motion passed
+orbit focus, refresh, fee transition, tooltip edges passed
+player pending, confirmed play, mute, timeout and recovery passed
+
+[qa5continuity]
+history, mask, restart, owners, unavailable portfolio, invalid preferences, storage denied passed
+touch inspection and dismissal passed
+midnight, retry, stale wallet, locale, acceptance hash passed
+
+[qa5chromium]
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed chromium 141.0.7390.37
+
+[qa5firefox]
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed firefox 142.0.1
+
+[qa5webkit]
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed webkit 26.0

@@ -1,0 +1,107 @@
+--- round6motion ---
+estimate fade in, delayed fade out and interruption passed
+same timestamp, shortened history, deleted observation passed
+rounded amounts, 01, 06, mask, reduced motion passed
+orbit focus, refresh, fee transition, tooltip edges passed
+player pending, confirmed play, mute, timeout and recovery passed
+
+--- round6continuity ---
+history, mask, restart, owners, unavailable portfolio, invalid preferences, storage denied passed
+touch inspection and dismissal passed
+midnight, retry, stale wallet, locale, acceptance hash passed
+
+--- round6startup ---
+{"checks":"passed","cases":["cold website startup","ready transition","cached reload","SPA navigation without startup screen"]}
+
+--- round6chromium ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed chromium 141.0.7390.37
+
+--- round6firefox ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed firefox 142.0.1
+
+--- round6touch ---
+masked wallet accessibility, 36px, hints, vertical swipe, rotation, profile passed []
+
+--- round6zoom ---
+1
+[ 1440, 1, 1425, 1440, '144.844px 144.844px 144.844px' ]
+1.25
+[ 1152, 1.25, 1140, 1152, '410.8px' ]
+1.5
+[ 960, 1.5, 950, 960, '296.229px' ]
+2
+[ 720, 2, 712, 720, '201.5px 201.5px 201.5px' ]
+
+--- round6links ---
+local references 778 missing 0 []
+/help/security dark 2 7.323158017503957
+/help/security  2 6.9299051924709385
+/start/money dark 1 6.24072478372951
+/start/money  1 6.163675515650174
+/faq dark 14 7.323158017503957
+/faq  14 6.9299051924709385
+
+--- failed6auth ---
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.portfolio-chart-plot').locator('.portfolio-chart-tooltip').locator('.portfolio-amount')
+
+    at checkPortfolio (/work/webapp/scripts/fixture.mjs:348:59)
+    at async run (/work/webapp/scripts/fixture.mjs:744:3)
+    at async file:///work/webapp/scripts/fixture.mjs:1097:3 {
+  name: 'TimeoutError'
+}
+
+Node.js v22.20.0
+
+--- round6auth ---
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+20 !== 14
+
+    at run (file:///work/webapp/scripts/fixture.mjs:808:10)
+    at async file:///work/webapp/scripts/fixture.mjs:1097:3 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 20,
+  expected: 14,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.20.0
+
+--- round6webkit ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.reload: Timeout 7000ms exceeded.
+Call log:
+  - waiting for navigation until "load"
+
+    at checkInterface (/work/webapp/scripts/check-interface.mjs:212:16)
+    at async run (/work/webapp/scripts/fixture.mjs:690:5)
+    at async file:///work/webapp/scripts/fixture.mjs:1097:3 {
+  name: 'TimeoutError'
+}
+
+Node.js v22.20.0

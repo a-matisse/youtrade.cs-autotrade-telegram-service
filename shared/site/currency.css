@@ -5,7 +5,7 @@
   overflow: hidden;
   border-bottom: 1px solid var(--site-line);
   color: var(--site-muted);
-  font: 400 10px/1.2 var(--site-header-font);
+  font: 400 var(--site-text-10)/var(--site-leading-tight) var(--site-header-font);
   letter-spacing: .04em;
 }
 
@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   height: 100%;
-  padding: 0 14px 0 max(24px, calc((100vw - 1180px) / 2));
+  padding: 0 var(--site-space-14) 0 max(var(--site-gutter), calc((100vw - var(--site-content-max)) / 2));
   border-right: 1px solid var(--site-line);
   white-space: nowrap;
 }
@@ -23,13 +23,13 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(90deg, transparent, var(--ticker-mask) 16px, var(--ticker-mask) calc(100% - 16px), transparent);
 }
 
 .ticker-track {
   display: flex;
   width: max-content;
-  animation: ticker-scroll 60s linear infinite;
+  animation: ticker-scroll var(--site-ticker-duration) linear infinite;
 }
 
 .ticker-group {
@@ -41,12 +41,12 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 0 18px;
+  padding: 0 var(--site-space-18);
   white-space: nowrap;
 }
 
 .ticker-item b {
-  font-weight: 500;
+  font-weight: var(--site-weight-medium);
 }
 
 .ticker-item em {
@@ -56,7 +56,7 @@
 }
 
 .ticker-empty {
-  padding-left: 18px;
+  padding-left: var(--site-space-18);
 }
 
 .currency-ticker.is-paused .ticker-track,

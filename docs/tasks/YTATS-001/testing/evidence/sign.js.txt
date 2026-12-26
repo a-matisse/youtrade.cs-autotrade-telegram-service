@@ -1,0 +1,29 @@
+﻿const ctx=await newContext({locale:'ru-RU',viewport:{width:1440,height:900}})
+const p=await ctx.newPage()
+p.setDefaultTimeout(6000)
+await login(p)
+await p.locator('#app-loader').waitFor({state:'detached'})
+await p.locator('.site-wallet-balance').getByText(/42,15/).waitFor()
+const plot=p.locator('.portfolio-chart-plot')
+await plot.waitFor()
+await plot.scrollIntoViewIfNeeded()
+const b=await plot.boundingBox()
+const result=await p.evaluate(async b=>{
+ const el=document.querySelector('.portfolio-chart-plot')
+ const start=performance.now(),log=[]
+ let next=0
+ const steps=[[0,5],[150,0],[265,5],[380,0]]
+ while(performance.now()-start<800){
+ await new Promise(requestAnimationFrame)
+ const t=performance.now()-start
+ if(next<steps.length && steps[next][0]<=t){
+  const dx=steps[next++][1]
+  el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse',clientX:b.x+b.width*.01+dx, clientY:b.y+10}))
+ }
+ const e=el.querySelector('.portfolio-chart-estimate')
+ if(e)log.push([Math.round(t),e.ariaHidden,+getComputedStyle(e).opacity])
+ }
+ return log
+},b)
+console.log(JSON.stringify(result),errors)
+await ctx.close()

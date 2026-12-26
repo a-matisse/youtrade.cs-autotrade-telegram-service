@@ -1,0 +1,42 @@
+const fs=require('fs')
+const bugs=[]
+let checked=0
+for (const dir of [docsRoot,root]){
+ for(const f of fs.readdirSync(dir,{recursive:true}).filter(f=>f.endsWith('.html'))){
+  const html=fs.readFileSync(resolve(dir,f),'utf8')
+  const base=new URL(f,'https://fixture.local/')
+  for(const [,href] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
+    const u=new URL(href,base)
+    if(u.origin!==base.origin)continue
+    if(dir===root && !u.pathname.includes('.') && !u.pathname.startsWith('/assets/'))continue
+    const dest=resolve(dir,'.'+decodeURIComponent(u.pathname))
+    if(![dest,dest+'.html',resolve(dest,'index.html')].some(file=>fs.statSync(file,{throwIfNoEntry:false})?.isFile()))bugs.push([f,href])
+    checked++
+  }
+ }
+}
+console.log('local references',checked,'missing',bugs.length,bugs.slice(0,8))
+const ctx=await newContext(), p=await ctx.newPage()
+p.setDefaultTimeout(5000)
+for (const path of ['/help/security','/start/money','/faq']){
+ await p.goto('https://docs.youtradecs.xyz'+path)
+ await p.locator('.site-footer').waitFor()
+ for(let theme=0;theme<2;theme++){
+  await p.waitForTimeout(450)
+  const links=await p.evaluate(()=>[...document.querySelectorAll('.vp-doc a:not(.header-anchor)')].map(a=>{
+   let color=getComputedStyle(a).color, el=a, alpha=0, bg=[0,0,0]
+   while(el && alpha<1){
+    const [r,g,b,w=1]=getComputedStyle(el).backgroundColor.match(/[\d.]+/g).map(Number)
+    bg=bg.map((v,i)=>v+(1-alpha)*[r,g,b][i]*w)
+    alpha+=w*(1-alpha)
+    el=el.parentElement
+   }
+   return [color,'rgb('+bg.map(x=>x+255*(1-alpha)).join(',')+')']
+  }))
+  console.log(path,await p.locator('html').getAttribute('class'), links.length,Math.min(...links.map(([a,b])=>contrast(a,b))))
+  assert.ok(links.every(([a,b])=>contrast(a,b)>=4.5))
+  await p.locator('.site-theme-toggle').first().click()
+ }
+}
+assert.deepEqual(bugs,[])
+await ctx.close()

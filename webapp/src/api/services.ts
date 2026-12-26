@@ -4,10 +4,10 @@ import type {SiteProfile} from '../../../shared/site/profile'
 import type { AccountInfo, AccountsPage, ConnectedAccount, CurrentUser, DefaultResponse, LandingDeal, LandingDocument, LandingOperations, LandingOverview, ParameterSet, PortfolioItem, SteamCurrencyRate, WordItem } from './types'
 
 export const landingApi = {
-  overview: () => get<LandingOverview>(endpoints.overview, false),
-  deals: () => get<LandingDeal[]>(endpoints.overviewDeals, false),
+  overview: (signal: AbortSignal) => apiRequest<LandingOverview>(endpoints.overview, {auth: false, signal}),
+  deals: (signal: AbortSignal) => apiRequest<LandingDeal[]>(endpoints.overviewDeals, {auth: false, signal}),
   operations: (signal: AbortSignal) => apiRequest<LandingOperations>(endpoints.overviewOperations, {auth: false, signal}),
-  documents: (locale: 'ru' | 'en' | 'ka' = 'ru') => get<LandingDocument[]>(`${endpoints.overviewDocuments}?locale=${locale}`, false),
+  documents: (locale: 'ru' | 'en' | 'ka' = 'ru', signal?: AbortSignal) => apiRequest<LandingDocument[]>(`${endpoints.overviewDocuments}?locale=${locale}`, {auth: false, signal}),
   steamCurrency: () => get<SteamCurrencyRate[]>(endpoints.steamCurrency, false),
 }
 
@@ -32,7 +32,7 @@ export interface DocumentAcceptance {
 }
 
 export const documentApi = {
-  acceptances: () => get<{data: DocumentAcceptance[]}>('/api/web/v1/user/p2p/document-acceptances'),
+  acceptances: (signal: AbortSignal) => apiRequest<{data: DocumentAcceptance[]}>('/api/web/v1/user/p2p/document-acceptances', {signal}),
   accept: (document: LandingDocument) => apiRequest<{data: DocumentAcceptance}>('/api/web/v1/user/p2p/document-acceptances', {
     method: 'POST',
     headers: {'Idempotency-Key': crypto.randomUUID()},

@@ -59,7 +59,7 @@ try {
   const before = documentRequests
   await page.getByRole('link', {name: 'Начать работу'}).click()
   await page.waitForURL('**/auth')
-  await page.locator('.site-header-inner>.site-nav').getByRole('link', {name: 'Документы', exact: true}).click()
+  await page.locator('.site-footer').getByRole('link', {name: 'Оферты и условия', exact: true}).click()
   await page.waitForURL('**/terms')
   await page.evaluate(() => {history.pushState({}, '', '/missing'); dispatchEvent(new PopStateEvent('popstate'))})
   await page.locator('.error-page-in-site').waitFor()

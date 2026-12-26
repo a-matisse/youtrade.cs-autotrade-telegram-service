@@ -1,0 +1,111 @@
+/* Theme colours live in palette.css. Keep the same metrics on both surfaces. */
+:root {
+  --site-space-2: 2px;
+  --site-space-4: 4px;
+  --site-space-6: 6px;
+  --site-space-8: 8px;
+  --site-space-10: 10px;
+  --site-space-12: 12px;
+  --site-space-14: 14px;
+  --site-space-16: 16px;
+  --site-space-18: 18px;
+  --site-space-20: 20px;
+  --site-space-22: 22px;
+  --site-space-24: 24px;
+  --site-space-28: 28px;
+  --site-space-32: 32px;
+  --site-space-36: 36px;
+  --site-space-40: 40px;
+  --site-space-48: 48px;
+
+  --site-content-max: 1180px;
+  --site-document-max: 1280px;
+  --site-gutter: var(--site-space-24);
+  --site-gutter-compact: var(--site-space-16);
+  --site-gutter-mobile: 15px;
+  --site-content-width: min(var(--site-content-max), calc(100% - 2 * var(--site-gutter)));
+  --site-document-width: min(var(--site-document-max), calc(100% - 2 * var(--site-gutter)));
+  --site-mobile-width: calc(100% - 2 * var(--site-gutter-mobile));
+  --site-compact-width: calc(100% - 2 * var(--site-gutter-compact));
+
+  --site-nav-height: 44px;
+  --site-ticker-height: 20px;
+  --site-header-height: calc(var(--site-nav-height) + var(--site-ticker-height) + 1px);
+  --site-icon-size: 20px;
+  --site-icon-stroke: 1.75;
+  --site-compact-size: 34px;
+  --site-touch-size: 36px;
+  --site-form-height: 44px;
+  --site-focus-width: 2px;
+  --site-focus-offset: 2px;
+
+  --site-mark-radius: 3px;
+  --site-tile-radius: 4px;
+  --site-badge-radius: 7px;
+  --site-inner-radius: 8px;
+  --site-nav-radius: 9px;
+  --site-control-radius: 10px;
+  --site-menu-radius: 12px;
+  --site-preview-radius: 13px;
+  --site-panel-radius: 16px;
+  --site-dialog-radius: 20px;
+  --site-pill-radius: 999px;
+
+  --site-header-font: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --site-font-body: Inter, var(--site-header-font);
+  --site-font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --site-font-display: Inter, system-ui;
+  --site-font-serif: Georgia, serif;
+  --site-text-8: 8px;
+  --site-text-9: 9px;
+  --site-text-10: 10px;
+  --site-text-11: 11px;
+  --site-text-12: 12px;
+  --site-text-13: 13px;
+  --site-text-14: 14px;
+  --site-text-15: 15px;
+  --site-text-16: 16px;
+  --site-text-17: 17px;
+  --site-text-18: 18px;
+  --site-text-22: 22px;
+  --site-type-caption: .75rem;
+  --site-type-label: .8125rem;
+  --site-type-field: .875rem;
+  --site-type-section: 1.0625rem;
+  --site-type-title: clamp(1.75rem, 3.2vw, 2.375rem);
+  --site-leading-tight: 1.2;
+  --site-leading-control: 1.4;
+  --site-leading-body: 1.5;
+  --site-leading-note: 1.6;
+  --site-weight-medium: 500;
+  --site-weight-semibold: 600;
+  --site-weight-bold: 700;
+
+  --site-fade-duration: 100ms;
+  --site-control-duration: 140ms;
+  --site-toast-duration: 160ms;
+  --site-reveal-duration: 180ms;
+  --site-tile-duration: 200ms;
+  --site-slide-duration: 220ms;
+  --site-theme-duration: 300ms;
+  --site-wait-duration: 1.3s;
+  --site-spin-duration: .8s;
+  --site-ticker-duration: 60s;
+  --site-orbit-duration: 34s;
+  --site-orbit-reverse-duration: 24s;
+  --site-preview-arrive-duration: 700ms;
+  --site-copy-confirm-duration: 340ms;
+  --site-copy-dismiss-duration: 260ms;
+  --site-copy-dismiss-delay: 1150ms;
+  --site-estimate-hold: 200ms;
+  --site-wallet-open-delay: 80ms;
+  --site-wallet-show-delay: 170ms;
+  --site-wallet-close-delay: 60ms;
+  --site-wallet-outline-delay: 260ms;
+}
+
+@media (max-width: 620px) {
+  :root {
+    --site-nav-height: 40px;
+  }
+}

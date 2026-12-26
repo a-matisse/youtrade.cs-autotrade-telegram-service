@@ -1,0 +1,51 @@
+--- round7core ---
+{"checks":"passed","cases":["cold website startup","ready transition","cached reload","SPA navigation without startup screen"]}
+estimate fade in, delayed fade out and interruption passed
+same timestamp, shortened history, deleted observation passed
+rounded amounts, 01, 06, mask, reduced motion passed
+orbit focus, refresh, fee transition, tooltip edges passed
+player pending, confirmed play, mute, timeout and recovery passed
+history, mask, restart, owners, unavailable portfolio, invalid preferences, storage denied passed
+touch inspection and dismissal passed
+midnight, retry, stale wallet, locale, acceptance hash passed
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: the outgoing card is one of the two farthest eligible cards from the vacancy
+    at checkOperationPreview (file:///work/webapp/scripts/fixture.mjs:530:10)
+    at async run (file:///work/webapp/scripts/fixture.mjs:697:3)
+    at async file:///work/webapp/scripts/fixture.mjs:1101:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.20.0
+
+--- round7auth ---
+{"checks":"passed","cases":["public operation grid, loading, rotation and copy","OAuth failure return and retry","expired callback with toast","callback progress in login form","guest","OIDC callback","memory-only access","HttpOnly cookie","button hover/pressed/focus","button contrast in both themes","stable header alignment","separate authenticated profile","signed avatar URL","avatar error and expiry renewal","missing profile without logout","compact profile menu","hover and keyboard profile menu","touch profile menu","header visible during session restoration","SPA shell persists","shared theme","learning header","cross-domain theme handoff","reload","parallel tabs","new callback with an existing peer","expired access","no automatic write replay","server logout","new login in peer","lost refresh reply","independent devices","503/403 messages","mobile layout","portfolio filters, history and cursors","portfolio background refresh","toast dismissal on navigation"],"refreshRequests":19,"pageErrors":[]}
+
+--- round7chromium ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed chromium 141.0.7390.37
+
+--- round7firefox ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed firefox 142.0.1
+
+--- round7webkit ---
+persistent header, fixed corner radius, avatar anchor, wallet transition passed
+context, masking, geometry, latency passed
+money matrix, B02 passed
+documents, logout, orbit, fee passed
+learning, static errors passed webkit 26.0

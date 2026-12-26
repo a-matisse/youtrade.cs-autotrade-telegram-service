@@ -4,7 +4,7 @@ import type {AuthResponse} from '../api/types'
 import {tokenStorage} from './tokenStorage'
 
 type SessionMessage = {type: 'session'; accessToken: string; expiresAt: number; requestId?: string; login?: boolean}
-  | {type: 'cleared'; blocked: boolean}
+  | {type: 'cleared'; blocked: boolean; logout?: boolean}
   | {type: 'request-session'; requestId: string}
 
 let channel: BroadcastChannel | null = null
@@ -56,16 +56,18 @@ function initialize() {
       blocked = false
       tokenStorage.set(data.accessToken, data.expiresAt)
       guest = false
+      if (changed && data.login) window.dispatchEvent(new Event('youtrade:owner-change'))
       if (changed) notify()
-    } else if (data?.type === 'cleared') clearSession(data.blocked, false)
+    } else if (data?.type === 'cleared') clearSession(data.blocked, false, data.logout)
   }
 }
 
-export function clearSession(preventRefresh = false, broadcast = true) {
+export function clearSession(preventRefresh = false, broadcast = true, logout = false) {
+  if (logout) window.dispatchEvent(new Event('youtrade:logout'))
   blocked = preventRefresh
   guest = true
   tokenStorage.clear()
-  if (broadcast) channel?.postMessage({type: 'cleared', blocked})
+  if (broadcast) channel?.postMessage({type: 'cleared', blocked, logout})
   notify()
 }
 
@@ -154,7 +156,7 @@ export function logoutSession(): Promise<void> {
   logoutPending = logout().catch(() => {
     throw new Error('Не удалось подтвердить выход на сервере. Для повторного входа используйте Telegram.')
   }).finally(() => {
-    clearSession(true)
+    clearSession(true, true, true)
     logoutPending = null
   })
   return logoutPending

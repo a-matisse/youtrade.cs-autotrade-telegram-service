@@ -1,0 +1,41 @@
+const ctx=await newContext({locale:'ru-RU',reducedMotion:'reduce',viewport:{width:1440,height:900}})
+const p=await ctx.newPage()
+const data={}
+const properties='display height width padding margin fontSize fontWeight fontFamily lineHeight letterSpacing columnGap rowGap borderRadius color backgroundColor minHeight maxWidth'.split(' ')
+async function scan(route){
+ await p.locator('.site-footer').waitFor()
+ await p.locator('#app-loader').waitFor({state:'detached'})
+ for (const width of [390,800,1440]) {
+  await p.setViewportSize({width,height:900})
+  await p.waitForTimeout(200)
+  data[route+' '+width]=await p.evaluate(async properties=>{
+   await document.fonts.ready
+   const groups=['.site-header','.site-header-inner','.site-brand','.site-theme-toggle','.site-control--icon svg','.site-footer','.site-footer-inner','.site-footer-brand','.site-footer-link','.site-footer-notes p','.site-footer-notes small','.site-account','.site-wallet-slot','.auth-page-form','.operation-preview-card','.portfolio-header','.portfolio-header h1','.portfolio-filter','.portfolio-select select','.portfolio-section','.portfolio-section h2','.portfolio-grid','.portfolio-table','.portfolio-chart-plot','.landing-hero','.hero-actions','.site-control--large','.offers-heading','.offers-layout','.error-page-content','.VPContent','.vp-doc h1','.VPSidebar']
+   return Object.fromEntries(groups.flatMap(selector=>{
+    const node=document.querySelector(selector)
+    if(!node)return []
+    const css=getComputedStyle(node)
+    return [[selector,properties.map(prop=>css[prop])]]
+   }))
+  },properties)
+ }
+}
+await p.goto(origin+'/auth')
+await scan('auth')
+await login(p)
+await p.locator('.portfolio-chart-plot').waitFor()
+await scan('dashboard')
+await navigate(p,'/')
+await p.locator('.hero-actions').waitFor()
+await scan('home')
+await navigate(p,'/terms')
+await p.locator('.offers-heading').waitFor()
+await scan('terms')
+await p.goto(origin+'/errors/503.html')
+await scan('503')
+await p.goto('https://docs.youtradecs.xyz/help/security')
+await scan('docs')
+const fsModule=await import('node:fs')
+fsModule.writeFileSync('/screens/'+process.env.VERSION+'-geometry.json',JSON.stringify({properties,data}))
+console.log('routes and widths',Object.keys(data).length,'elements', Object.values(data).reduce((n,x)=>n+Object.keys(x).length,0),'errors',errors)
+await ctx.close()

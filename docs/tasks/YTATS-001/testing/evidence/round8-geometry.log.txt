@@ -1,0 +1,25 @@
+SHA-256 (JSON.stringify({properties,data}))
+round7 6a7ebbe6afac87565cb9c77e45671d980c32943759a03d82b536f6e4a6767844
+round8 6a7ebbe6afac87565cb9c77e45671d980c32943759a03d82b536f6e4a6767844
+display height width padding margin fontSize fontWeight fontFamily lineHeight letterSpacing columnGap rowGap borderRadius color backgroundColor minHeight maxWidth
+auth 390 14
+auth 800 14
+auth 1440 14
+dashboard 390 21
+dashboard 800 21
+dashboard 1440 22
+home 390 16
+home 800 16
+home 1440 16
+terms 390 16
+terms 800 16
+terms 1440 16
+503 390 12
+503 800 12
+503 1440 12
+docs 390 14
+docs 800 14
+docs 1440 14
+4760 compared properties
+0 differences
+[]

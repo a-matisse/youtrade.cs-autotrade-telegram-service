@@ -1,0 +1,48 @@
+﻿const ctx=await newContext({locale:'ru-RU',viewport:{width:1440,height:900}})
+const p=await ctx.newPage()
+p.setDefaultTimeout(5000)
+const path='**/user/portfolio/positions?*'
+let rows=1,delay=0,fail=false
+await p.route(path,async r=>{
+ const res=await r.fetch(),data=await res.json()
+ if(rows>1&&new URL(r.request().url()).searchParams.get('afterId')==='0'){
+ data.positions=Array.from({length:rows},(_,i)=>({...data.positions[0],positionId:i+1}))
+ data.nextAfterId=11
+ }
+ await new Promise(resolve=>setTimeout(resolve,delay))
+ return fail?r.fulfill({status:503,json:{}}):r.fulfill({response:res,json:data})
+})
+await p.clock.setFixedTime(new Date('2026-12-26T11:00:00Z'))
+await login(p)
+const plot=p.locator('.portfolio-chart-plot')
+const tip=p.locator('.portfolio-chart-tooltip')
+await p.locator('#app-loader').waitFor({state:'detached'})
+for (const d of ['7','30']){
+ await p.getByRole('combobox',{name:'Период'}).selectOption(d)
+ await plot.waitFor()
+ await plot.scrollIntoViewIfNeeded()
+ const b=await plot.boundingBox()
+ for(const dx of [0,5,0]){
+ await p.mouse.move(b.x+b.width*.01+dx,b.y+b.height/2)
+ await tip.waitFor()
+ await p.waitForTimeout(75)
+ console.log(d,dx,await tip.locator('strong').innerText(),await tip.evaluate(n=>[n.offsetWidth,n.offsetHeight,n.querySelector('.portfolio-amount').getBoundingClientRect().x]))
+ }
+}
+const coords=()=>p.evaluate(()=>[scrollY,document.querySelector('.portfolio-wide').getBoundingClientRect().height,document.querySelector('.portfolio-pagination')?.getBoundingClientRect().y,document.querySelector('.site-footer').getBoundingClientRect().y])
+for(rows of [1,50]){
+ if(rows>1){delay=0;await p.reload();await dashboard(p);await p.locator('#app-loader').waitFor({state:'detached'})}
+ delay=550
+ for (const nav of ['Далее','Назад']){
+ await p.evaluate(()=>scrollTo({top:document.body.scrollHeight,behavior:'instant'}))
+ await p.waitForTimeout(150)
+ const before=await coords()
+ await p.getByRole('button',{name:nav,exact:true}).click()
+ await p.waitForTimeout(200)
+ const during=await coords()
+ await p.waitForTimeout(650)
+ console.log(rows,nav,JSON.stringify([before,during,await coords()]))
+ }
+}
+console.log(errors)
+await ctx.close()

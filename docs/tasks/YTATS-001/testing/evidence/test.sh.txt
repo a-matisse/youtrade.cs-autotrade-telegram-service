@@ -1,0 +1,23 @@
+set -eu
+cd /work
+if [ -f /out/$1.tgz ]; then tar xzf /out/$1.tgz; fi
+PORT=4920 node postman/mocks/web-auth/default.js &
+pid=$!
+trap 'kill $pid || true' EXIT
+cd webapp/scripts
+sed 's@4921@4920@;s@}/backend@}@' check-auth.mjs > fixture.mjs
+export PLAYWRIGHT_EXECUTABLE_PATH=""
+for run in "${@:2}"; do
+ case "$run" in
+ auth) node fixture.mjs;;
+ motion) UI_MOTION=1 node fixture.mjs;;
+ continuity) UI_CONTINUITY=1 node fixture.mjs;;
+ webkit) mkdir -p /tmp/tls; openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/tls/key.pem -out /tmp/tls/cert.pem -subj /CN=127.0.0.1 -days 1 2>/dev/null; UI_TLS_DIR=/tmp/tls UI_ENGINE=$run node fixture.mjs;;
+ chromium|firefox) UI_ENGINE=$run node fixture.mjs;;
+ startup) node check-startup.mjs;;
+ *) sed '/^async function checkPortfolio(/,$d' fixture.mjs > probe.mjs
+ cat /out/$run.js >>probe.mjs
+ echo 'await browser.close();server.close();' >>probe.mjs
+ VERSION=$1 node probe.mjs;;
+ esac
+done

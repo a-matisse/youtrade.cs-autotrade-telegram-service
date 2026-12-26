@@ -2,9 +2,15 @@ import {useContext, useEffect, useMemo, useRef, useState} from 'react'
 import type {PointerEvent as ReactPointerEvent} from 'react'
 import '../landing.css'
 import {landingApi} from '../api/services'
+import {useChartCursor} from '../hooks/useChartCursor'
+import {MoneyGroup} from '../components/ui/MoneyGroup'
+import {ChartTooltip} from '../components/ui/ChartTooltip'
+import {useApiData} from '../hooks/useApiData'
+import {NotificationsContext} from '../components/ui/notifications'
+import {useChoice} from '../hooks/preferences'
 import {useAnimatedNumber} from '../hooks/useAnimatedNumber'
 import {AuthStateContext} from '../auth/authState'
-import type {LandingDailyStatistics, LandingDeal, LandingOverview} from '../api/types'
+import type {LandingDailyStatistics, LandingDeal} from '../api/types'
 import logo from '../assets/brand/youtrade-mark-transparent.png'
 import {SiteLink} from '../components/layout/SiteLink'
 import {useSiteTheme} from '../components/layout/siteThemeState'
@@ -50,7 +56,9 @@ function StatValue({value, kind}: {value?: number; kind?: 'money'}) {
   return <>{kind === 'money' ? money.format(value) : number.format(value)}</>
 }
 
-function HeroDeals({deals, agentFeePercent}: {deals: LandingDeal[]; agentFeePercent: number | null}) {
+function HeroDeals({deals: incoming, agentFeePercent}: {deals: LandingDeal[]; agentFeePercent: number | null}) {
+  const [held, setHeld] = useState<LandingDeal[] | null>(null)
+  const deals = held ?? incoming
   const arenaRef = useRef<HTMLDivElement>(null)
   const cardRefs = useRef<Array<HTMLElement | null>>([])
   const angleRef = useRef(-Math.PI / 2)
@@ -58,29 +66,29 @@ function HeroDeals({deals, agentFeePercent}: {deals: LandingDeal[]; agentFeePerc
   const controlledRef = useRef(false)
 
   useEffect(() => {
-    if (!deals.length) return
+    const arena = arenaRef.current
+    if (!arena || !deals.length) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let visible = false
+    let width = arena.clientWidth
+    let height = arena.clientHeight
     let frame = 0
     let previous = performance.now()
     const positionCards = () => {
-      const arena = arenaRef.current
-      if (!arena) return
-      const width = arena.clientWidth
-      const height = arena.clientHeight
       cardRefs.current.forEach((card, index) => {
         if (!card) return
         const phase = angleRef.current + index * Math.PI * 2 / deals.length
         const depth = (Math.sin(phase) + 1) / 2
         const x = width / 2 + Math.cos(phase) * width * .31
         const y = height / 2 + Math.sin(phase) * height * .17
-        card.style.left = `${x}px`
-        card.style.top = `${y}px`
-        card.style.zIndex = `${Math.round(depth * 10) + 2}`
+        const z = String(Math.round(depth * 10) + 2)
+        if (card.style.zIndex !== z) card.style.zIndex = z
         card.style.opacity = `${.62 + depth * .38}`
-        card.style.transform = `translate(-50%, -50%) scale(${.74 + depth * .26})`
+        card.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${.74 + depth * .26})`
       })
     }
     const animate = (time: number) => {
-      const elapsed = time - previous
+      const elapsed = Math.max(0, time - previous)
       if (controlledRef.current) {
         const smoothing = 1 - Math.exp(-elapsed / 190)
         angleRef.current += (targetAngleRef.current - angleRef.current) * smoothing
@@ -92,11 +100,36 @@ function HeroDeals({deals, agentFeePercent}: {deals: LandingDeal[]; agentFeePerc
       positionCards()
       frame = requestAnimationFrame(animate)
     }
-    frame = requestAnimationFrame(animate)
-    window.addEventListener('resize', positionCards)
+    const sync = () => {
+      cancelAnimationFrame(frame)
+      const paused = reduce.matches || document.hidden || !visible || arena.matches(':focus-within, :has(article:hover)')
+      arena.toggleAttribute('data-paused', paused)
+      previous = performance.now()
+      if (!paused) frame = requestAnimationFrame(animate)
+    }
+    const resize = new ResizeObserver(() => {
+      width = arena.clientWidth
+      height = arena.clientHeight
+      positionCards()
+    })
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      sync()
+    })
+    resize.observe(arena)
+    observer.observe(arena)
+    positionCards()
+    reduce.addEventListener('change', sync)
+    document.addEventListener('visibilitychange', sync)
+    const events = ['focusin', 'focusout', 'pointerover', 'pointerout']
+    for (const event of events) arena.addEventListener(event, sync)
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('resize', positionCards)
+      resize.disconnect()
+      observer.disconnect()
+      reduce.removeEventListener('change', sync)
+      document.removeEventListener('visibilitychange', sync)
+      for (const event of events) arena.removeEventListener(event, sync)
     }
   }, [deals])
 
@@ -111,12 +144,16 @@ function HeroDeals({deals, agentFeePercent}: {deals: LandingDeal[]; agentFeePerc
 
   if (!deals.length) return <div className="hero-visual hero-deals-empty"><img src={logo} alt="Y.CS"/></div>
 
-  return <div ref={arenaRef} className="hero-visual hero-deals" aria-label="Крупнейшие сделки дня" onPointerMove={controlOrbit} onPointerLeave={() => controlledRef.current = false}>
+  return <div ref={arenaRef} className="hero-visual hero-deals" aria-label="Крупнейшие сделки дня" onPointerMove={controlOrbit}
+    onFocus={() => setHeld(deals)}
+    onBlur={event => { if (!event.currentTarget.matches(':has(article:hover)')) setHeld(null) }}
+    onPointerLeave={() => controlledRef.current = false}>
     <div className="deal-orbit"/>
     {deals.slice(0, 3).map((deal, index) => {
       const profitAgent = agentFeePercent === null ? null : deal.revenue * (1 - agentFeePercent / 100) - deal.cost
       const profitMarket = deal.revenue * (1 - marketFeeRate) - deal.cost
-      return <article className="orbit-deal" tabIndex={0} key={`${deal.itemName}-${deal.soldAt}`} ref={element => {cardRefs.current[index] = element}} onPointerMove={event => event.stopPropagation()} onPointerEnter={() => controlledRef.current = true}>
+      return <article className="orbit-deal" tabIndex={0} key={`${deal.itemName}-${deal.soldAt}`} ref={element => {cardRefs.current[index] = element}} onPointerMove={event => event.stopPropagation()} onPointerEnter={() => { controlledRef.current = true; setHeld(deals) }}
+        onPointerLeave={() => { if (!arenaRef.current?.matches(':focus-within')) setHeld(null) }}>
         <div className="deal-image-wrap">{deal.imageUrl ? <img src={deal.imageUrl} alt={deal.itemName}/> : <img className="deal-fallback" src={logo} alt=""/>}{profitAgent !== null && <strong>{profitAgent >= 0 ? '+' : ''}{exactMoney.format(profitAgent)}</strong>}</div>
         <div className="deal-detail">
           <span>Сделка дня</span><h3>{deal.itemName.replace(/^★\s*/, '')}</h3>
@@ -134,25 +171,33 @@ function TutorialVideo() {
   const frameRef = useRef<HTMLDivElement>(null)
   const seekingRef = useRef(false)
   const [muted, setMuted] = useState(true)
-  const [playing, setPlaying] = useState(true)
+  const [playing, setPlaying] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
-  const playingRef = useRef(true)
+  const playingRef = useRef(false)
+  const confirmedTime = useRef(0)
   const autoPausedRef = useRef(false)
   const command = (func: string, args: unknown[] = []) => iframeRef.current?.contentWindow?.postMessage(JSON.stringify({event: 'command', func, args}), 'https://www.youtube-nocookie.com')
   useEffect(() => {
     let visible = false
+    let lastInfo = performance.now()
     const receivePlayerInfo = (event: MessageEvent) => {
-      if (event.origin !== 'https://www.youtube-nocookie.com') return
+      if (event.source !== iframeRef.current?.contentWindow || event.origin !== 'https://www.youtube-nocookie.com') return
       try {
-        const payload = typeof event.data === 'string' ? JSON.parse(event.data) as {event?: string; info?: {currentTime?: number; duration?: number; playerState?: number}} : null
-        if (payload?.event !== 'infoDelivery') return
+        const payload = typeof event.data === 'string' ? JSON.parse(event.data) as {event?: string; info?: {muted?: boolean; currentTime?: number; duration?: number; playerState?: number}} : null
+        if (payload?.event !== 'infoDelivery' || !payload.info) return
+        lastInfo = performance.now()
+        setUnavailable(false)
+        if (typeof payload.info.muted === 'boolean') setMuted(payload.info.muted)
+        if (typeof payload.info.currentTime === 'number') confirmedTime.current = payload.info.currentTime
         if (typeof payload.info?.currentTime === 'number' && !seekingRef.current) setCurrentTime(payload.info.currentTime)
         if (typeof payload.info?.duration === 'number') setDuration(payload.info.duration)
         if (typeof payload.info?.playerState === 'number') {
           const isPlaying = payload.info.playerState === 1
           playingRef.current = isPlaying
           setPlaying(isPlaying)
+          if (isPlaying && (!visible || document.hidden)) syncPlayback()
         }
       } catch { /* YouTube also sends non-JSON messages. */ }
     }
@@ -175,7 +220,8 @@ function TutorialVideo() {
     if (frameRef.current) visibilityObserver.observe(frameRef.current)
     document.addEventListener('visibilitychange', syncPlayback)
     const timer = window.setInterval(() => {
-      if (!visible || document.hidden) return
+      if (!visible || document.hidden) { lastInfo = performance.now(); return }
+      if (performance.now() - lastInfo > 8000) setUnavailable(true)
       iframeRef.current?.contentWindow?.postMessage(JSON.stringify({event: 'listening', id: 'ycs-tutorial'}), 'https://www.youtube-nocookie.com')
       command('getCurrentTime')
       command('getDuration')
@@ -191,24 +237,28 @@ function TutorialVideo() {
   const formatTime = (value: number) => `${Math.floor(value / 60)}:${Math.floor(value % 60).toString().padStart(2, '0')}`
   const togglePlayback = () => {
     command(playing ? 'pauseVideo' : 'playVideo')
-    setPlaying(value => !value)
+    autoPausedRef.current = false
   }
   const toggleSound = () => {
     command(muted ? 'unMute' : 'mute')
-    setMuted(value => !value)
+  }
+  const cancelSeeking = () => {
+    if (seekingRef.current) setCurrentTime(confirmedTime.current)
+    seekingRef.current = false
   }
   const finishSeeking = (value: string) => {
     const next = Number(value)
     command('seekTo', [next, true])
     seekingRef.current = false
   }
-  return <div className="tutorial-video"><div className="video-frame" ref={frameRef}><iframe ref={iframeRef} src="https://www.youtube-nocookie.com/embed/vGPrg0eZCeE?autoplay=1&mute=1&controls=0&enablejsapi=1&playsinline=1&rel=0" title="Видео о торговой площадке" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen/><div className="video-controls site-control-surface--dark"><button className="site-control site-control--quiet site-control--icon site-control--large" type="button" onClick={togglePlayback} aria-label={playing ? 'Поставить на паузу' : 'Продолжить видео'}><svg aria-hidden="true"><use href={`${icons}#${playing ? 'pause' : 'play'}`}/></svg></button><span className="video-time">{formatTime(currentTime)}</span><input type="range" min="0" max={Math.max(duration, 1)} step="0.1" value={Math.min(currentTime, Math.max(duration, 1))} disabled={!duration} onPointerDown={() => seekingRef.current = true} onInput={event => setCurrentTime(Number(event.currentTarget.value))} onPointerUp={event => finishSeeking(event.currentTarget.value)} onKeyUp={event => finishSeeking(event.currentTarget.value)} aria-label="Перемотать видео"/><span className="video-time">{formatTime(duration)}</span><button className="site-control site-control--quiet site-control--icon site-control--large" type="button" onClick={toggleSound} aria-label={muted ? 'Включить звук' : 'Выключить звук'}><svg aria-hidden="true"><use href={`${icons}#${muted ? 'volume-off' : 'volume'}`}/></svg></button><button className="site-control site-control--quiet site-control--icon site-control--large" type="button" onClick={() => void frameRef.current?.requestFullscreen()} aria-label="Открыть на весь экран"><svg aria-hidden="true"><use href={`${icons}#fullscreen`}/></svg></button></div></div><p className="video-context">В видео показан пример с CSFloat. Площадка выбрана как наиболее перспективная на данный момент.</p></div>
+  return <div className="tutorial-video"><div className="video-frame" ref={frameRef}><iframe ref={iframeRef} src="https://www.youtube-nocookie.com/embed/vGPrg0eZCeE?autoplay=1&mute=1&controls=0&enablejsapi=1&playsinline=1&rel=0" title="Видео о торговой площадке" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen/><div className="video-controls site-control-surface--dark"><button className="site-control site-control--quiet site-control--icon site-control--large" type="button" onClick={togglePlayback} aria-label={playing ? 'Поставить на паузу' : 'Продолжить видео'}><svg aria-hidden="true"><use href={`${icons}#${playing ? 'pause' : 'play'}`}/></svg></button><span className="video-time">{formatTime(currentTime)}</span><input type="range" min="0" max={Math.max(duration, 1)} step="0.1" value={Math.min(currentTime, Math.max(duration, 1))} disabled={!duration} onPointerDown={event => {event.currentTarget.setPointerCapture(event.pointerId); seekingRef.current = true}}
+    onPointerCancel={cancelSeeking} onLostPointerCapture={cancelSeeking} onBlur={cancelSeeking} onInput={event => setCurrentTime(Number(event.currentTarget.value))} onPointerUp={event => finishSeeking(event.currentTarget.value)} onKeyUp={event => { if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) finishSeeking(event.currentTarget.value) }} aria-label="Перемотать видео"/><span className="video-time">{formatTime(duration)}</span><button className="site-control site-control--quiet site-control--icon site-control--large" type="button" onClick={toggleSound} aria-label={muted ? 'Включить звук' : 'Выключить звук'}><svg aria-hidden="true"><use href={`${icons}#${muted ? 'volume-off' : 'volume'}`}/></svg></button><button className="site-control site-control--quiet site-control--icon site-control--large" type="button" onClick={() => void frameRef.current?.requestFullscreen()} aria-label="Открыть на весь экран"><svg aria-hidden="true"><use href={`${icons}#fullscreen`}/></svg></button></div></div>{unavailable && <p className="video-context" role="status">Нет ответа от плеера</p>}<p className="video-context">В видео показан пример с CSFloat. Площадка выбрана как наиболее перспективная на данный момент.</p></div>
 }
 
 function ProfitChart({daily, selectedFeePercent, maxFeePercent}: {daily: LandingDailyStatistics[]; selectedFeePercent: number | null; maxFeePercent: number}) {
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
-  const [tooltipX, setTooltipX] = useState(0)
-  const svgRef = useRef<SVGSVGElement>(null)
+  const positions = useMemo(() => daily.map((_, i) => daily.length === 1 ? 50 : i * 100 / (daily.length - 1)), [daily])
+  const dates = useMemo(() => daily.map(day => day.date), [daily])
+  const {handlers, index: hoveredIndex, svg} = useChartCursor(positions, dates, 'Доходы сервиса')
   const animatedFeePercent = useAnimatedNumber(selectedFeePercent)
   const chart = useMemo(() => {
     if (!daily.length) return null
@@ -228,35 +278,31 @@ function ProfitChart({daily, selectedFeePercent, maxFeePercent}: {daily: Landing
     return {points, min, max, zeroY, series}
   }, [daily, animatedFeePercent, maxFeePercent])
 
-  if (!chart) return <div className="chart-empty">График появится после загрузки статистики</div>
-  const selectDay = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const svgRect = svgRef.current?.getBoundingClientRect()
-    if (!svgRect) return
-    const chartRect = event.currentTarget.getBoundingClientRect()
-    const progress = Math.max(0, Math.min(1, (event.clientX - svgRect.left) / svgRect.width))
-    const index = Math.round(progress * (daily.length - 1))
-    const snappedProgress = daily.length === 1 ? .5 : index / (daily.length - 1)
-    setHoveredIndex(index)
-    setTooltipX(svgRect.left - chartRect.left + snappedProgress * svgRect.width)
-  }
+  if (!chart) return <div className="chart-empty">Нет данных для графика</div>
   const selected = hoveredIndex === null ? null : daily[hoveredIndex]
-  return <div className="profit-chart" onPointerMove={selectDay} onPointerLeave={() => setHoveredIndex(null)}>
+  return <div className="profit-chart" {...handlers}>
     <div className="chart-scale"><span>{money.format(chart.max)}</span><span>{money.format(chart.min)}</span></div>
-    <svg ref={svgRef} viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Результат завершённых продаж за период">
+    <svg ref={svg} viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Результат завершённых продаж за период">
       <line x1="0" y1={chart.zeroY} x2="100" y2={chart.zeroY} className="zero-line"/>
-      {chart.points.map((points, index) => <polyline key={index} points={points} className={`chart-line line-${index}`}/>)}
+      {chart.points.map((points, index) => daily.length === 1
+        ? <circle key={index} cx="50" cy={points.split(',')[1]} r=".01" className={"line-"+index}
+            vectorEffect="non-scaling-stroke" strokeWidth={index ? 6 : 10}/>
+        : <polyline key={index} points={points} className={`chart-line line-${index}`}/>)}
       {hoveredIndex !== null && <line x1={daily.length === 1 ? 50 : hoveredIndex / (daily.length - 1) * 100} y1="5" x2={daily.length === 1 ? 50 : hoveredIndex / (daily.length - 1) * 100} y2="95" className="chart-cursor"/>}
     </svg>
-    {selected && <div className="chart-tooltip" style={{left: tooltipX}}>
-      <b>{selected.date}</b><span>{selected.sales} продаж</span>{selectedFeePercent === null
+    {selected && hoveredIndex !== null && <ChartTooltip className="chart-tooltip" x={positions[hoveredIndex]}
+      y={92 - (chart.series[0][hoveredIndex] - chart.min) * 78 / (chart.max - chart.min)}>
+      <b>{selected.date}</b><span>До комиссии <strong><MoneyGroup text={exactMoney.format(selected.revenue - selected.cost)}/></strong></span><span>{selected.sales} продаж</span>{selectedFeePercent === null
         ? <span>Расчёт временно недоступен</span>
-        : <span>После {feePercent.format(selectedFeePercent)}% <strong>{exactMoney.format(selected.revenue * (1 - selectedFeePercent / 100) - selected.cost)}</strong></span>}
-    </div>}
+        : <span>После {feePercent.format(selectedFeePercent)}% <strong><MoneyGroup text={exactMoney.format(selected.revenue * (1 - selectedFeePercent / 100) - selected.cost)}/></strong></span>}
+    </ChartTooltip>}
   </div>
 }
 
 function TradingResults({daily, agentFeePercent}: {daily: LandingDailyStatistics[]; agentFeePercent: number | null}) {
-  const [feeOffset, setFeeOffset] = useState(0)
+  const [offset, saveOffset] = useChoice<string>('public', 'fee', '0', value => Number.isFinite(Number(value)) && Number(value) >= 0, false)
+  const feeOffset = Number(offset)
+  const setFeeOffset = (next: number) => saveOffset(String(next))
   const [dragging, setDragging] = useState(false)
   const minFee = agentFeePercent ?? marketFeePercent
   const maxFee = Math.max(minFee, marketFeePercent)
@@ -281,7 +327,7 @@ function TradingResults({daily, agentFeePercent}: {daily: LandingDailyStatistics
             aria-valuetext={selectedFee === null ? 'Расчёт недоступен' : `${feePercent.format(selectedFee)}%`}
             onChange={event => setFeeOffset(Number(event.currentTarget.value) - minFee)}
             onPointerDown={event => {event.currentTarget.setPointerCapture(event.pointerId); setDragging(true)}}
-            onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)} onBlur={() => setDragging(false)}
+            onLostPointerCapture={() => setDragging(false)} onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)} onBlur={() => setDragging(false)}
             onKeyDown={event => {
               const changes: Record<string, number> = {ArrowLeft: -.05, ArrowDown: -.05, ArrowRight: .05, ArrowUp: .05, PageDown: -.5, PageUp: .5}
               if (!(event.key in changes) && event.key !== 'Home' && event.key !== 'End') return
@@ -297,7 +343,7 @@ function TradingResults({daily, agentFeePercent}: {daily: LandingDailyStatistics
       <div className="chart-card"><div className="chart-card-head"><div><span>Последний месяц</span><b>Результат продаж</b></div><small>USD</small></div><ProfitChart daily={daily} selectedFeePercent={selectedFee} maxFeePercent={maxFee}/><div className="chart-dates"><span>{daily[0]?.date ?? 'Месяц назад'}</span><span>{daily.at(-1)?.date ?? 'Сегодня'}</span></div></div>
       <div className="results-total">
         <div><span className="results-total-label">Прибыль за период</span><p>Все сделки на графике · после комиссии вывода{selectedFee === null ? '' : ` ${feePercent.format(selectedFee)}%`}</p></div>
-        <output className={`results-total-value ${direction}`} aria-live="off">{animatedTotal === null ? '—' : exactMoney.format(Math.abs(animatedTotal) < .005 ? 0 : animatedTotal)}</output>
+        <output className={`results-total-value ${direction}`} aria-live="off" aria-busy={!!direction || dragging} aria-label={total === null ? undefined : `Итог расчёта ${exactMoney.format(Math.abs(total) < .005 ? 0 : total)}`}>{animatedTotal === null ? '—' : exactMoney.format(Math.abs(animatedTotal) < .005 ? 0 : animatedTotal)}</output>
       </div>
     </div>
   </section>
@@ -316,19 +362,16 @@ function PriceRows({prices}: {prices?: Record<string, number>}) {
 export function LandingPage() {
   const auth = useContext(AuthStateContext)
   const cabinetUrl = auth?.user ? '/dashboard' : '/auth'
-  const [overview, setOverview] = useState<LandingOverview | null>(null)
-  const [deals, setDeals] = useState<LandingDeal[]>([])
   const {theme} = useSiteTheme()
-
+  const summary = useApiData(landingApi.overview, 300_000)
+  const feed = useApiData(landingApi.deals, 300_000)
+  const overview = summary.data
+  const deals = feed.data ?? []
+  const notifications = useContext(NotificationsContext)
   useEffect(() => {
-    const refresh = () => {
-      void landingApi.overview().then(setOverview).catch(() => undefined)
-      void landingApi.deals().then(setDeals).catch(() => undefined)
-    }
-    refresh()
-    const interval = window.setInterval(refresh, 5 * 60 * 1000)
-    return () => window.clearInterval(interval)
-  }, [])
+    if (summary.error && !summary.stale) notifications?.error(summary.error, 'Не удалось загрузить статистику')
+    if (feed.error && !feed.stale) notifications?.error(feed.error, 'Не удалось загрузить сделки')
+  }, [summary.error, summary.stale, feed.error, feed.stale, notifications])
 
   const stats = overview?.statistics
   const pricing = overview?.pricing
@@ -349,6 +392,15 @@ export function LandingPage() {
       <HeroDeals deals={deals} agentFeePercent={agentFeePercent}/>
     </section>
 
+    {(summary.error || feed.error || summary.loading || feed.loading || !deals.length || !stats?.daily?.length) &&
+      <div className="landing-container landing-status" role="status">
+        {([[summary, 'Статистика', !stats?.daily?.length], [feed, 'Сделки', !deals.length]] as const).map(([query, title, empty]) =>
+          (query.error || query.loading || empty) ?
+            <span key={title}>{title} — {query.loading ? 'загрузка…' : query.stale ? 'данные устарели' : query.error ? 'недоступны' : 'нет данных'}
+              {query.error && <button className="site-control site-control--quiet site-control--large" type="button"
+                disabled={query.refreshing} onClick={query.reload}>Повторить</button>}
+            </span> : null)}
+      </div>}
     <section className="landing-stats landing-container" aria-label="Статистика сервиса">
       <article><span>Покупок выполнено</span><strong><StatValue value={stats?.purchases}/></strong></article>
       <article><span>Оборот покупок</span><strong><StatValue value={stats?.purchaseVolume} kind="money"/></strong></article>

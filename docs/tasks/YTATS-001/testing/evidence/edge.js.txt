@@ -1,0 +1,61 @@
+const ctx=await newContext({locale:'ru-RU'}),p=await ctx.newPage()
+p.setDefaultTimeout(7000)
+const L=s=>p.locator(s).first(), path='**/user/portfolio/history?*'
+await login(p)
+for(const alias of ['home','portfolio','accounts','parameters','dictionaries','connect-bot']){
+  await p.goto(origin+'/'+alias)
+  await dashboard(p)
+}
+await navigate(p,'/offers')
+await p.waitForURL('**/terms')
+await navigate(p,'/unknown')
+await L('.error-page-in-site').waitFor()
+assert.equal(await L('.error-page-label').textContent(),'Ошибка 404')
+await navigate(p,'/dashboard')
+await dashboard(p)
+console.log('redirects and 404 passed')
+const period=p.getByRole('combobox',{name:'Период'})
+const chart=L('.portfolio-history .portfolio-chart-plot')
+await period.selectOption('1')
+await chart.waitFor()
+const received=[]
+await p.route(path,async r=>{
+ const q=new URL(r.request().url()).searchParams
+ const d=(q.get('until_seconds')-q.get('from_seconds'))/86400
+ const res=await r.fetch()
+ await new Promise(done=>setTimeout(done,d*60))
+ received.push(d)
+ await r.fulfill({response:res}).catch(()=>{})
+})
+for(const d of ['30','7','1']){
+ const sent=p.waitForRequest(path)
+ await period.selectOption(d)
+ await sent
+}
+await chart.waitFor()
+await p.waitForTimeout(2100)
+assert.deepEqual(received,[1,7,30])
+assert.match(await L('.portfolio-history-caption').innerText(),/Снимки/)
+await chart.waitFor()
+console.log('reversed response order',received)
+await p.unroute(path)
+let days='7'
+for(const code of [403,429,503,0,401]){
+ let attempts=0
+ await p.route(path,r=>{
+   attempts++
+   return code?r.fulfill({status:code,json:{message:'test'}}):r.abort('internetdisconnected')
+ })
+ await period.selectOption(days)
+ await L('.portfolio-history .portfolio-unavailable, .auth-page-login, .site-account-link').waitFor()
+ console.log(code, attempts, new URL(p.url()).pathname)
+ assert.ok(attempts>=1 && attempts<=2)
+ assert.equal(await chart.count(),0)
+ await p.unroute(path)
+ if(code===401 && !(await L('.portfolio-history .portfolio-unavailable').count()))break
+ await L('.portfolio-history .portfolio-unavailable button').click()
+ await chart.waitFor()
+ days=days==='7'?'30':'7'
+}
+console.log('failure and retry passed',errors)
+await ctx.close()

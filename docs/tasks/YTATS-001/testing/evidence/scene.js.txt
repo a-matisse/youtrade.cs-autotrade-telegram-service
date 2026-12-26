@@ -1,0 +1,63 @@
+﻿const ctx=await newContext({locale:'ru-RU',viewport:{width:1440,height:900}})
+const p=await ctx.newPage()
+p.setDefaultTimeout(6000)
+let calls=0
+p.on('request',r=>{if(r.url().endsWith('/user/service-wallet'))calls++})
+await login(p)
+const slot=p.locator('.site-wallet-slot')
+const account=p.locator('.site-account')
+const stable=async()=>account.evaluate(async el=>{await Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished))})
+await p.locator('#app-loader').waitFor({state:'detached'})
+await p.locator('.site-wallet-balance').getByText(/42,15/).waitFor()
+const shot=async n=>p.screenshot({path:'/screens/'+process.env.VERSION+'-'+n+'.png'})
+await shot('dashboard')
+await p.evaluate(()=>{window.originalTrigger=document.querySelector('.site-profile-trigger')})
+for (const w of [1440,390,320]){
+ await p.setViewportSize({width:w,height:900})
+ await p.waitForTimeout(80)
+ const start=await p.locator('.site-profile-trigger').boundingBox()
+ for (const path of ['/','/dashboard']){
+  const feed=await p.evaluate(async path=>{
+   const a=document.querySelector('.site-account'),s=a.querySelector('.site-wallet-slot')
+   const start=performance.now(), log=[]
+   history.pushState({},'',path)
+   window.dispatchEvent(new PopStateEvent('popstate'))
+   for(let i=0;i<100;i++){
+    await new Promise(requestAnimationFrame)
+    const b=window.originalTrigger.getBoundingClientRect()
+    const t=performance.now()-start
+    log.push([Math.round(t),a.offsetWidth,b.left,b.top,getComputedStyle(a).borderRadius,Number(getComputedStyle(s).opacity),s.inert,document.documentElement.scrollWidth])
+    if(t>650) break
+   }
+   return log
+  },path)
+  await stable()
+  console.log(w,path,JSON.stringify(feed.filter((row,i)=>i%4===0||i===feed.length-1)))
+  assert.ok(feed.every(([,width,x,y,r,opacity,inert,scroll])=>Math.abs(x-start.x)<1&&Math.abs(y-start.y)<1&&r==='10px'&&scroll<=w))
+  if(path==='/') {
+    assert.equal(await slot.evaluate(el=>el.inert),true)
+    await p.waitForFunction(()=>!document.querySelector('.site-wallet-slot').textContent.includes('42,15'))
+  }
+ }
+}
+await p.getByRole('button',{name:'Скрывать суммы'}).click()
+for (const path of ['/','/dashboard','/','/dashboard','/terms']){
+ await navigate(p,path)
+ await p.waitForTimeout(65)
+ assert.doesNotMatch(await slot.textContent(),/42,15/)
+}
+await stable()
+assert.equal(await slot.evaluate(el=>el.inert),true)
+const startCalls=calls
+await p.emulateMedia({reducedMotion:'reduce'})
+await navigate(p,'/')
+await p.locator('.hero-actions').waitFor()
+assert.equal(calls,startCalls)
+await navigate(p,'/dashboard')
+await dashboard(p)
+assert.equal(await account.evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.transitionProperty==='grid-template-columns').length),0)
+assert.equal(await slot.evaluate(el=>el.inert),false)
+assert.ok(await p.evaluate(()=>window.originalTrigger===document.querySelector('.site-profile-trigger')))
+assert.equal(await p.locator('.portfolio-header time').count(),0)
+console.log('rapid reversal, mask, no wallet fetch outside dashboard, reduced motion passed',errors)
+await ctx.close()
