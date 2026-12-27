@@ -142,16 +142,15 @@ export function prepareHistory(history: PortfolioHistory, interval: number | nul
   const min = lowest - padding
   const max = highest + padding
   const vertices = interval === null ? simplifyHistory(samples) : samples
-  const project = ({snapshotAt, value}: Observation) => {
-    const x = timeRange === 0 ? 50 : plotStartX + (snapshotAt - from) / timeRange * (plotEndX - plotStartX)
-    const y = max === min ? 50 : plotBottomY - (value - min) / (max - min) * (plotBottomY - plotTopY)
-    return {x, y}
-  }
-  const points = vertices.map(project)
+  const xAt = ({snapshotAt}: Observation) => timeRange === 0 ? 50
+    : plotStartX + (snapshotAt - from) / timeRange * (plotEndX - plotStartX)
+  const points = vertices.map(vertex => ({
+    x: xAt(vertex),
+    y: max === min ? 50 : plotBottomY - (vertex.value - min) / (max - min) * (plotBottomY - plotTopY),
+  }))
   const lastPoint = points[points.length - 1]
   const curve = timeRange === 0 && max === min ? null : historyCurve(points)
-  const targets = samples.map(sample => ({...project(sample), ...sample}))
-  return {from, until, min, max, lastPoint, curve, targets, positions: targets.map(sample => sample.x), dates: targets.map(sample => sample.snapshotAt),
+  return {from, until, min, max, lastPoint, curve, targets: samples, positions: samples.map(xAt), dates: samples.map(sample => sample.snapshotAt),
     timeAt: (x: number) => from + (x - plotStartX) / (plotEndX - plotStartX) * timeRange,
     valueAt: (y: number) => min + (plotBottomY - y) / (plotBottomY - plotTopY) * (max - min)}
 }

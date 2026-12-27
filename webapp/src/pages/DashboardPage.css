@@ -555,23 +555,12 @@ html[data-site-theme="light"] .portfolio-select select {
 .portfolio-history {
   --plot-height: clamp(122px, calc(23vw - 2px), 212px);
   --axis-space: 2.175rem;
-  --caption-space: 2.175rem;
 }
 
 .portfolio-history .portfolio-loading,
 .portfolio-history .portfolio-unavailable,
 .portfolio-history-empty {
-  min-height: calc(var(--plot-height) + 20px + var(--axis-space) + var(--caption-space));
-}
-
-.portfolio-history-empty + .portfolio-history-caption {
-  display: none;
-}
-
-.portfolio-history .portfolio-history-caption {
-  margin-top: var(--site-space-8);
-  font-size: var(--site-type-caption);
-  min-height: var(--caption-space);
+  min-height: calc(var(--plot-height) + 2px + var(--site-space-10) + var(--axis-space));
 }
 
 .portfolio-stale {
@@ -801,7 +790,6 @@ html[data-site-theme="light"] .portfolio-select select {
 @media (min-width: 541px) {
   .portfolio-history {
     --axis-space: 1.0875rem;
-    --caption-space: 1.0875rem;
   }
 }
 

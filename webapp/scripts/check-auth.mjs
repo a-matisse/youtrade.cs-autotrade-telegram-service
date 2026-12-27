@@ -102,6 +102,16 @@ async function openProfile(page) {
   await page.locator('.site-profile[open]').waitFor()
 }
 
+async function checkHistoryMarker(plot) {
+  const onLine = await plot.evaluate(element => {
+    const path = element.querySelector('path')
+    const box = element.querySelector('.portfolio-chart-marker').getBoundingClientRect()
+    const center = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2)
+    return path.isPointInStroke(center.matrixTransform(path.getScreenCTM().inverse()))
+  })
+  assert.ok(onLine, 'the marker center must stay on the rendered capital line')
+}
+
 async function checkPortfolio(page) {
   const privacy = page.getByRole('button', {name: 'Скрывать суммы'})
   const wallet = page.getByRole('group', {name: 'Сервисный баланс'})
@@ -265,6 +275,7 @@ async function checkPortfolio(page) {
     await capitalLine.waitFor()
     const chart = page.locator('.portfolio-chart-plot')
     const popup = chart.locator('.portfolio-chart-tooltip')
+    assert.equal(await page.locator('.portfolio-history-caption').count(), 0)
     await chart.press('Home')
     await popup.locator('.portfolio-chart-estimate').waitFor({state:'hidden'})
     assert.equal(await popup.locator('strong').innerText(), await popup.locator('.portfolio-amount').innerText())
@@ -273,6 +284,12 @@ async function checkPortfolio(page) {
     await chart.hover({position:{x:40,y:40}})
     await popup.locator('.portfolio-chart-estimate').waitFor({state:'visible'})
     assert.deepEqual(await popup.evaluate(size), exactSize)
+    await checkHistoryMarker(chart)
+    if (turns) {
+      await chart.press('Home')
+      await chart.press('ArrowRight')
+      await checkHistoryMarker(chart)
+    }
     await chart.press('Escape')
     const amounts = await page.locator('.portfolio-chart-scale .portfolio-amount').allTextContents()
     assert.ok(amounts[0].startsWith('220,00') && amounts[1].startsWith(minimum))
@@ -330,6 +347,15 @@ async function checkPortfolio(page) {
   }
   const plot = page.locator('.portfolio-chart-plot')
   const tooltip = plot.locator('.portfolio-chart-tooltip')
+  assert.doesNotMatch(await page.locator('.portfolio-history').innerText(), /Снимки|между оценками/)
+  await plot.press('Home')
+  await checkHistoryMarker(plot)
+  // This sample is omitted from the flat section of the simplified path.
+  await plot.press('ArrowRight')
+  await checkHistoryMarker(plot)
+  assert.match(await tooltip.locator('.portfolio-amount').innerText(), /208,30/)
+  assert.equal(await tooltip.locator('time').getAttribute('datetime'), new Date(points[1].snapshotAt * 1000).toISOString())
+  await plot.press('Escape')
   // Keep keyboard focus on the mask toggle while the pointer inspects the chart.
   await privacy.focus()
   const bounds = await plot.boundingBox()
@@ -337,6 +363,7 @@ async function checkPortfolio(page) {
   const hoverX = (commands.at(-2).coordinates.at(-2) + 99) / 2
   await page.mouse.move(bounds.x + bounds.width * hoverX / 100, bounds.y + bounds.height / 2)
   await tooltip.waitFor()
+  await checkHistoryMarker(plot)
   assert.equal(await plot.locator('.portfolio-chart-marker').count(), 1)
   assert.match(await tooltip.locator('strong').innerText(), /^≈/)
   const estimate = Number((await tooltip.locator('.portfolio-amount').innerText()).match(/[\d,]+/)[0].replace(',', '.'))
@@ -344,6 +371,7 @@ async function checkPortfolio(page) {
   assert.ok(await tooltip.locator('time').getAttribute('datetime'))
   await page.mouse.move(bounds.x + bounds.width * .99, bounds.y + bounds.height / 2)
   await tooltip.getByText(/240,00/).first().waitFor()
+  await checkHistoryMarker(plot)
   await tooltip.locator('.portfolio-chart-estimate').waitFor({state:'hidden'})
   assert.doesNotMatch(await tooltip.locator('strong').innerText(), /^≈/)
   await privacy.press('Space')

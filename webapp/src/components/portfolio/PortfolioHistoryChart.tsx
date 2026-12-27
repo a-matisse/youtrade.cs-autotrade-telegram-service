@@ -16,7 +16,8 @@ function CapitalLine({history, interval}: {history: PortfolioHistory; interval: 
 
   const {from, until, min, max, lastPoint, curve} = chart
   const sample = cursor.index === null ? null : chart.targets[cursor.index]
-  const point = sample ?? (cursor.x === null ? null : curve ? pointOnCurve(curve.segments, cursor.x) : lastPoint)
+  // A recorded value can lie off the simplified line or a rounded corner.
+  const point = cursor.x === null ? null : curve ? pointOnCurve(curve.segments, cursor.x) : lastPoint
   const value = sample?.value ?? (point ? chart.valueAt(point.y) : null)
   const time = sample?.snapshotAt ?? (point ? chart.timeAt(point.x) : from)
 
@@ -59,6 +60,5 @@ export function PortfolioHistoryChart({tdpId, days}: {tdpId: number | null; days
   const interval = days === 7 ? secondsInSixHours : days === 30 ? secondsInDay : null
   return <PortfolioSection title="История капитала" className="portfolio-history" {...query}>
     {query.data && <CapitalLine key={days} history={query.data} interval={interval}/>}
-    <p className="portfolio-history-caption">{days === 1 ? 'Снимки' : days === 7 ? 'Среднее за 6 ч UTC' : 'Среднее за сутки UTC'} · ≈ между оценками</p>
   </PortfolioSection>
 }

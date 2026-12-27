@@ -92,6 +92,8 @@ function reportFailure() {
 
 [ChartTooltip](../../webapp/src/components/ui/ChartTooltip.tsx) получает координаты в процентах области SVG. Его родитель содержит svg и находится внутри .portfolio-chart или .profit-chart. Передайте класс оформления. Обработчики [useChartCursor](../../webapp/src/hooks/useChartCursor.ts) и ref ставятся как в [истории капитала](../../webapp/src/components/portfolio/PortfolioHistoryChart.tsx). Для нового контейнера сначала расширьте контракт расчёта границ. Проверьте края, изменение размера, клавиши Home, End, стрелки, Escape и вертикальную прокрутку пальцем.
 
+В истории капитала координаты маркера и подсказки берите с видимой линии даже при привязке к замеру. Например, на сглаженном пике используйте `pointOnCurve(curve.segments, cursor.x)` для положения, а сумму и время берите из выбранного замера. Для единственного замера используйте его точку.
+
 ```tsx
 <ChartTooltip className="portfolio-chart-tooltip" x={point.x} y={point.y}>
   <time dateTime={isoDate}>{label}</time>
