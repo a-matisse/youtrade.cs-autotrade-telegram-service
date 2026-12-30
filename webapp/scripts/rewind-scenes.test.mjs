@@ -62,6 +62,7 @@ test('positive V1 only, original days, no invented bid, no repeat of L17',()=>{
     assert.equal(value.profit,linked?1290:896)
     assert.equal(value.events.length,0)
   }
+  assert.equal(run({...path,boughtOn:'LIS_SKINS'})[0].path.buy,'LIS-SKINS')
   const held={...path,type:'L17',tied:false,pairs:2,total:2}
   assert.deepEqual(run(held,{...path,sameAsL17:true}).map(s=>s.id),['L17'])
   assert.deepEqual(run(held,path).map(s=>s.id),['L17','L08e'])

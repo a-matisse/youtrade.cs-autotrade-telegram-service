@@ -106,11 +106,23 @@
   z-index: 1;
 }
 
-.rw-outline,.rw-fans {
+.rw-prize-bitmap {
+  z-index: 1;
+  --texture: 0;
+  --rim: 0%;
+  --rim-color: color-mix(in srgb,currentColor var(--rim),transparent);
+}
+
+/* Preserve the image alpha, including cutouts, without canvas access. */
+.rw-prize-bitmap .operation-preview-image {
+  filter: brightness(var(--texture)) drop-shadow(0 0 1px var(--rim-color)) drop-shadow(0 0 4px var(--rim-color));
+}
+
+.rw-outline,.rw-fans,.rw-prize-bitmap {
   color: var(--rw-gold);
 }
 
-[data-sale=true] :is(.rw-outline,.rw-beams,.rw-fans) {
+[data-sale=true] :is(.rw-outline,.rw-beams,.rw-fans,.rw-prize-bitmap) {
   color: var(--rw-sale);
 }
 

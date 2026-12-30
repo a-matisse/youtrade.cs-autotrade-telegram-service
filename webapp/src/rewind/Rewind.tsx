@@ -28,13 +28,23 @@ const anonymous:typeof apiRequest=(path,options)=>apiRequest(path,{...options,au
 type SetHeaderExtras=(extras:HeaderExtras|undefined)=>void
 
 export default function Rewind({edition,setHeaderExtras,winter}:{edition:string;setHeaderExtras?:SetHeaderExtras;winter?:ReturnType<typeof useWinter>}){
-  const {user,token,loading}=useAuth()
+  const {user,token,loading,refresh}=useAuth()
+  const [visit,renew]=useState(0)
+  useEffect(()=>{
+    let active=true
+    const restore=(event:PageTransitionEvent)=>{
+      if(!event.persisted)return
+      void refresh().then(()=>{if(active)renew(n=>n+1)})
+    }
+    window.addEventListener('pageshow',restore)
+    return ()=>{active=false;window.removeEventListener('pageshow',restore)}
+  },[refresh])
   const navigate=useNavigate()
   const [guest]=useState(()=>httpStories(edition,anonymous))
   if(loading)return null
-  if(setHeaderExtras&&winter)return user&&token?<Cabinet key={user.id} guest={guest} winter={winter} setHeaderExtras={setHeaderExtras}/>:null
+  if(setHeaderExtras&&winter)return user&&token?<Cabinet key={user.id+'-'+visit} guest={guest} winter={winter} setHeaderExtras={setHeaderExtras}/>:null
   const destination=user&&token?'/dashboard':'/auth'
-  return <Reader api={guest} guest login={()=>navigate('/auth')} close={()=>navigate(user?'/dashboard':'/')}
+  return <Reader key={visit} api={guest} guest login={()=>navigate('/auth')} close={()=>navigate(user?'/dashboard':'/')}
     alternate={<SiteLink className="site-control site-control--quiet" href={destination}>{user?'Кабинет':'Войти'}</SiteLink>}/>
 }
 

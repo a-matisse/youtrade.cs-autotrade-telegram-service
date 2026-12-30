@@ -27,7 +27,7 @@ type Scene=
   |{id:'L07';podium:PodiumData}
   |{id:'L01';neutral:boolean}
   |{id:'L09';days:number;support?:boolean}
-  |{id:'L08g';accounts:number;paid?:number}
+  |{id:'L08g';accounts:number;paid?:number;trade:boolean}
   |{id:'L12'|'L16';award:ProjectedAward;sameInstance:boolean}
   |{id:'L02';dates:string[];days:number;streak?:number}
   |{id:'L08';data:PeakData}
@@ -44,7 +44,7 @@ const markets:Record<string,string>={CSFLOAT:'CSFloat',MARKET_CSGO:'Market.CS'}
 const market=(v:unknown)=>typeof v==='string'&&Object.hasOwn(markets,v)?markets[v]:undefined
 export type JourneyData=NonNullable<ReturnType<typeof journeyFor>>
 export function journeyFor(s:Dict,start:number,end:number,pictures?:Pictures){
-  const image=pictureFor(s,pictures),key=image?.key,buy=market(s.boughtOn),sell=market(s.soldOn)
+  const image=pictureFor(s,pictures),key=image?.key,buy=s.boughtOn==='LIS_SKINS'?'LIS-SKINS':market(s.boughtOn),sell=market(s.soldOn)
   const purchase=cents(s.purchaseUsd),sold=cents(s.soldForUsd),profit=cents(s.profitUsd)
   const days=s.fullDays
   if(!key||!buy||!sell||!purchase||purchase<0||!sold||sold<0||!profit||profit<0||
@@ -172,8 +172,9 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
         if(typeof s.neutral==='boolean')scenes.push({id:s.type,neutral:s.neutral})
         break
       case 'L08g':
-        if(count(s.accounts))scenes.push({id:s.type,accounts:s.accounts,
-          paid:count(s.longestFullDays)&&s.longestFullDays<=(end-start)/day?s.longestFullDays:undefined})
+        if(count(s.accounts)&&(s.basis==='SERVICE'||s.basis==='TRADE'&&s.accounts>=2))scenes.push({
+          id:s.type,accounts:s.accounts,trade:s.basis==='TRADE',
+          paid:s.basis==='SERVICE'&&count(s.longestFullDays)&&s.longestFullDays<=(end-start)/day?s.longestFullDays:undefined})
         break
       case 'L09':{
         const card=postcard(s,start,end)

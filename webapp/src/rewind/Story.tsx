@@ -12,13 +12,13 @@ import {Quiz} from './Quiz'
 import {candidateSkin,notes,skins} from './fixtures'
 import {date,unit,dayWord} from './daily'
 import type {Projection} from './projection'
-import {project,modelFor} from './projection'
+import {modelFor} from './projection'
 import {utcDate} from './saleTime'
 import {bargainTiming} from './sequence'
 import {Award,Bargain,Shift,type Memory} from './Purchases'
 import {familySlide,podiumSlide,journeySlide} from './PersonalSlides'
 import {Service} from './Scenes'
-import {StoryPreview} from './Poster'
+import {Postcards} from './Postcards'
 import {purchaseStage} from './sequence'
 import {readPortfolioPrivacy} from '../components/portfolio/portfolioPrivacy'
 import {Button,Portrait} from './Parts'
@@ -122,6 +122,9 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
     }catch{/* The reader clears stale state and handles transport failures. */}
     finally{busy.current=false}
   }
+  const postcards=(initial:'L09'|'L12'|'L16')=>({title:'Ваши открытки',period:data.period,
+    body:<Postcards {...{data,action,initial,permitted,pictures}} community={!!community}/>})
+  const firstCard=(['L09','L12','L16'] as const).find(id=>data.scenes.some(s=>s.id===id))
   const calendar=data.scenes.find(s=>s.id==='L02')
   const slides=(answers.L08f?.scenes??answers.L04?.scenes??data.scenes).map((s):Slide=>{
     const id=s.id
@@ -151,29 +154,16 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
             <div className="rw-neutral" aria-hidden="true">{data.year}</div>}
         </>
       }}
-      case 'L08g':return {id,timed:true,render:()=> <Service short={!calendar} service={s}/>}
+      case 'L08g':return {id,timed:true,render:()=> <Service short={!calendar} service={s} portraits="anonymous"/>}
       case 'L09':case 'L12':case 'L16':{
-        const preview=(show:Parameters<Slide['render']>[0]['show'])=>explicit(id,null,(body,images)=>{
-          const raw=body as {period:unknown;projection:number}
-          if(!Number.isSafeInteger(raw?.projection)||raw.projection<1)return
-          const exported=project({edition:'export',state:'READY',period:raw.period,scenes:[body]},'export',true,images)
-          const item=exported?.scenes[0]
-          if(!exported||exported.start!==data.start||exported.end!==data.end||!item||item.id!==id)return
-          if('award' in s&&(!('award' in item)||item.award.render!==s.award.render||item.award.name!==s.award.name||
-            item.award.range!==s.award.range||item.award.price!==s.award.price))return
-          const projection={year:exported.year,period:exported.period,days:item.id==='L09'?item.days:undefined,
-            support:item.id==='L09'&&item.support}
-          const award='award' in item?item.award:undefined
-          show({title:'Ваша открытка',period:data.period,body:<StoryPreview community={!!community} permitted={permitted}
-            art={{projection,style:award?'skin':'year',long:false,calendar:!award,award}}/>})
-        })
+        const preview=(show:Parameters<Slide['render']>[0]['show'])=>show(postcards(s.id))
         if(s.id==='L09')return {id,manual:true,render:t=><div className="rw-copy"><small>Ваша открытка</small>
           <h2>{s.support?'Мои дни в Y.CS':'Ваш '+data.year+'‑й на память'}</h2>
-          <p>{s.days} {dayWord(s.days)} {s.support?'вместе с Y.CS':'торгов'}</p><Button kind="accent" onClick={()=>preview(t.show)}>Создать открытку</Button></div>}
+          <p>{s.days} {dayWord(s.days)} {s.support?'вместе с Y.CS':'торгов'}</p><Button kind="accent" onClick={()=>preview(t.show)}>Выбрать открытку</Button></div>}
         const sale=id==='L16'
         const detail=s.award.range?{title:'Как считали',body:<p>Сравнили цены отдельных предметов по подтверждённым {sale?'продажам':'покупкам'} с известной ценой.</p>}:common.detail
         return {...common,detail,timed:true,replay:true,lights:ms=>Math.min(1,ms/900),
-          cues:[purchaseStage.reveal,purchaseStage.caption,purchaseStage.price+400,3950],
+          cues:[1400,purchaseStage.reveal,purchaseStage.caption,purchaseStage.price+400,3950],
           render:t=><Award time={t} award={s.award} long={false} preview={()=>preview(t.show)}
             intro={s.award.range?'Среди продаж с известной ценой…':viewed.current.buy?'У этого года есть ещё один победитель':'Ваша самая крупная продажа'}
             recognition={sale&&!s.award.range&&viewed.current.buy&&s.sameInstance} seen={()=>{viewed.current[sale?'sale':'buy']=true}}/>}
@@ -228,6 +218,6 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
     }
   })
   if(gift&&data.year===2026)slides.push(gift)
-  return <Player community={community} title={'Rewind '+data.year} label="Мой год" period={data.period} slides={slides}
+  return <Player postcards={firstCard&&postcards(firstCard)} community={community} title={'Rewind '+data.year} label="Мой год" period={data.period} slides={slides}
     index={Math.min(index,slides.length-1)} go={i=>{active.current++;go(i)}} close={()=>{active.current++;close()}} decoration={<Lights/>}/>
 }

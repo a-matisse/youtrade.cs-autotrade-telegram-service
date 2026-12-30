@@ -242,7 +242,7 @@
 }
 
 .rw-avatars {
-  --avatar: min(13cqh,18cqw);
+  --avatar: max(var(--site-form-height),min(13cqh,18cqw));
   display: flex;
   gap: var(--site-space-10);
   padding: var(--site-space-6);
@@ -274,17 +274,70 @@
   cursor: default;
 }
 
+.rw-avatars:focus-visible {
+  outline: var(--site-focus-width) solid var(--rw-sale);
+  border-radius: var(--site-control-radius);
+}
+
+.rw-avatars .rw-account-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--rw-platinum);
+  color: var(--rw-night);
+}
+
+.rw-avatars .rw-account-icon:nth-child(3n+2) {
+  background: var(--rw-gold);
+}
+
+.rw-avatars .rw-account-icon:nth-child(3n) {
+  background: var(--rw-buy);
+}
+
+.rw-avatars[tabindex] .rw-account-icon {
+  cursor: grab;
+}
+
+.rw-account-icon .site-avatar-placeholder {
+  width: 70%;
+  height: 70%;
+}
+
+.rw-account-icon b {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  border-radius: var(--site-pill-radius);
+  min-width: 1.65em;
+  padding-inline: var(--site-space-4);
+  line-height: 1.65;
+  font-size: clamp(var(--site-type-caption),calc(.2 * var(--avatar)),var(--site-type-section));
+  background: var(--rw-night);
+  color: var(--rw-ice);
+}
+
+.rw-account-rest {
+  align-self: center;
+  white-space: nowrap;
+  color: var(--rw-ice);
+}
+
 .rw-avatars [aria-pressed=true] svg {
   outline: 2px solid var(--rw-sale);
 }
 
-@container (height < 490px) and (aspect-ratio >= 1/1) {
+@container (height < 490px) {
   .rw-stage .rw-support {
     gap: .75cqh;
   }
 
   .rw-stage .rw-support p:last-child {
     min-height: 1.4em;
+  }
+
+  .rw-support>svg {
+    width: 7cqh;
   }
 }
 

@@ -1,6 +1,7 @@
 import type {Amounts,Candidate} from './common'
 import {dayWord,unit} from './daily'
 import {SteamMark} from './Opening'
+import icons from '../../../shared/site/icons.svg?no-inline'
 import {useMotion} from './motion'
 import {useRef,useState} from 'react'
 import type {Edition} from './access'
@@ -106,10 +107,10 @@ export function Scale({amounts,lead,art,comparable,own,previous,reduced,mine=0}:
   </div>
 }
 
-type Support={accounts:number;paid?:number;recoveries?:number}
+type Support={accounts:number;paid?:number;recoveries?:number;trade?:boolean}
 function accounts(n:number){
   if(n===1)return 'одним аккаунтом'
-  return (n===2?'двумя':n===8?'восемью':number(n))+' аккаунтами'
+  return (n===2?'двумя':n===8?'восемью':number(n))+unit(n,' аккаунтом',' аккаунтами',' аккаунтами')
 }
 
 // Local portrait studies for the synthetic reel only. Reader has no profile data.
@@ -130,8 +131,21 @@ function Avatar({index:i}:{index:number}){
   </svg>
 }
 
-export function Service({short,portraits=false,service}:{short:boolean;portraits?:boolean;service:Support}){
-  const {accounts:n,paid,recoveries}=service
+// The owner projection contains an aggregate only. Never assign demo portraits or individual dates.
+function AccountIcons({count}:{count:number}){
+  const shown=Math.min(count,48)
+  return <>
+    {Array.from({length:shown},(_,i)=><span key={i} className="rw-account-icon" aria-hidden="true">
+      <svg className="site-avatar-placeholder"><use href={icons+'#profile'}/></svg>
+      <b>{i+1}</b>
+    </span>)}
+    {count>shown&&<b className="rw-account-rest" aria-hidden="true">+{number(count-shown)}</b>}
+  </>
+}
+
+export function Service({short,portraits,service}:{short:boolean;portraits:boolean|'anonymous';service:Support}){
+  const {accounts:n,paid,recoveries,trade}=service
+  const anonymous=portraits==='anonymous'
   const rail=useRef<HTMLDivElement>(null)
   const scroll=useRef({ms:0,x:0})
   const drag=useRef<{x:number;left:number}>()
@@ -152,10 +166,17 @@ export function Service({short,portraits=false,service}:{short:boolean;portraits
   return <section className="rw-support">
     <SteamMark/>
     <h2>{short?'А что происходило в Steam?':'Пока вы торговали…'}</h2>
-    <p>{short?'Мы':'мы'} присматривали за <b>{accounts(n)} Steam</b></p>
+    {trade?<p>В сделках {unit(n,'участвовал','участвовали','участвовали')} <b>{number(n)} {unit(n,'аккаунт','аккаунта','аккаунтов')} Steam</b></p>:
+      <p>{short?'Мы':'мы'} присматривали за <b>{accounts(n)} Steam</b></p>}
     {paid&&<><strong>{number(paid)} <span>{dayWord(paid)}{paid>1?' подряд':''}</span></strong>
       <p>Столько {n>1?'у одного из них ':''}действовала поддержка сессии</p></>}
     {portraits&&<div className="rw-avatars" data-interactive ref={rail}
+      role="group" aria-label="Аккаунты Steam" tabIndex={anonymous&&n>4?0:undefined}
+      onKeyDown={e=>{
+        if(!anonymous||e.currentTarget.scrollWidth<=e.currentTarget.clientWidth||!['ArrowLeft','ArrowRight'].includes(e.key))return
+        e.preventDefault()
+        e.currentTarget.scrollLeft+=(e.key==='ArrowLeft'?-1:1)*e.currentTarget.clientWidth*.8
+      }}
       onWheel={e=>{
         if(e.ctrlKey||e.shiftKey||e.deltaX)return
         const step=e.deltaMode===1?16:e.deltaMode===2?e.currentTarget.clientWidth:1
@@ -173,11 +194,11 @@ export function Service({short,portraits=false,service}:{short:boolean;portraits
           e.currentTarget.scrollLeft=drag.current.left-dx
         }
       }} onPointerUp={()=>{drag.current=undefined}} onPointerCancel={()=>{drag.current=undefined}}>
-      {Array.from({length:n},(_,i)=>n===1?<span key={i}><Avatar index={i}/></span>:
+      {anonymous?<AccountIcons count={n}/>:Array.from({length:n},(_,i)=>n===1?<span key={i}><Avatar index={i}/></span>:
         <button className="site-control site-control--quiet" type="button" key={i} aria-pressed={chosen===i}
           aria-label={'Аккаунт '+(i+1)} onClick={e=>{if(!e.detail||!moved.current)choose(chosen===i?undefined:i)}}><Avatar index={i}/></button>)}
     </div>}
-    <p aria-live="polite">{chosen!==undefined?'Аккаунт '+(chosen+1)+' · '+days[chosen]+' '+dayWord(days[chosen]!)+' с поддержкой сессии':
-      recoveries?'За год Y.CS восстановил соединение '+number(recoveries)+' '+unit(recoveries,'раз','раза','раз'):null}</p>
+    {!anonymous&&<p aria-live="polite">{chosen!==undefined?'Аккаунт '+(chosen+1)+' · '+days[chosen]+' '+dayWord(days[chosen]!)+' с поддержкой сессии':
+      recoveries?'За год Y.CS восстановил соединение '+number(recoveries)+' '+unit(recoveries,'раз','раза','раз'):null}</p>}
   </section>
 }

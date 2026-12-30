@@ -21,7 +21,7 @@ export type Slide={
 }
 type Props={
   slides:Slide[]; index:number; go:(index:number)=>void; close:()=>void
-  community?:()=>void; title:string; label:string; period:string; example?:boolean; decoration?:ReactNode; alternate?:ReactNode; still?:boolean
+  community?:()=>void; title:string; label:string; period:string; example?:boolean; decoration?:ReactNode; alternate?:ReactNode; still?:boolean; postcards?:Detail
 }
 const duration=14500
 
@@ -33,7 +33,7 @@ export function Player(props:Props){
   </Modal>
 }
 
-function Reader({community,slides,index,go,close,title,label,period,example,decoration,alternate,still}:Props){
+function Reader({community,slides,index,go,close,title,label,period,example,decoration,alternate,still,postcards}:Props){
   const slide=slides[index]
   const {id}=slide
   const previous=useRef<string>()
@@ -201,7 +201,7 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
     }}>
     {decoration}
     <header className="rw-head">
-      <b className="rw-brand"><img src={logo} alt="Y.CS" width="52" height="28"/></b><small>{title}</small><span aria-hidden="true"/>{alternate}
+      <b className="rw-brand"><img src={logo} alt="Y.CS" width="52" height="28"/></b><small>{title}</small><span aria-hidden="true"/>{alternate}{postcards&&<Button onClick={()=>show(postcards)}>Открытки</Button>}
       <Button label="Закрыть" icon="close" onClick={close}/>
     </header>
     <div className="rw-progress" aria-hidden="true">{!slide.pendingRoute&&slides.map((s,i)=>
@@ -244,7 +244,7 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
     </footer>
     {detail&&<Modal label={detail.title} detail close={()=>show(undefined)}>
       <article><header><h2>{detail.title}</h2><Button icon="close" label="Закрыть детали" onClick={()=>show(undefined)}/></header>
-        {id==='L09'&&detail.title!=='Ваша открытка'&&transfer?.allowed()&&<img className="rw-poster" src={transfer.url} alt="Файл отправки"/>}
+        {id==='L09'&&!postcards&&detail.title!=='Ваша открытка'&&transfer?.allowed()&&<img className="rw-poster" src={transfer.url} alt="Файл отправки"/>}
         {detail.body}<small>{example&&'Демонстрационные данные · '}{detail.period??transfer?.period??period}</small>
       </article>
     </Modal>}

@@ -15,25 +15,38 @@ function Prize({skin,sale,recognition}:{skin:Skin;sale:boolean;recognition:boole
   const [shape,set]=useState<Shape>()
   const [fallback,fail]=useState(false)
   const root=useRef<SVGSVGElement>(null)
+  const bitmap=useRef<HTMLDivElement>(null)
   const id=useId().replaceAll(':','')
+  // The catalog keeps an HTTPS URL only when the CDN permits display but not pixel reads.
+  const displayOnly=skin.url.startsWith('https:')
   useEffect(()=>{
+    if(displayOnly)return
     let alive=true
     silhouette(skin).then(s=>{if(alive)set(s)},()=>{if(alive)fail(true)})
     return ()=>{alive=false}
-  },[skin])
+  },[displayOnly,skin])
   useMotion(purchaseStage.reveal+640,ms=>{
-    const node=root.current
-    if(!node||!shape)return
     const stroke=smooth(ramp(ms,505,1245)),open=ramp(ms,purchaseStage.reveal,480)
     const texture=soften(ramp(ms,purchaseStage.reveal,345))
     const scale=.96+.07*texture-.03*smooth(ramp(ms,purchaseStage.reveal+235,405))
+    const tint=recognition?'color-mix(in srgb,var(--rw-platinum) '+ramp(ms,950,680)*100+'%,var(--rw-gold))':undefined
+    if(bitmap.current){
+      const style=bitmap.current.style
+      style.setProperty('--texture',String(texture))
+      style.setProperty('--rim',stroke*(1-texture)*100+'%')
+      style.transform='scale('+scale+')'
+      if(tint)style.color=tint
+      return
+    }
+    const node=root.current
+    if(!node||!shape)return
     const outline=node.querySelector<SVGGElement>('.rw-outline')!
     if(stroke<1||!outline.hasAttribute('data-closed')){
       shape.curves.forEach((curve,i)=>outline.children[i].setAttribute('d',curve.prefix(stroke)))
       outline.toggleAttribute('data-closed',stroke===1)
     }
     outline.style.opacity=String(stroke>0?1-texture:0)
-    if(recognition)outline.style.color='color-mix(in srgb,var(--rw-platinum) '+ramp(ms,950,680)*100+'%,var(--rw-gold))'
+    if(tint)outline.style.color=tint
     node.querySelector<SVGPathElement>('.rw-shadow-shape')!.style.opacity=String(1-texture)
     node.querySelector<SVGImageElement>('.rw-colour')!.style.opacity=String(texture)
     const shine=node.querySelector('rect')!
@@ -41,7 +54,8 @@ function Prize({skin,sale,recognition}:{skin:Skin;sale:boolean;recognition:boole
     shine.setAttribute('x',String(shape.left+shape.width*((sale?1-open:open)*1.5-.5)))
     node.style.transform='scale('+scale+')'
   })
-  if(!shape)return fallback?<Render skin={skin}/>:null
+  if(displayOnly||fallback)return <div className="rw-prize-bitmap" ref={bitmap}><Render skin={skin}/></div>
+  if(!shape)return null
   const {paths,w,h,left,top,width,height,angle}=shape
   const rotate='rotate('+angle*180/Math.PI+')'
   return <svg ref={root} role="img" aria-label={skin.name} data-item={skin.id}
@@ -158,7 +172,7 @@ export function Award({award,long,time,preview,intro,recognition,seen}:AwardProp
   const stage=purchaseStage
   const share=useRef<HTMLDivElement>(null)
   const ready=ms>=stage.price+400
-  const skin=featured(award,long)
+  const skin=useMemo(()=>featured(award,long),[award,long])
   const opening=recognition?ms<1400?'Узнаёте?':'Это ещё и ваша продажа года':
     sale?intro:award.range?'Самая дорогая покупка за это время…':stage.intro
   useEffect(()=>{if(ready)seen()},[ready,seen])
@@ -183,14 +197,14 @@ export function Award({award,long,time,preview,intro,recognition,seen}:AwardProp
       <span aria-hidden={ms>=stage.caption}>{opening}</span>
       <b aria-hidden={ms<stage.caption}>{award.title}</b>
     </h2>
-    <div className="rw-showpiece">
-      <Prize skin={skin} sale={sale} recognition={recognition}/>
+    <div className="rw-showpiece" aria-hidden="true">
+      <Prize key={skin.url} skin={skin} sale={sale} recognition={recognition}/>
       {!reduced&&ms>=stage.reveal&&ms<3950&&<Fans/>}
     </div>
-    <strong className="rw-prize-name">{skin.name}</strong>
-    <strong className="rw-amount">{money(award.price)}</strong>
-    <p>{award.tied&&'Совместный рекорд · '}{award.dateLabel??date(award.day)+' 2026 года'}</p>
-    {award.range&&<small>{award.range}</small>}
+    <strong className="rw-prize-name" aria-hidden={ms<stage.caption}>{skin.name}</strong>
+    <strong className="rw-amount" aria-hidden={!ready}>{money(award.price)}</strong>
+    <p aria-hidden={!ready}>{award.tied&&'Совместный рекорд · '}{award.dateLabel??date(award.day)+' 2026 года'}</p>
+    {award.range&&<small aria-hidden={!ready}>{award.range}</small>}
     <div ref={share} data-interactive={ready||undefined}><Button kind="solid" onClick={preview}>Поделиться</Button></div>
   </section>
 }

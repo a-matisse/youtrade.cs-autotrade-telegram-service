@@ -10,13 +10,13 @@ export const records={favourite:'Любимчик',lore:'Покупка года
 export type RecordKey=keyof typeof records
 export const titles={year:'Мой торговый год',skin:'Мой любимчик',days:'Мои дни в Y.CS',public:'Год в Y.CS',five:'Моя пятёрка'}
 export type Style=keyof typeof titles
-export type Artwork={qr?:boolean;five?:PodiumData;prices?:boolean;projection?:{year:number;period:string;days?:number;support?:boolean};award?:import('./access').Edition['award'];champion?:string;wins?:number;long:boolean;style:Style;record?:RecordKey;trading?:Trading;service?:ReturnType<typeof demoSteam>;calendar:boolean}
+export type Artwork={qr?:boolean;five?:PodiumData;prices?:boolean;projection?:{year:number;period:string;days?:number;support?:boolean;grid?:number[];offset?:number;buy?:number;sell?:number};award?:import('./access').Edition['award'];champion?:string;wins?:number;long:boolean;style:Style;record?:RecordKey;trading?:Trading;service?:ReturnType<typeof demoSteam>;calendar:boolean}
 
 // Only the visible canvas is downloadable. Do asynchronous work before painting.
 export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boolean){
   const {projection,style,award,record,trading,service,calendar}=art
   const skin=award?featured(award,art.long):record==='favourite'?skins[art.champion!]:undefined
-  const [mark,shape]=await Promise.all([loadMark(),skin?silhouette(skin):undefined,document.fonts.ready])
+  const [mark,shape]=await Promise.all([loadMark(),skin&&!skin.url.startsWith('https://')?silhouette(skin).catch(()=>undefined):undefined,document.fonts.ready])
   const five=art.five?.rows
   // Ranking thumbnails only need the existing crop. Reserve contour tracing for awards.
   const images=five&&await Promise.all(five.map(async row=>{
@@ -113,15 +113,30 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
       if(art.prices)text(amount(row.profit),y+55,51,'buy',700,744,460)
     })
     if(art.prices&&art.five)text('Вместе  '+amount(art.five.total),1665,67,'buy',700,540,890)
-  }else if(award&&skin&&shape){
+  }else if(award&&skin){
     const tone=sale?'ice':'pearl'
     text(award.title,392,114,tone)
     const label=award.dateLabel??date(award.day)+' 2026 года'
     const scope=projection&&award.range
     text(scope??(award.tied?'Совместный рекорд':label),498,58,sale?'ice':'ribbon')
     glow(540,920,530,sale?'sale':'buy',.48)
-    drawAward(c,shape)
-    text(skin.name,1390,80)
+    if(shape){
+      drawAward(c,shape)
+      text(skin.name,1390,80)
+    }else{
+      // A display-only CDN image must never taint the downloadable canvas.
+      const [model,...rest]=skin.name.split(/ [|∣] /)
+      for(const r of [310,370,430]){
+        c.strokeStyle=color('wire')
+        c.lineWidth=3
+        c.beginPath()
+        c.arc(540,920,r,0,2*Math.PI)
+        c.stroke()
+      }
+      text(String(projection?.year??year),790,66,'gold')
+      text(model,rest.length?960:1000,104,tone)
+      if(rest.length)text(rest.join(' | '),1080,78,'gold')
+    }
     text(money(award.price),1600,158,tone)
     if(scope||award.tied)text((scope&&award.tied?'Совместный рекорд · ':'')+label,1710,54)
   }else if(item&&skin&&record&&shape){
@@ -146,21 +161,23 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
     text(titles.days,512,111)
     let count=0
     const tones=['wire','buy','success','gold','mist']
-    const days=trading?.all.values??service!.days
+    const days=projection?.grid??trading?.all.values??service!.days
     days.forEach((value,i)=>{
       const paid=service?.days[i]
       const traded=!!trading&&!!value
-      const level=traded||paid?Number(traded)+2*Number(!!paid):0
-      if(traded||paid)count++
-      const column=Math.floor((i+3)/7)
+      const level=projection?.grid?projection.grid[i]:Number(traded)+2*Number(!!paid)
+      if(level)count++
+      const weekday=i+(projection?.offset??3),column=Math.floor(weekday/7)
       c.fillStyle=color(tones[level])
       c.beginPath()
-      c.roundRect(84+column%27*34,650+(i+3)%7*34+Math.floor(column/27)*268,27,27,5)
+      c.roundRect(84+column%27*34,650+weekday%7*34+Math.floor(column/27)*268,27,27,5)
       c.fill()
     })
     text(number(count)+' '+dayWord(count),1332,152,'ribbon')
-    text((trading?'вместе':'с поддержкой сессий')+' · ячейка — день UTC',1420,48,'mist')
-    const labels=['День',trading?'Торги':'',service?'Обслуживание':'',service&&trading?'Оба события':'']
+    const hasTrades=projection?.grid?days.some(v=>v===1||v===3):!!trading
+    const hasService=projection?.grid?projection.support:!!service
+    text((hasTrades?'вместе':'с поддержкой сессий')+' · ячейка — день UTC',1420,48,'mist')
+    const labels=['День',hasTrades?'Торги':'',hasService?'Поддержание':'',hasService&&hasTrades?'Оба события':'']
     let slot=0
     labels.forEach((label,i)=>{
       if(!label)return
@@ -172,17 +189,17 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
       c.fillText(label,x+36,y)
     })
   }else{
-    text(projection?.support?titles.days:titles[style],524,112,'ribbon')
+    text(projection?.support&&!projection.buy&&!projection.sell?titles.days:titles[style],524,112,'ribbon')
     text(String(projection?.year??year),856,333,'red')
     if(calendar){
       text(shared?'217 дней подряд':number(projection?.days??trading!.all.count)+' '+dayWord(projection?.days??trading!.all.count),1100,126,'gold')
       text(shared?'в Y.CS покупали скины':projection?.support?'вместе с Y.CS':'мы торговали вместе',1190,64,'ice',600)
     }
-    const rows=([['buy','Купили','buy'],['sell','Продали','sale']] as const).filter(([s])=>shared||trading?.[s].total)
+    const rows=([['buy','Купили','buy'],['sell','Продали','sale']] as const).filter(([s])=>shared||projection?.[s]||trading?.[s].total)
     rows.forEach(([s,label,tone],i)=>{
       const y=(calendar?1400:1170)+i*132
       text(label,y,68,'ice',600,258)
-      text(number(shared?volumes.public[s][0]:trading![s].total)+' шт.',y,86,tone,700,728,500)
+      text(number(shared?volumes.public[s][0]:projection?.[s]??trading![s].total)+' шт.',y,86,tone,700,728,500)
     })
     text('Спасибо за этот год!',1670,57,'ribbon')
   }
