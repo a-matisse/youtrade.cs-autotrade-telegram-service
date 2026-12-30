@@ -86,7 +86,14 @@
   text-underline-offset: 3px;
 }
 
-.site-footer-link:is(:hover, :focus-visible) {
+@media (hover: hover) {
+  .site-footer-link:hover {
+    text-decoration: underline;
+    color: var(--site-footer-link-hover);
+  }
+}
+
+.site-footer-link:is(:active, :focus-visible) {
   color: var(--site-footer-link-hover);
   text-decoration: underline;
 }

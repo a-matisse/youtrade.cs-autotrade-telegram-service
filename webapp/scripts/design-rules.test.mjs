@@ -36,3 +36,20 @@ for (const [css, reason] of [
     assert.ok(errors.some(issue => issue.startsWith('page.css:1 ') && issue.includes(reason)), errors.join('\n'))
   })
 }
+
+test('story artwork retains its colour and large rows soften hover only', () => {
+  const css = shared('buttons.css')
+  assert.match(css, /\.site-control--art\s*\{\s*background: transparent;\s*transition: none;/)
+  assert.doesNotMatch(css, /\.site-control--art[^{}]*:(?:hover|active|focus)/)
+  assert.match(css, /@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\)\s*\{\s*\.site-control--quiet\.site-control--row:not\(:active\)\s*\{\s*transition: background-color var\(--site-theme-duration\)/)
+})
+
+test('glyph keeps shared focus and only changes its graphic on hover', () => {
+  const css = shared('buttons.css')
+  assert.match(css, /@media \(hover: hover\)[^{]*\{[^}]*\.site-control--glyph:not\(:disabled\).*:hover/)
+  const hover = css.match(/\.site-control--glyph[^{}]*:hover\s*\{([^}]+)\}/)
+  assert.ok(hover)
+  assert.doesNotMatch(hover[1], /background|outline|shadow|border/)
+  assert.match(css, /\.site-control--glyph[^{}]*:active svg/)
+  assert.match(css, /:focus-visible/)
+})

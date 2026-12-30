@@ -101,6 +101,20 @@ html[data-site-theme="light"] .portfolio-select select {
   outline-color: var(--site-control-focus);
 }
 
+@media (hover: hover) {
+  .portfolio-select select:not(:disabled):hover {
+    border-color: var(--site-muted);
+  }
+
+  .portfolio-page tbody tr:hover {
+    background: var(--site-hover);
+  }
+}
+
+.portfolio-select select:not(:disabled):active {
+  border-color: var(--site-control-focus);
+}
+
 .portfolio-select select:disabled {
   color: var(--site-muted);
   cursor: default;
@@ -176,6 +190,11 @@ html[data-site-theme="light"] .portfolio-select select {
 
 .portfolio-section p {
   color: var(--site-muted);
+}
+
+.portfolio-section-header > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .portfolio-section-header {
@@ -677,6 +696,8 @@ html[data-site-theme="light"] .portfolio-select select {
 .portfolio-chart-scale,
 .portfolio-chart-dates {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   justify-content: space-between;
   gap: var(--site-space-8);
   color: var(--site-muted);

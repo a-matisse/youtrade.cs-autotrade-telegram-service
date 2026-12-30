@@ -1,11 +1,11 @@
 import {useEffect, useState, type ReactNode} from 'react'
 import {useLocation} from 'react-router-dom'
-import {SiteHeader} from './SiteHeader'
+import {SiteHeader, type HeaderExtras} from './SiteHeader'
 import {SiteFooter} from './SiteFooter'
 import {SiteNotifications} from '../ui/SiteNotifications'
 import {PortfolioPrivacyContext, privacyKey, pinPrivacy, readPortfolioPrivacy, savePortfolioPrivacy} from '../portfolio/portfolioPrivacy'
 
-export function SiteLayout({children}: {children: ReactNode}) {
+export function SiteLayout({children, extras}: {children: ReactNode; extras?: HeaderExtras}) {
     const {pathname, hash} = useLocation()
     const [hidden, setHidden] = useState(readPortfolioPrivacy)
     useEffect(() => {
@@ -36,7 +36,7 @@ export function SiteLayout({children}: {children: ReactNode}) {
     }, [pathname, hash])
     return <PortfolioPrivacyContext.Provider value={{hidden, toggle: () => {savePortfolioPrivacy(!hidden); setHidden(!hidden)}}}>
         <SiteNotifications>
-            <SiteHeader pathname={pathname} hash={hash}/>
+            <SiteHeader pathname={pathname} hash={hash} extras={extras}/>
             {children}
             <SiteFooter/>
         </SiteNotifications>

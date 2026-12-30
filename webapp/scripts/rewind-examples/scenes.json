@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "note": "Illustrative safe fragments, not a full edition. Do not include private proof or any ID.",
+  "linked": [
+    {"type":"L08a","count":1,"showAggregate":true,"signedUsd":"3.00","fullSaving":true,"example":{"name":"AWP | Redline","render":"demo-redline","ask":"103.00","paid":"100.00","signedUsd":"3.00","counter":true}},
+    {"type":"L08e","name":"AWP | Redline","render":"demo-redline","sameAsBargain":true,"acquiredDate":"2026-03-14","soldDate":"2026-03-29","fullDays":15,"purchaseUsd":"100.00","soldForUsd":"120.00","profitUsd":"12.90","boughtOn":"CSFLOAT","soldOn":"MARKET_CSGO","events":[]}
+  ],
+  "shortIndependent":{"type":"L08e","name":"USP-S | Kill Confirmed","render":"demo-kill-confirmed","sameAsBargain":false,"acquiredDate":"2026-04-03","soldDate":"2026-04-15","fullDays":12,"purchaseUsd":"40.00","soldForUsd":"52.00","profitUsd":"8.96","boughtOn":"CSFLOAT","soldOn":"MARKET_CSGO","events":[]},
+  "draftOnly":{"type":"L05","name":"Desert Eagle | Code Red","render":"demo-code-red","units":6,"positive":2,"negative":4,"flat":0,"positiveUsd":"12.40","negativeUsd":"-55.00","netUsd":"-42.60"}
+}

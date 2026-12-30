@@ -62,12 +62,12 @@ function Performance({tdpId}: {tdpId: number | null}) {
   </PortfolioSection>
 }
 
-export function DashboardPage() {
+export function DashboardPage({children}: {children?: React.ReactNode}) {
   const {user} = useAuth()
-  return user && <Workspace key={user.id} owner={user.id}/>
+  return user && <Workspace key={user.id} owner={user.id}>{children}</Workspace>
 }
 
-function Workspace({owner}: {owner: number}) {
+function Workspace({owner, children}: {owner: number; children?: React.ReactNode}) {
   const overview = usePortfolioData(loadOverview)
   const {dismiss} = useNotifications()
   const [saved, choosePortfolio] = useChoice<string>(owner, 'portfolio', '', value => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)))
@@ -96,6 +96,7 @@ function Workspace({owner}: {owner: number}) {
   return <main className="portfolio-page">
     <header className="portfolio-header">
       <h1>Личный кабинет</h1>
+      {children}
       <div className="portfolio-filters">
         <PortfolioFilter label="Портфель" value={tdpId ?? ''} disabled={!overview.data?.portfolios.length} onChange={event => {
           dismiss()

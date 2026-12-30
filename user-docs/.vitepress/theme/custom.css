@@ -108,6 +108,10 @@ body {
   display: none;
 }
 
+.VPHero .image .image-container {
+  max-width: 100%;
+}
+
 .VPHero .name {
   color: var(--vp-c-brand-1) !important;
   -webkit-text-fill-color: var(--vp-c-brand-1) !important;

@@ -1,0 +1,45 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {holdingSample,heading,presentHolding,paceSample,season} from '../src/rewind/saleTime.ts'
+import {collectionFor,percent} from '../src/rewind/achievements.ts'
+
+test('time in inventory needs evidence and a week, independent of listing speed',()=>{
+  const record=holdingSample('',true)
+  assert.equal(record.days,87)
+  assert.equal(record.title,'Почти три месяца вместе')
+  assert.equal(holdingSample('week',true).days,7)
+  assert.equal(holdingSample('year',true).title,'Вы встретили этот год вместе')
+  for(const key of ['one','denied','pending','short','missing'])assert.equal(holdingSample(key,true),undefined)
+  assert.equal(holdingSample('unknown',true).partial,true)
+  assert.equal(holdingSample('full',true).partial,false)
+  assert.equal(holdingSample('',false),undefined)
+  for(const change of [{included:1},{included:NaN},{total:1000},{days:0},{verified:false},{sold:'?'}])
+    assert.equal(presentHolding({...record,...change},true),undefined)
+  const stamp=Date.UTC(2026,0,31)
+  assert.equal(heading(stamp,Date.UTC(2026,3,29),88),'Почти три месяца вместе')
+  assert.equal(heading(stamp,Date.UTC(2026,3,30),89),'Вы уже почти сроднились')
+  assert.equal(heading(stamp,Date.UTC(2026,3,29),88,false),'Этот скин задержался у вас чуть дольше')
+  assert.deepEqual(Array.from({length:12},(_,i)=>season(Date.UTC(2026,i,1))),[0,0,1,1,1,2,2,2,3,3,3,0])
+})
+test('trusted projection only, separate eligibility and unrounded median',()=>{
+  for(const mode of ['unknown','biased','invalid','none'])assert.equal(paceSample(mode,true),undefined)
+  for(const mode of ['one','two'])assert.equal(paceSample(mode,true).median,undefined)
+  assert.equal(paceSample('partial',true).fastest,undefined)
+  assert.equal(paceSample('three',true).median,15420)
+  assert.equal(paceSample('fraction',true).median,2.5)
+  assert.equal(paceSample('four',true).median,210)
+  assert.equal(paceSample('tie',true).tied,true)
+  assert.equal(paceSample('four',false),undefined)
+})
+test('global percentage is independent of personal progress and locked selection',()=>{
+  const demo=collectionFor('first','only')
+  assert.equal(demo.catalog.length,12)
+  assert.equal(demo.receipts.size,2)
+  assert.equal(percent(demo.shares.get('snowflake')),'6,4 %')
+  assert.equal(percent({owners:0,population:1000}),'0 %')
+  assert.equal(percent({owners:0,population:0}),undefined)
+  assert.equal(percent(),undefined)
+  assert.throws(()=>demo.choose('locked'),/Locked/)
+  assert.equal(collectionFor('first','hidden').shares.size,0)
+  assert.equal(collectionFor('second','default').receipts.has('snowflake'),false)
+})

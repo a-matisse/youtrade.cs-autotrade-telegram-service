@@ -6,7 +6,9 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message) }
 }
 
-export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export type RequestOptions = RequestInit & {onResponseHeaders?: (headers: Headers) => void}
+
+export async function request<T>(path: string, {onResponseHeaders, ...options}: RequestOptions = {}): Promise<T> {
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   const headers = new Headers(options.headers)
@@ -26,6 +28,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
       } catch { /* The response may be HTML from a proxy. */ }
       throw new ApiError(response.status, message)
     }
+    onResponseHeaders?.(response.headers)
     return response.status === 204 ? undefined as T : await response.json() as T
   } catch (error) {
     if (controller.signal.aborted && !options.signal?.aborted) throw new ApiError(408, 'Сервер не ответил вовремя')

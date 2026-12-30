@@ -1,0 +1,230 @@
+{
+  "ready": {
+    "state": "READY",
+    "private": true,
+    "public": false
+  },
+  "open": {
+    "edition": "independent",
+    "period": {
+      "from": "2026-01-01T00:00:00Z",
+      "until": "2026-12-29T00:00:00Z",
+      "zone": "UTC"
+    },
+    "state": "READY",
+    "scenes": [
+      {
+        "type": "L01",
+        "neutral": false
+      },
+      {
+        "type": "L02",
+        "activeDays": 3,
+        "buyDays": 2,
+        "sellDays": 1,
+        "dates": [
+          "2026-03-14",
+          "2026-04-03",
+          "2026-04-15"
+        ]
+      },
+      {
+        "type": "L03",
+        "buy": {
+          "units": 2,
+          "totalUsd": "140.00"
+        },
+        "sell": {
+          "units": 1,
+          "totalUsd": "52.00"
+        }
+      },
+      {
+        "type": "L08",
+        "buy": {
+          "units": 1,
+          "dates": [
+            "2026-03-14",
+            "2026-04-03"
+          ],
+          "comparison": [
+            2,
+            2
+          ]
+        }
+      },
+      {
+        "type": "L13",
+        "buy": {
+          "leaders": [
+            "2026-03"
+          ],
+          "months": {
+            "2026-01": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-02": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-03": {
+              "usd": "100.00",
+              "fullMonth": true
+            },
+            "2026-04": {
+              "usd": "40.00",
+              "fullMonth": true
+            },
+            "2026-05": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-06": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-07": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-08": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-09": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-10": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-11": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-12": {
+              "usd": "0",
+              "fullMonth": false
+            }
+          }
+        },
+        "sell": {
+          "leaders": [
+            "2026-04"
+          ],
+          "months": {
+            "2026-01": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-02": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-03": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-04": {
+              "usd": "52.00",
+              "fullMonth": true
+            },
+            "2026-05": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-06": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-07": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-08": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-09": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-10": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-11": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-12": {
+              "usd": "0",
+              "fullMonth": false
+            }
+          }
+        }
+      },
+      {
+        "type": "L14",
+        "familyCount": 2,
+        "model": null
+      },
+      {
+        "type": "L12",
+        "name": "AWP | Redline",
+        "render": "demo-redline",
+        "date": "2026-03-14",
+        "priceUsd": "100.00",
+        "currency": "USD",
+        "tied": 1
+      },
+      {
+        "type": "L08a",
+        "count": 1,
+        "showAggregate": true,
+        "signedUsd": "3.00",
+        "fullSaving": true,
+        "example": {
+          "name": "AWP | Redline",
+          "render": "demo-redline",
+          "ask": "103.00",
+          "paid": "100.00",
+          "signedUsd": "3.00",
+          "counter": true
+        }
+      },
+      {
+        "type": "L16",
+        "name": "USP-S | Kill Confirmed",
+        "render": "demo-kill-confirmed",
+        "date": "2026-04-15",
+        "priceUsd": "52.00",
+        "currency": "USD",
+        "tied": 1,
+        "sameInstance": false
+      },
+      {
+        "events": [],
+        "type": "L08e",
+        "name": "USP-S | Kill Confirmed",
+        "render": "demo-kill-confirmed",
+        "acquiredDate": "2026-04-03",
+        "soldDate": "2026-04-15",
+        "fullDays": 12,
+        "purchaseUsd": "40.00",
+        "soldForUsd": "52.00",
+        "profitUsd": "8.96",
+        "boughtOn": "CSFLOAT",
+        "soldOn": "MARKET_CSGO",
+        "sameAsBargain": false
+      },
+      {
+        "type": "L09",
+        "activeDays": 3
+      }
+    ]
+  },
+  "actions": {}
+}

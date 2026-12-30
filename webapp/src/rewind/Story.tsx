@@ -1,0 +1,231 @@
+import {useRef,useState} from 'react'
+import {Player,type Slide} from './Player'
+import {InventoryTime,Speed} from './SaleStories'
+import {useMotion} from './motion'
+import {DayGrid} from './Charts'
+import {calendarProgress,useCalendarFill} from './useCalendarFill'
+import {portrait,readPictures,type Pictures} from './catalog'
+import {FirstTrade,coverDuration,NeutralCover} from './Opening'
+import {Peak,Months,Favourites,TradeTotals} from './TradingCards'
+import {Lights} from './Winter'
+import {Quiz} from './Quiz'
+import {candidateSkin,notes,skins} from './fixtures'
+import {date,unit,dayWord} from './daily'
+import type {Projection} from './projection'
+import {project,modelFor} from './projection'
+import {utcDate} from './saleTime'
+import {bargainTiming} from './sequence'
+import {Award,Bargain,Shift,type Memory} from './Purchases'
+import {familySlide,podiumSlide,journeySlide} from './PersonalSlides'
+import {Service} from './Scenes'
+import {StoryPreview} from './Poster'
+import {purchaseStage} from './sequence'
+import {readPortfolioPrivacy} from '../components/portfolio/portfolioPrivacy'
+import {Button,Portrait} from './Parts'
+import './story.css'
+
+const month=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',month:'long',year:'numeric'})
+const day=86400000
+
+const january=Date.UTC(2026,0,1)
+function YearActivity({start,end,dates,streak,ms}:{start:number;end:number;dates:string[];streak?:number;ms:number}){
+  const grid=useRef<HTMLDivElement>(null)
+  const heading=useRef<HTMLHeadingElement>(null)
+  const seed=(utcDate(dates[0])-january)/day
+  const [focus,select]=useState(seed)
+  const active=new Set(dates.map(utcDate))
+  const values=Array.from({length:(end-january)/day},(_,i)=>{
+    const t=january+day*i
+    return t<start?null:Number(active.has(t))
+  })
+  const label=(i:number)=>date(i)+(values[i]?' · День со сделками':' · Без сделок')
+  const progress=calendarProgress(ms,340,1720)
+  useCalendarFill(grid,values,progress<1,340,1720,n=>{
+    heading.current!.querySelector('span')!.textContent=String(n)
+    heading.current!.querySelector('b')!.textContent=dayWord(n)
+  },seed)
+  const count=progress<1?1:dates.length
+  return <>
+    <div className="rw-copy"><small>Ваш календарь</small>
+      <h2 ref={heading}><span className="rw-hero">{count}</span> <b>{dayWord(count)}</b> торгов</h2>
+      {streak&&streak>1&&<p>{streak} {dayWord(streak)} подряд</p>}
+    </div>
+    <div ref={grid} className="rw-calendar rw-trades" data-interactive data-filter="all" data-presence>
+      <small>Каждая клетка — один день по UTC</small>
+      <DayGrid presence values={values} day={focus} setDay={select} label={label} peaks={[]} runs={[]}
+        thresholds={[0,0,1]} end={Math.floor(progress*values.length)} seed={progress<1?seed:undefined}/>
+      <div className="rw-legend"><span><i data-level="3"/>Дни со сделками</span><span><i data-level="0"/>Без сделок</span></div>
+      <strong aria-live="polite">{label(focus)}</strong>
+    </div>
+  </>
+}
+
+function Activity({start,end,dates,streak}:{start:number;end:number;dates:string[];streak?:number}){
+  const [current,set]=useState(()=>Date.parse(dates[0]))
+  const date=new Date(current)
+  const first=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),1)
+  const next=Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,1)
+  const active=new Set(dates)
+  const grid=useRef<HTMLDivElement>(null)
+  const n=useRef<HTMLSpanElement>(null)
+  const word=useRef<HTMLElement>(null)
+  useMotion(2060,ms=>{
+    const count=Math.max(1,Math.floor(calendarProgress(ms,340,1720)*dates.length))
+    const last=dates[count-1]
+    n.current!.textContent=String(count)
+    word.current!.textContent=dayWord(count)
+    grid.current!.querySelectorAll<HTMLElement>('[data-stamp]').forEach(cell=>{
+      cell.style.opacity=cell.dataset.stamp!<=last?'1':'.25'
+    })
+  })
+  return <>
+    <div className="rw-copy"><small>Ваш календарь</small>
+      <h2><span ref={n} className="rw-hero">{dates.length}</span> <b ref={word}>{dayWord(dates.length)}</b> торгов</h2>
+      <p>Выделены дни со сделками по UTC</p>
+      {streak&&streak>1&&<p>{streak} {dayWord(streak)} подряд</p>}
+    </div>
+    <div ref={grid} className="rw-calendar rw-activity" data-interactive>
+      <div>
+        {first>start&&<Button icon="chevron-down" label="Предыдущий месяц" onClick={()=>set(first-day)}/>}
+        <strong>{month.format(current).replace(/ г\.$/,'')}</strong>
+        {next<end&&<Button icon="chevron-down" label="Следующий месяц" onClick={()=>set(next)}/>}
+      </div>
+      <div>{Array.from({length:(next-first)/day},(_,i)=>{
+        const t=first+i*day
+        const on=active.has(new Date(t).toISOString().slice(0,10))
+        return <span key={t} data-active={on} data-stamp={on?new Date(t).toISOString().slice(0,10):undefined} style={!i?{gridColumnStart:(new Date(t).getUTCDay()+6)%7+1}:undefined}>
+          {t>=start&&t<end&&<>{i+1}{on&&<span className="rw-trade-day"> · день торгов</span>}</>}
+        </span>
+      })}</div>
+    </div>
+  </>
+}
+
+const permitted=()=>!readPortfolioPrivacy()
+type Answer={scenes?:Projection['scenes'];linked?:string[];value:string;counts:number[];model?:unknown;first?:number;double?:boolean}
+export function Story({data,close,action,gift,community,pictures}:{pictures?:Pictures;gift?:Slide;community?:()=>void;data:Projection;close:()=>void;action:(kind:string,choice:number|null)=>Promise<unknown>}){
+  const [index,go]=useState(0)
+  const [answers,save]=useState<Record<string,Answer>>({})
+  const [memory]=useState<Memory>({})
+  const busy=useRef(false)
+  const active=useRef(0)
+  const viewed=useRef({buy:false,sale:false})
+  const [first,setFirst]=useState<{key:string;skin:import('./model').Skin;caption:string;stamp:number;label:string}>()
+  async function explicit(id:string,choice:number|null,applyResult:(body:unknown,images:Pictures)=>void){
+    if(busy.current||!permitted())return
+    busy.current=true
+    const revision=active.current
+    try{
+      const result=await action(id,choice)
+      const images=await readPictures(result,pictures,id)
+      if(revision===active.current&&permitted())applyResult(result,images)
+    }catch{/* The reader clears stale state and handles transport failures. */}
+    finally{busy.current=false}
+  }
+  const calendar=data.scenes.find(s=>s.id==='L02')
+  const slides=(answers.L08f?.scenes??answers.L04?.scenes??data.scenes).map((s):Slide=>{
+    const id=s.id
+    const note=id==='L02'?'День с покупками и продажами входит в общий итог один раз. Даты указаны по UTC.':notes[id]
+    const common={id,detail:note?{title:'Как считали',body:<p>{note}</p>}:undefined}
+    switch(s.id){
+      case 'L01':return {id,manual:true,timed:!!first,intro:first&&data.year===2026?coverDuration:undefined,render:t=>{
+        if(s.neutral)return <NeutralCover editionYear={data.year} next={t.next}/>
+        return <>
+          <div className="rw-copy"><small>Итоги торговли</small><h2>Ваш {data.year}<br/><em>на перемотке</em></h2>
+            {!first&&<Button kind="accent" onClick={()=>explicit(id,null,(value,images)=>{
+              const item=value as {type:string;render:string;name:string;side:string;date:string}
+              if(typeof item?.date!=='string'||typeof item.name!=='string')return
+              const ref=portrait(item.render,item.name,images),stamp=utcDate(item.date)
+              if(item.type==='L01'&&ref&&item.date.length===10&&['BUY','SELL'].includes(item.side)&&stamp>=data.start&&stamp<data.end){
+                const date=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',day:'numeric',month:'long'}).format(stamp)
+                setFirst({key:ref.id,skin:candidateSkin(ref),stamp,caption:date,label:item.side==='BUY'?'Первая покупка':'Первая продажа'})
+                t.repeat()
+              }
+            })}>С чего всё началось?</Button>}
+            <Button onClick={t.next}>Смотреть итоги</Button>
+          </div>
+          {first&&data.year===2026&&first.stamp<Date.UTC(2027,0,1)?
+            <FirstTrade skin={first.skin} day={(first.stamp-january)/day} last={(data.end-january)/day-1}
+              rolling={!t.reduced&&t.ms<coverDuration} label={first.label} fromStart={data.start===january}/>:
+            first?<Portrait mark={String(data.year).slice(-2)} skin={first.skin} caption={<span>{first.caption} · {first.label}</span>}/>:
+            <div className="rw-neutral" aria-hidden="true">{data.year}</div>}
+        </>
+      }}
+      case 'L08g':return {id,timed:true,render:()=> <Service short={!calendar} service={s}/>}
+      case 'L09':case 'L12':case 'L16':{
+        const preview=(show:Parameters<Slide['render']>[0]['show'])=>explicit(id,null,(body,images)=>{
+          const raw=body as {period:unknown;projection:number}
+          if(!Number.isSafeInteger(raw?.projection)||raw.projection<1)return
+          const exported=project({edition:'export',state:'READY',period:raw.period,scenes:[body]},'export',true,images)
+          const item=exported?.scenes[0]
+          if(!exported||exported.start!==data.start||exported.end!==data.end||!item||item.id!==id)return
+          if('award' in s&&(!('award' in item)||item.award.render!==s.award.render||item.award.name!==s.award.name))return
+          const projection={year:exported.year,period:exported.period,days:item.id==='L09'?item.days:undefined,
+            support:item.id==='L09'&&item.support}
+          const award='award' in item?item.award:undefined
+          show({title:'Ваша открытка',period:data.period,body:<StoryPreview community={!!community} permitted={permitted}
+            art={{projection,style:award?'skin':'year',long:false,calendar:!award,award}}/>})
+        })
+        if(s.id==='L09')return {id,manual:true,render:t=><div className="rw-copy"><small>Ваша открытка</small>
+          <h2>{s.support?'Мои дни в Y.CS':'Ваш '+data.year+'‑й на память'}</h2>
+          <p>{s.days} {dayWord(s.days)} {s.support?'вместе с Y.CS':'торгов'}</p><Button kind="accent" onClick={()=>preview(t.show)}>Создать открытку</Button></div>}
+        const sale=id==='L16'
+        return {...common,timed:true,replay:true,lights:ms=>Math.min(1,ms/900),
+          cues:[purchaseStage.reveal,purchaseStage.caption,purchaseStage.price+400,3950],
+          render:t=><Award time={t} award={s.award} long={false} preview={()=>preview(t.show)}
+            intro={viewed.current.buy?'У этого года есть ещё один победитель':'Ваша самая крупная продажа'}
+            recognition={sale&&viewed.current.buy&&s.sameInstance} seen={()=>{viewed.current[sale?'sale':'buy']=true}}/>}
+      }
+      case 'L02':return {...common,settle:2320,timed:true,render:t=>data.year===2026&&data.end<=Date.UTC(2027,0,1)?
+        <YearActivity start={data.start} end={data.end} dates={s.dates} streak={s.streak} ms={t.ms}/>:<Activity start={data.start} end={data.end} dates={s.dates} streak={s.streak}/>}
+      case 'L03':return {...common,timed:true,replay:true,render:()=><TradeTotals rows={s.rows} days={calendar?.days} continuation={!!calendar}/>}
+      case 'L08':return {...common,timed:true,replay:true,render:t=><Peak data={s.data} initial="buy" time={t}/>}
+      case 'L13':return {...common,timed:true,replay:true,render:t=><Months data={s.data} initial="buy" time={t}/>}
+      case 'L14':return {...common,timed:true,replay:true,render:()=><Favourites answered={!!answers.L04}
+        data={{collection:{...s.collection,...modelFor(answers.L04?.model)},champion:undefined}}/>}
+      case 'L08b':return {...common,timed:true,replay:true,detail:{title:'Как считали',body:<p>Автопокупки с 00:00 до 06:00 UTC, без шести утра.</p>},
+        render:t=><Shift data={{complete:s.auto!==undefined,night:s.night,auto:s.auto}} time={t}/>}
+      case 'L08d':{
+        const timing=bargainTiming(s.deal)
+        return {...common,manual:true,timed:true,cues:timing.cues,replay:true,replayAfter:timing.end,endAt:timing.end,render:t=><Bargain time={t} data={s.deal} memory={memory}/>}
+      }
+      case 'L08c':case 'L18':return {...common,timed:true,replay:true,cues:[id==='L18'?1540:1300],
+        detail:{title:'Как считали',body:<p>Время от первого успешного выставления до продажи. Повторное размещение не обнуляет срок.</p>},
+        render:t=><Speed time={t} usual={id==='L18'} long={false} projected={s.skin?s.skin.skin??{...skins[s.skin.key],name:s.skin.name}:undefined}
+          pace={{fastest:s.seconds,median:s.seconds,tied:s.tied,included:s.record?undefined:1}}/>}
+      case 'L08e':return journeySlide(s.path,memory)
+      case 'L05':case 'L06':{
+        const leader=answers.L04?.linked?.includes(id)
+        const award=s.loss.buy&&viewed.current.buy?'А покупка года себя оправдала':
+          s.loss.sale&&viewed.current.sale?'Помните вашу продажу года?':undefined
+        return familySlide(s.loss,memory,leader,award)
+      }
+      case 'L07':return podiumSlide(s.podium,memory)
+      case 'L17':return {...common,timed:true,replay:true,render:()=><InventoryTime data={s.held} seenBuy={viewed.current.buy} seenSale={viewed.current.sale}/>}
+      case 'L04':case 'L08f':{
+        const result=answers[id]
+        const respond=(value:string)=>explicit(id,value==='skip'?null:s.slots.findIndex(o=>o.id===value),response=>{
+          save(a=>({...a,[id]:{...response as Answer,value}}))
+        })
+        if(!s.quiz&&!result)return {id,manual:true,quiz:true,response:{save:respond},render:()=>
+          <div className="rw-copy"><h2>{id==='L04'?'Ваши покупки':'Ваши продажи'}</h2>
+            <Button kind="accent" onClick={()=>respond('skip')}>Показать итог</Button></div>}
+        if(result&&s.slots.length>3){
+          const high=Math.max(...result.counts)
+          const leaders=s.slots.filter((_,i)=>result.counts[i]===high)
+          return {...common,render:()=><div className="rw-copy">
+            <small>{id==='L04'?'Ваши покупки':'Ваши продажи'}</small>
+            <h2>Первое место разделили {leaders.length} {unit(leaders.length,'скин','скина','скинов')}</h2>
+            <p>У каждого по {high} {id==='L04'?unit(high,'покупке','покупки','покупок'):unit(high,'продаже','продажи','продаж')}</p>
+          </div>}
+        }
+        return {...common,quiz:true,manual:!result,response:{value:result?.value,save:respond},
+          render:t=><Quiz personal double={viewed.current.sale&&result?.double} sales={id==='L08f'} reduced={t.reduced} choice={result?.value} answer={t.answer}
+            options={s.slots.map((item,i)=>({skin:candidateSkin(item),count:result?.counts[i],note:result?.first===i&&first?.key===item.id?'А с него всё начиналось!':undefined}))}/>}
+      }
+    }
+  })
+  if(gift&&data.year===2026)slides.push(gift)
+  return <Player community={community} title={'Rewind '+data.year} label="Мой год" period={data.period} slides={slides}
+    index={Math.min(index,slides.length-1)} go={i=>{active.current++;go(i)}} close={()=>{active.current++;close()}} decoration={<Lights/>}/>
+}

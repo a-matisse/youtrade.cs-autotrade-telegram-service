@@ -1,8 +1,8 @@
 import {tokenStorage} from '../auth/tokenStorage'
 import {clearSession, getAccessToken} from '../auth/session'
-import {ApiError, request} from './request'
+import {ApiError, request, type RequestOptions} from './request'
 export {ApiError} from './request'
-type Options = RequestInit & { auth?: boolean }
+type Options = RequestOptions & { auth?: boolean }
 
 export async function apiRequest<T>(path: string, options: Options = {}): Promise<T> {
     const {auth = true, headers, ...init} = options

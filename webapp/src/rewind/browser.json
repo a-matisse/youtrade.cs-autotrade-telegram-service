@@ -1,0 +1,40 @@
+{
+  "ready": {
+    "state": "READY",
+    "private": true,
+    "public": false
+  },
+  "open": {
+    "edition": "february",
+    "period": {
+      "from": "2026-02-01T00:00:00Z",
+      "until": "2026-03-01T00:00:00Z",
+      "zone": "UTC"
+    },
+    "state": "READY",
+    "scenes": [
+      {
+        "type": "L01",
+        "neutral": true
+      },
+      {
+        "type": "L02",
+        "activeDays": 2,
+        "buyDays": null,
+        "sellDays": 2,
+        "dates": [
+          "2026-02-27",
+          "2026-02-28"
+        ]
+      },
+      {
+        "type": "L03",
+        "buy": null,
+        "sell": {
+          "units": 2,
+          "totalUsd": null
+        }
+      }
+    ]
+  }
+}

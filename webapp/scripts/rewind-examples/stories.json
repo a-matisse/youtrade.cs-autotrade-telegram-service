@@ -1,0 +1,985 @@
+{
+  "base": {
+    "ready": {
+      "state": "READY",
+      "private": true,
+      "public": false
+    },
+    "open": {
+      "edition": "base",
+      "period": {
+        "from": "2026-02-01T00:00:00Z",
+        "until": "2026-03-01T00:00:00Z",
+        "zone": "UTC"
+      },
+      "state": "READY",
+      "scenes": [
+        {
+          "type": "L01",
+          "neutral": true
+        },
+        {
+          "type": "L02",
+          "activeDays": 2,
+          "buyDays": null,
+          "sellDays": 2,
+          "dates": [
+            "2026-02-27",
+            "2026-02-28"
+          ]
+        },
+        {
+          "type": "L03",
+          "buy": null,
+          "sell": {
+            "units": 2,
+            "totalUsd": null
+          }
+        }
+      ]
+    },
+    "actions": {}
+  },
+  "jan-lost": {
+    "ready": {
+      "state": "READY",
+      "private": true,
+      "public": false
+    },
+    "open": {
+      "edition": "jan-lost",
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "until": "2026-03-01T00:00:00Z",
+        "zone": "UTC"
+      },
+      "state": "READY",
+      "scenes": [
+        {
+          "type": "L01",
+          "neutral": true
+        },
+        {
+          "type": "L02",
+          "activeDays": 2,
+          "buyDays": null,
+          "sellDays": 2,
+          "dates": [
+            "2026-02-27",
+            "2026-02-28"
+          ]
+        },
+        {
+          "type": "L03",
+          "buy": null,
+          "sell": {
+            "units": 2,
+            "totalUsd": null
+          }
+        }
+      ]
+    },
+    "actions": {}
+  },
+  "usd-absent": {
+    "ready": {
+      "state": "READY",
+      "private": true,
+      "public": false
+    },
+    "open": {
+      "edition": "usd-absent",
+      "period": {
+        "from": "2026-02-01T00:00:00Z",
+        "until": "2026-03-01T00:00:00Z",
+        "zone": "UTC"
+      },
+      "state": "READY",
+      "scenes": [
+        {
+          "type": "L01",
+          "neutral": true
+        },
+        {
+          "type": "L02",
+          "activeDays": 2,
+          "buyDays": null,
+          "sellDays": 2,
+          "dates": [
+            "2026-02-27",
+            "2026-02-28"
+          ]
+        },
+        {
+          "type": "L03",
+          "buy": null,
+          "sell": {
+            "units": 2,
+            "totalUsd": null
+          }
+        }
+      ]
+    },
+    "actions": {}
+  },
+  "annual": {
+    "ready": {
+      "state": "READY",
+      "private": true,
+      "public": false
+    },
+    "open": {
+      "edition": "annual",
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "until": "2026-12-29T00:00:00Z",
+        "zone": "UTC"
+      },
+      "state": "READY",
+      "scenes": [
+        {
+          "type": "L01",
+          "neutral": true
+        },
+        {
+          "type": "L02",
+          "activeDays": 4,
+          "buyDays": 2,
+          "sellDays": 4,
+          "dates": [
+            "2026-02-01",
+            "2026-02-02",
+            "2026-08-01",
+            "2026-12-27"
+          ],
+          "streak": 2,
+          "ranges": [
+            [
+              "2026-02-01",
+              "2026-02-02"
+            ]
+          ]
+        },
+        {
+          "type": "L03",
+          "buy": {
+            "units": 2,
+            "totalUsd": "2.00"
+          },
+          "sell": {
+            "units": 4,
+            "totalUsd": "503.00"
+          }
+        },
+        {
+          "type": "L13",
+          "buy": {
+            "leaders": [
+              "2026-02",
+              "2026-08"
+            ],
+            "months": {
+              "2026-02": {
+                "usd": "1.00",
+                "fullMonth": true
+              },
+              "2026-08": {
+                "usd": "1.00",
+                "fullMonth": true
+              }
+            }
+          },
+          "sell": {
+            "leaders": [
+              "2026-02"
+            ],
+            "months": {
+              "2026-02": {
+                "usd": "2.00",
+                "fullMonth": true
+              },
+              "2026-08": {
+                "usd": "1.00",
+                "fullMonth": true
+              },
+              "2026-12": {
+                "usd": "500.00",
+                "fullMonth": false
+              }
+            }
+          }
+        },
+        {
+          "type": "L14",
+          "familyCount": 1,
+          "model": null
+        }
+      ]
+    },
+    "actions": {}
+  },
+  "buys": {
+    "ready": {
+      "state": "READY",
+      "private": true,
+      "public": false
+    },
+    "open": {
+      "edition": "buys",
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "until": "2026-02-01T00:00:00Z",
+        "zone": "UTC"
+      },
+      "state": "READY",
+      "scenes": [
+        {
+          "type": "L01",
+          "neutral": false
+        },
+        {
+          "type": "L02",
+          "activeDays": 3,
+          "buyDays": 3,
+          "sellDays": 0,
+          "dates": [
+            "2026-01-01",
+            "2026-01-02",
+            "2026-01-03"
+          ],
+          "streak": 3,
+          "ranges": [
+            [
+              "2026-01-01",
+              "2026-01-03"
+            ]
+          ]
+        },
+        {
+          "type": "L03",
+          "buy": {
+            "units": 12,
+            "totalUsd": "12.00"
+          },
+          "sell": null
+        },
+        {
+          "type": "L08",
+          "buy": {
+            "units": 6,
+            "dates": [
+              "2026-01-03"
+            ],
+            "comparison": [
+              18,
+              12
+            ]
+          }
+        },
+        {
+          "type": "L04",
+          "mode": "QUIZ",
+          "quiz": true,
+          "options": [
+            {
+              "name": "Finish a",
+              "render": "demo-a"
+            },
+            {
+              "name": "Finish b",
+              "render": "demo-b"
+            },
+            {
+              "name": "Finish c",
+              "render": "demo-c"
+            }
+          ]
+        },
+        {
+          "type": "L14",
+          "familyCount": 3,
+          "model": null
+        },
+        {
+          "type": "L12",
+          "name": "Finish a",
+          "render": "demo-a",
+          "date": "2026-01-01",
+          "priceUsd": "1.00",
+          "currency": "USD",
+          "tied": 12
+        },
+        {
+          "type": "L08b",
+          "night": 12,
+          "automatic": 12,
+          "ratio": "1",
+          "exactOneIn": null,
+          "majority": true
+        },
+        {
+          "type": "L09",
+          "activeDays": 3
+        }
+      ]
+    },
+    "actions": {
+      "L01": {
+        "type": "L01",
+        "date": "2026-01-01",
+        "side": "BUY",
+        "name": "Finish a",
+        "render": "demo-a"
+      },
+      "L04": {
+        "type": "L04",
+        "options": [
+          {
+            "name": "Finish a",
+            "render": "demo-a",
+            "units": 1,
+            "leader": false
+          },
+          {
+            "name": "Finish b",
+            "render": "demo-b",
+            "units": 10,
+            "leader": true
+          },
+          {
+            "name": "Finish c",
+            "render": "demo-c",
+            "units": 1,
+            "leader": false
+          }
+        ],
+        "choice": 1,
+        "mode": "QUIZ",
+        "total": 12,
+        "families": 3,
+        "firstIndex": 0,
+        "correct": true,
+        "model": {
+          "names": [
+            "AK-47"
+          ],
+          "units": 12,
+          "weaponUnits": 12,
+          "accent": true,
+          "percent": "100.00000"
+        }
+      },
+      "L09": {
+        "period": {
+          "from": "2026-01-01T00:00:00Z",
+          "until": "2026-02-01T00:00:00Z",
+          "zone": "UTC"
+        },
+        "type": "L09",
+        "projection": 3,
+        "activeDays": 3
+      },
+      "L12": {
+        "period": {
+          "from": "2026-01-01T00:00:00Z",
+          "until": "2026-02-01T00:00:00Z",
+          "zone": "UTC"
+        },
+        "type": "L12",
+        "projection": 3,
+        "name": "Finish a",
+        "render": "demo-a",
+        "priceUsd": "1.00",
+        "currency": "USD",
+        "date": "2026-01-01",
+        "tied": 12
+      }
+    }
+  },
+  "sales": {
+    "ready": {
+      "state": "READY",
+      "private": true,
+      "public": false
+    },
+    "open": {
+      "edition": "sales",
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "until": "2026-02-01T00:00:00Z",
+        "zone": "UTC"
+      },
+      "state": "READY",
+      "scenes": [
+        {
+          "type": "L01",
+          "neutral": false
+        },
+        {
+          "type": "L02",
+          "activeDays": 4,
+          "buyDays": 0,
+          "sellDays": 4,
+          "dates": [
+            "2026-01-01",
+            "2026-01-02",
+            "2026-01-03",
+            "2026-01-04"
+          ],
+          "streak": 4,
+          "ranges": [
+            [
+              "2026-01-01",
+              "2026-01-04"
+            ]
+          ]
+        },
+        {
+          "type": "L03",
+          "buy": null,
+          "sell": {
+            "units": 4,
+            "totalUsd": "3187.21"
+          }
+        },
+        {
+          "type": "L08",
+          "sell": {
+            "units": 1,
+            "dates": [
+              "2026-01-01",
+              "2026-01-02",
+              "2026-01-03",
+              "2026-01-04"
+            ],
+            "comparison": [
+              4,
+              4
+            ]
+          }
+        },
+        {
+          "type": "L16",
+          "name": "Test | Finish b",
+          "render": "imageb",
+          "date": "2026-01-02",
+          "priceUsd": "3184.21",
+          "currency": "USD",
+          "tied": 1,
+          "sameInstance": false
+        },
+        {
+          "type": "L08f",
+          "mode": "QUIZ",
+          "quiz": true,
+          "options": [
+            {
+              "name": "Test | Finish a",
+              "render": "imagea"
+            },
+            {
+              "name": "Test | Finish b",
+              "render": "imageb"
+            },
+            {
+              "name": "Test | Finish c",
+              "render": "imagec"
+            }
+          ]
+        },
+        {
+          "type": "L09",
+          "activeDays": 4
+        }
+      ]
+    },
+    "actions": {
+      "L01": {
+        "type": "L01",
+        "date": "2026-01-01",
+        "side": "SELL",
+        "name": "Test | Finish a",
+        "render": "imagea"
+      },
+      "L08f": {
+        "type": "L08f",
+        "options": [
+          {
+            "name": "Test | Finish a",
+            "render": "imagea",
+            "units": 1,
+            "leader": false
+          },
+          {
+            "name": "Test | Finish b",
+            "render": "imageb",
+            "units": 2,
+            "leader": true
+          },
+          {
+            "name": "Test | Finish c",
+            "render": "imagec",
+            "units": 1,
+            "leader": false
+          }
+        ],
+        "choice": 1,
+        "mode": "QUIZ",
+        "total": 4,
+        "families": 3,
+        "firstIndex": 0,
+        "correct": true,
+        "accent": {
+          "kind": "DOUBLE",
+          "index": 1
+        }
+      },
+      "L09": {
+        "period": {
+          "from": "2026-01-01T00:00:00Z",
+          "until": "2026-02-01T00:00:00Z",
+          "zone": "UTC"
+        },
+        "type": "L09",
+        "projection": 3,
+        "activeDays": 4
+      },
+      "L16": {
+        "period": {
+          "from": "2026-01-01T00:00:00Z",
+          "until": "2026-02-01T00:00:00Z",
+          "zone": "UTC"
+        },
+        "type": "L16",
+        "projection": 3,
+        "name": "Test | Finish b",
+        "render": "imageb",
+        "priceUsd": "3184.21",
+        "currency": "USD",
+        "date": "2026-01-02",
+        "tied": 1
+      }
+    }
+  },
+  "bargain": {
+    "ready": {
+      "state": "READY",
+      "private": true,
+      "public": false
+    },
+    "open": {
+      "edition": "bargain",
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "until": "2026-02-01T00:00:00Z",
+        "zone": "UTC"
+      },
+      "state": "READY",
+      "scenes": [
+        {
+          "type": "L01",
+          "neutral": false
+        },
+        {
+          "type": "L02",
+          "activeDays": 1,
+          "buyDays": 1,
+          "sellDays": 0,
+          "dates": [
+            "2026-01-01"
+          ]
+        },
+        {
+          "type": "L03",
+          "buy": {
+            "units": 2,
+            "totalUsd": "200.00"
+          },
+          "sell": null
+        },
+        {
+          "type": "L04",
+          "mode": "SINGLE",
+          "quiz": false,
+          "options": [
+            {
+              "name": "Test | Finish 0",
+              "render": "image0"
+            }
+          ]
+        },
+        {
+          "type": "L14",
+          "familyCount": 1,
+          "model": null
+        },
+        {
+          "type": "L12",
+          "name": "Test | Finish 0",
+          "render": "image0",
+          "date": "2026-01-01",
+          "priceUsd": "100.00",
+          "currency": "USD",
+          "tied": 2
+        },
+        {
+          "type": "L08a",
+          "count": 2,
+          "showAggregate": true,
+          "signedUsd": "5.00",
+          "fullSaving": true,
+          "example": {
+            "name": "Test | Finish 0",
+            "render": "image0",
+            "ask": "103",
+            "paid": "100.00",
+            "signedUsd": "3.00",
+            "counter": true
+          }
+        },
+        {
+          "type": "L09",
+          "activeDays": 1
+        }
+      ]
+    },
+    "actions": {
+      "L01": {
+        "type": "L01",
+        "date": "2026-01-01",
+        "side": "BUY",
+        "name": "Test | Finish 0",
+        "render": "image0"
+      },
+      "L04": {
+        "type": "L04",
+        "options": [
+          {
+            "name": "Test | Finish 0",
+            "render": "image0",
+            "units": 2,
+            "leader": true
+          }
+        ],
+        "choice": null,
+        "mode": "SINGLE",
+        "total": 2,
+        "families": 1,
+        "firstIndex": 0,
+        "model": null
+      },
+      "L09": {
+        "period": {
+          "from": "2026-01-01T00:00:00Z",
+          "until": "2026-02-01T00:00:00Z",
+          "zone": "UTC"
+        },
+        "type": "L09",
+        "projection": 3,
+        "activeDays": 1
+      },
+      "L12": {
+        "period": {
+          "from": "2026-01-01T00:00:00Z",
+          "until": "2026-02-01T00:00:00Z",
+          "zone": "UTC"
+        },
+        "type": "L12",
+        "projection": 3,
+        "name": "Test | Finish 0",
+        "render": "image0",
+        "priceUsd": "100.00",
+        "currency": "USD",
+        "date": "2026-01-01",
+        "tied": 2
+      }
+    }
+  },
+  "dates": {
+    "ready": {
+      "state": "READY",
+      "private": true,
+      "public": false
+    },
+    "open": {
+      "edition": "dates",
+      "period": {
+        "from": "2026-01-01T00:00:00Z",
+        "until": "2026-12-29T00:00:00Z",
+        "zone": "UTC"
+      },
+      "state": "READY",
+      "scenes": [
+        {
+          "type": "L01",
+          "neutral": false
+        },
+        {
+          "type": "L02",
+          "activeDays": 4,
+          "buyDays": 3,
+          "sellDays": 1,
+          "dates": [
+            "2026-09-07",
+            "2026-09-11",
+            "2026-09-12",
+            "2026-09-15"
+          ],
+          "streak": 2,
+          "ranges": [
+            [
+              "2026-09-11",
+              "2026-09-12"
+            ]
+          ]
+        },
+        {
+          "type": "L03",
+          "buy": {
+            "units": 3,
+            "totalUsd": "4.00"
+          },
+          "sell": {
+            "units": 3,
+            "totalUsd": "4.00"
+          }
+        },
+        {
+          "type": "L08",
+          "buy": {
+            "units": 1,
+            "dates": [
+              "2026-09-07",
+              "2026-09-11",
+              "2026-09-12"
+            ],
+            "comparison": [
+              3,
+              3
+            ]
+          }
+        },
+        {
+          "type": "L13",
+          "buy": {
+            "leaders": [
+              "2026-09"
+            ],
+            "months": {
+              "2026-01": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-02": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-03": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-04": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-05": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-06": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-07": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-08": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-09": {
+                "usd": "4.00",
+                "fullMonth": true
+              },
+              "2026-10": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-11": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-12": {
+                "usd": "0",
+                "fullMonth": false
+              }
+            }
+          },
+          "sell": {
+            "leaders": [
+              "2026-09"
+            ],
+            "months": {
+              "2026-01": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-02": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-03": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-04": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-05": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-06": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-07": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-08": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-09": {
+                "usd": "4.00",
+                "fullMonth": true
+              },
+              "2026-10": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-11": {
+                "usd": "0",
+                "fullMonth": true
+              },
+              "2026-12": {
+                "usd": "0",
+                "fullMonth": false
+              }
+            }
+          }
+        },
+        {
+          "type": "L14",
+          "familyCount": 3,
+          "model": null
+        },
+        {
+          "type": "L12",
+          "name": "Test | Item 0",
+          "render": "demo-0",
+          "date": "2026-09-07",
+          "priceUsd": "2.00",
+          "currency": "USD",
+          "tied": 1
+        },
+        {
+          "type": "L16",
+          "name": "Test | Item 0",
+          "render": "demo-0",
+          "date": "2026-09-15",
+          "priceUsd": "2.00",
+          "currency": "USD",
+          "tied": 1,
+          "sameInstance": true
+        },
+        {
+          "type": "L08c",
+          "name": "Test | Item 0",
+          "render": "demo-0",
+          "recordWording": true,
+          "uniqueFastest": true,
+          "seconds": "43",
+          "precisionNs": 1000000000,
+          "displaySeconds": "43",
+          "underSecond": false
+        },
+        {
+          "type": "L18",
+          "seconds": "15420",
+          "precisionNs": 1000000000,
+          "displaySeconds": "15420",
+          "underSecond": false
+        },
+        {
+          "type": "L17",
+          "name": "Test | Item 0",
+          "render": "demo-0",
+          "acquiredDate": "2026-09-07",
+          "soldDate": "2026-09-15",
+          "fullDays": 7,
+          "pairs": 3,
+          "tied": false,
+          "sameAsL12": true,
+          "sameAsL16": true
+        },
+        {
+          "type": "L09",
+          "activeDays": 4
+        }
+      ]
+    },
+    "actions": {
+      "L01": {
+        "type": "L01",
+        "date": "2026-09-07",
+        "side": "BUY",
+        "name": "Test | Item 0",
+        "render": "demo-0"
+      },
+      "L09": {
+        "period": {
+          "from": "2026-01-01T00:00:00Z",
+          "until": "2026-12-29T00:00:00Z",
+          "zone": "UTC"
+        },
+        "type": "L09",
+        "projection": 3,
+        "activeDays": 4
+      },
+      "L12": {
+        "period": {
+          "from": "2026-01-01T00:00:00Z",
+          "until": "2026-12-29T00:00:00Z",
+          "zone": "UTC"
+        },
+        "type": "L12",
+        "projection": 3,
+        "name": "Test | Item 0",
+        "render": "demo-0",
+        "priceUsd": "2.00",
+        "currency": "USD",
+        "date": "2026-09-07",
+        "tied": 1
+      },
+      "L16": {
+        "period": {
+          "from": "2026-01-01T00:00:00Z",
+          "until": "2026-12-29T00:00:00Z",
+          "zone": "UTC"
+        },
+        "type": "L16",
+        "projection": 3,
+        "name": "Test | Item 0",
+        "render": "demo-0",
+        "priceUsd": "2.00",
+        "currency": "USD",
+        "date": "2026-09-15",
+        "tied": 1
+      }
+    }
+  }
+}

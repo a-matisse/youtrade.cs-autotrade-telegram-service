@@ -1,0 +1,622 @@
+{
+  "ready": {
+    "state": "READY",
+    "private": true,
+    "public": false
+  },
+  "open": {
+    "edition": "outcomes",
+    "period": {
+      "from": "2026-01-01T00:00:00Z",
+      "until": "2026-12-29T00:00:00Z",
+      "zone": "UTC"
+    },
+    "state": "READY",
+    "scenes": [
+      {
+        "type": "L01",
+        "neutral": false
+      },
+      {
+        "type": "L02",
+        "activeDays": 23,
+        "buyDays": 12,
+        "sellDays": 11,
+        "dates": [
+          "2026-03-14",
+          "2026-03-15",
+          "2026-03-16",
+          "2026-03-17",
+          "2026-03-18",
+          "2026-03-19",
+          "2026-03-20",
+          "2026-03-21",
+          "2026-03-22",
+          "2026-03-23",
+          "2026-03-24",
+          "2026-03-25",
+          "2026-03-29",
+          "2026-03-30",
+          "2026-03-31",
+          "2026-04-01",
+          "2026-04-02",
+          "2026-04-03",
+          "2026-04-04",
+          "2026-04-05",
+          "2026-04-06",
+          "2026-04-07",
+          "2026-04-08"
+        ],
+        "streak": 12,
+        "ranges": [
+          [
+            "2026-03-14",
+            "2026-03-25"
+          ]
+        ]
+      },
+      {
+        "type": "L03",
+        "buy": {
+          "units": 12,
+          "totalUsd": "1091.00"
+        },
+        "sell": {
+          "units": 11,
+          "totalUsd": "1235.98"
+        }
+      },
+      {
+        "type": "L08",
+        "buy": {
+          "units": 1,
+          "dates": [
+            "2026-03-14",
+            "2026-03-15",
+            "2026-03-16",
+            "2026-03-17",
+            "2026-03-18",
+            "2026-03-19",
+            "2026-03-20",
+            "2026-03-21",
+            "2026-03-22",
+            "2026-03-23",
+            "2026-03-24",
+            "2026-03-25"
+          ],
+          "comparison": [
+            12,
+            12
+          ]
+        },
+        "sell": {
+          "units": 1,
+          "dates": [
+            "2026-03-29",
+            "2026-03-30",
+            "2026-03-31",
+            "2026-04-01",
+            "2026-04-02",
+            "2026-04-03",
+            "2026-04-04",
+            "2026-04-05",
+            "2026-04-06",
+            "2026-04-07",
+            "2026-04-08"
+          ],
+          "comparison": [
+            11,
+            11
+          ]
+        }
+      },
+      {
+        "type": "L13",
+        "buy": {
+          "leaders": [
+            "2026-03"
+          ],
+          "months": {
+            "2026-01": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-02": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-03": {
+              "usd": "1091.00",
+              "fullMonth": true
+            },
+            "2026-04": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-05": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-06": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-07": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-08": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-09": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-10": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-11": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-12": {
+              "usd": "0",
+              "fullMonth": false
+            }
+          }
+        },
+        "sell": {
+          "leaders": [
+            "2026-04"
+          ],
+          "months": {
+            "2026-01": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-02": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-03": {
+              "usd": "258.06",
+              "fullMonth": true
+            },
+            "2026-04": {
+              "usd": "977.92",
+              "fullMonth": true
+            },
+            "2026-05": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-06": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-07": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-08": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-09": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-10": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-11": {
+              "usd": "0",
+              "fullMonth": true
+            },
+            "2026-12": {
+              "usd": "0",
+              "fullMonth": false
+            }
+          }
+        }
+      },
+      {
+        "type": "L04",
+        "mode": "QUIZ",
+        "quiz": true,
+        "options": [
+          {
+            "name": "AWP | Asiimov",
+            "render": "demo-asiimov"
+          },
+          {
+            "name": "Desert Eagle | Code Red",
+            "render": "demo-code-red"
+          },
+          {
+            "name": "\u2605 Talon Knife | Blue Steel",
+            "render": "demo-talon"
+          }
+        ]
+      },
+      {
+        "type": "L14",
+        "familyCount": 3,
+        "model": null
+      },
+      {
+        "type": "L12",
+        "name": "\u2605 Talon Knife | Blue Steel",
+        "render": "demo-talon",
+        "date": "2026-03-20",
+        "priceUsd": "116.00",
+        "currency": "USD",
+        "tied": 1
+      },
+      {
+        "type": "L08b",
+        "night": 12,
+        "automatic": 12,
+        "ratio": "1",
+        "exactOneIn": null,
+        "majority": true
+      },
+      {
+        "type": "L16",
+        "name": "\u2605 Talon Knife | Blue Steel",
+        "render": "demo-talon",
+        "date": "2026-04-04",
+        "priceUsd": "176.08",
+        "currency": "USD",
+        "tied": 1,
+        "sameInstance": true
+      },
+      {
+        "events": [],
+        "type": "L08e",
+        "name": "\u2605 Talon Knife | Blue Steel",
+        "render": "demo-talon",
+        "acquiredDate": "2026-03-20",
+        "soldDate": "2026-04-04",
+        "fullDays": 15,
+        "purchaseUsd": "116.00",
+        "soldForUsd": "176.08",
+        "profitUsd": "50.00",
+        "boughtOn": "CSFLOAT",
+        "soldOn": "MARKET_CSGO",
+        "sameAsBargain": false
+      },
+      {
+        "type": "L05",
+        "name": "Desert Eagle | Code Red",
+        "render": "demo-code-red",
+        "units": 6,
+        "positive": 2,
+        "negative": 4,
+        "flat": 0,
+        "positiveUsd": "12.40",
+        "negativeUsd": "-55.00",
+        "netUsd": "-42.60",
+        "resultsUsd": [
+          "-20.00",
+          "-15.00",
+          "-10.00",
+          "-10.00",
+          "5.00",
+          "7.40"
+        ]
+      },
+      {
+        "type": "L06",
+        "name": "\u2605 Talon Knife | Blue Steel",
+        "render": "demo-talon",
+        "units": 5,
+        "positive": 5,
+        "negative": 0,
+        "flat": 0,
+        "positiveUsd": "134.00",
+        "negativeUsd": "0.00",
+        "netUsd": "134.00",
+        "resultsUsd": [
+          "50.00",
+          "32.00",
+          "32.00",
+          "11.00",
+          "9.00"
+        ],
+        "includesL08e": true,
+        "includesL12": true,
+        "includesL16": true
+      },
+      {
+        "type": "L07",
+        "rows": [
+          {
+            "slot": 0,
+            "rank": 1,
+            "name": "\u2605 Talon Knife | Blue Steel",
+            "render": "demo-talon",
+            "profitUsd": "50.00",
+            "fromL06": true,
+            "bestOfL06": true
+          },
+          {
+            "slot": 1,
+            "rank": 2,
+            "name": "\u2605 Talon Knife | Blue Steel",
+            "render": "demo-talon",
+            "profitUsd": "32.00",
+            "fromL06": true
+          },
+          {
+            "slot": 2,
+            "rank": 2,
+            "name": "\u2605 Talon Knife | Blue Steel",
+            "render": "demo-talon",
+            "profitUsd": "32.00",
+            "fromL06": true
+          },
+          {
+            "slot": 3,
+            "rank": 4,
+            "name": "\u2605 Talon Knife | Blue Steel",
+            "render": "demo-talon",
+            "profitUsd": "11.00",
+            "fromL06": true
+          },
+          {
+            "slot": 4,
+            "rank": 5,
+            "name": "\u2605 Talon Knife | Blue Steel",
+            "render": "demo-talon",
+            "profitUsd": "9.00",
+            "fromL06": true
+          }
+        ],
+        "totalUsd": "134.00"
+      },
+      {
+        "type": "L09",
+        "activeDays": 23
+      }
+    ]
+  },
+  "actions": {
+    "0": {
+      "type": "L04",
+      "options": [
+        {
+          "name": "AWP | Asiimov",
+          "render": "demo-asiimov",
+          "units": 1,
+          "leader": false
+        },
+        {
+          "name": "Desert Eagle | Code Red",
+          "render": "demo-code-red",
+          "units": 6,
+          "leader": true
+        },
+        {
+          "name": "\u2605 Talon Knife | Blue Steel",
+          "render": "demo-talon",
+          "units": 5,
+          "leader": false
+        }
+      ],
+      "choice": 0,
+      "mode": "QUIZ",
+      "total": 12,
+      "families": 3,
+      "firstIndex": 1,
+      "correct": false,
+      "model": null,
+      "outcomes": [
+        {
+          "type": "L07",
+          "rows": [
+            {
+              "slot": 0,
+              "rank": 1,
+              "name": "\u2605 Talon Knife | Blue Steel",
+              "render": "demo-talon",
+              "profitUsd": "50.00",
+              "fromL06": true,
+              "bestOfL06": true,
+              "acquiredDate": "2026-03-20",
+              "soldDate": "2026-04-04",
+              "fullDays": 15,
+              "purchaseUsd": "116.00",
+              "soldForUsd": "176.08",
+              "boughtOn": "CSFLOAT",
+              "soldOn": "MARKET_CSGO"
+            },
+            {
+              "slot": 1,
+              "rank": 2,
+              "name": "\u2605 Talon Knife | Blue Steel",
+              "render": "demo-talon",
+              "profitUsd": "32.00",
+              "fromL06": true,
+              "acquiredDate": "2026-03-21",
+              "soldDate": "2026-04-05",
+              "fullDays": 15,
+              "purchaseUsd": "94.00",
+              "soldForUsd": "133.72",
+              "boughtOn": "CSFLOAT",
+              "soldOn": "MARKET_CSGO"
+            },
+            {
+              "slot": 2,
+              "rank": 2,
+              "name": "\u2605 Talon Knife | Blue Steel",
+              "render": "demo-talon",
+              "profitUsd": "32.00",
+              "fromL06": true,
+              "acquiredDate": "2026-03-22",
+              "soldDate": "2026-04-06",
+              "fullDays": 15,
+              "purchaseUsd": "94.00",
+              "soldForUsd": "133.72",
+              "boughtOn": "CSFLOAT",
+              "soldOn": "MARKET_CSGO"
+            },
+            {
+              "slot": 3,
+              "rank": 4,
+              "name": "\u2605 Talon Knife | Blue Steel",
+              "render": "demo-talon",
+              "profitUsd": "11.00",
+              "fromL06": true,
+              "acquiredDate": "2026-03-23",
+              "soldDate": "2026-04-07",
+              "fullDays": 15,
+              "purchaseUsd": "90.50",
+              "soldForUsd": "107.89",
+              "boughtOn": "CSFLOAT",
+              "soldOn": "MARKET_CSGO"
+            },
+            {
+              "slot": 4,
+              "rank": 5,
+              "name": "\u2605 Talon Knife | Blue Steel",
+              "render": "demo-talon",
+              "profitUsd": "9.00",
+              "fromL06": true,
+              "acquiredDate": "2026-03-24",
+              "soldDate": "2026-04-08",
+              "fullDays": 15,
+              "purchaseUsd": "96.50",
+              "soldForUsd": "112.17",
+              "boughtOn": "CSFLOAT",
+              "soldOn": "MARKET_CSGO"
+            }
+          ],
+          "totalUsd": "134.00"
+        }
+      ],
+      "sameAsL04": [
+        "L05"
+      ]
+    },
+    "None": {
+      "type": "L04",
+      "options": [
+        {
+          "name": "AWP | Asiimov",
+          "render": "demo-asiimov",
+          "units": 1,
+          "leader": false
+        },
+        {
+          "name": "Desert Eagle | Code Red",
+          "render": "demo-code-red",
+          "units": 6,
+          "leader": true
+        },
+        {
+          "name": "\u2605 Talon Knife | Blue Steel",
+          "render": "demo-talon",
+          "units": 5,
+          "leader": false
+        }
+      ],
+      "choice": null,
+      "mode": "QUIZ",
+      "total": 12,
+      "families": 3,
+      "firstIndex": 1,
+      "model": null,
+      "outcomes": [
+        {
+          "type": "L07",
+          "rows": [
+            {
+              "slot": 0,
+              "rank": 1,
+              "name": "\u2605 Talon Knife | Blue Steel",
+              "render": "demo-talon",
+              "profitUsd": "50.00",
+              "fromL06": true,
+              "bestOfL06": true,
+              "acquiredDate": "2026-03-20",
+              "soldDate": "2026-04-04",
+              "fullDays": 15,
+              "purchaseUsd": "116.00",
+              "soldForUsd": "176.08",
+              "boughtOn": "CSFLOAT",
+              "soldOn": "MARKET_CSGO"
+            },
+            {
+              "slot": 1,
+              "rank": 2,
+              "name": "\u2605 Talon Knife | Blue Steel",
+              "render": "demo-talon",
+              "profitUsd": "32.00",
+              "fromL06": true,
+              "acquiredDate": "2026-03-21",
+              "soldDate": "2026-04-05",
+              "fullDays": 15,
+              "purchaseUsd": "94.00",
+              "soldForUsd": "133.72",
+              "boughtOn": "CSFLOAT",
+              "soldOn": "MARKET_CSGO"
+            },
+            {
+              "slot": 2,
+              "rank": 2,
+              "name": "\u2605 Talon Knife | Blue Steel",
+              "render": "demo-talon",
+              "profitUsd": "32.00",
+              "fromL06": true,
+              "acquiredDate": "2026-03-22",
+              "soldDate": "2026-04-06",
+              "fullDays": 15,
+              "purchaseUsd": "94.00",
+              "soldForUsd": "133.72",
+              "boughtOn": "CSFLOAT",
+              "soldOn": "MARKET_CSGO"
+            },
+            {
+              "slot": 3,
+              "rank": 4,
+              "name": "\u2605 Talon Knife | Blue Steel",
+              "render": "demo-talon",
+              "profitUsd": "11.00",
+              "fromL06": true,
+              "acquiredDate": "2026-03-23",
+              "soldDate": "2026-04-07",
+              "fullDays": 15,
+              "purchaseUsd": "90.50",
+              "soldForUsd": "107.89",
+              "boughtOn": "CSFLOAT",
+              "soldOn": "MARKET_CSGO"
+            },
+            {
+              "slot": 4,
+              "rank": 5,
+              "name": "\u2605 Talon Knife | Blue Steel",
+              "render": "demo-talon",
+              "profitUsd": "9.00",
+              "fromL06": true,
+              "acquiredDate": "2026-03-24",
+              "soldDate": "2026-04-08",
+              "fullDays": 15,
+              "purchaseUsd": "96.50",
+              "soldForUsd": "112.17",
+              "boughtOn": "CSFLOAT",
+              "soldOn": "MARKET_CSGO"
+            }
+          ],
+          "totalUsd": "134.00"
+        }
+      ],
+      "sameAsL04": [
+        "L05"
+      ]
+    }
+  }
+}

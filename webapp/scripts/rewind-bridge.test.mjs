@@ -1,0 +1,95 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {answerCounts,holdingProjection,project} from '../src/rewind/projection.ts'
+import {readPictures} from '../src/rewind/catalog.ts'
+import {presentHolding} from '../src/rewind/saleTime.ts'
+
+const {open}=JSON.parse(readFileSync(new URL('../src/rewind/browser.json',import.meta.url)))
+const item={type:'L17',name:'USP-S | Kill Confirmed',render:'demo-kill-confirmed',acquiredDate:'2026-09-07',soldDate:'2026-09-15',
+  fullDays:7,pairs:2,total:2,tied:false}
+const held=(changes={},allowed=true)=>holdingProjection({...item,...changes},allowed)
+const exact=(acquired,sold,days=7)=>presentHolding({acquired,sold,days,included:2,total:2,verified:true,render:'kill'},true)
+
+test('check28 · route follows projection and unit count does not imply dollars',()=>{
+  const result=project(open,'february',true)
+  assert.deepEqual(result.scenes.map(s=>s.id),['L01','L02','L03'])
+  assert.equal(result.scenes[1].days,2)
+  assert.deepEqual(result.scenes[2].rows,[{side:'sell',units:2,price:undefined}])
+  assert.equal(project(open,'other',true),undefined)
+  assert.equal(project(open,'february',false),undefined)
+  for(const dates of [['2026-02-27','2026-02-27'],['2026-02-28','2026-03-01'],['2026-02-28','2026-02-30']]){
+    assert.equal(project({...open,scenes:[{...open.scenes[1],dates}]},'february',true),undefined)
+  }
+  const scene={type:'L03',sell:{units:1,totalUsd:'0.00'},buy:null}
+  assert.equal(project({...open,scenes:[{type:'L99'},scene]},'february',true).scenes[0].rows[0].price,0)
+})
+test('L09 uses unique days and rejects inconsistent modern data without legacy fallback',()=>{
+  const card=fields=>project({...open,scenes:[{type:'L09',...fields}]},open.edition,true)?.scenes[0]
+  const both={activeDays:2,supportDays:2,sharedDays:1,togetherDays:3}
+  assert.deepEqual(card({supportDays:2,togetherDays:2}),{id:'L09',days:2,support:true})
+  assert.deepEqual(card(both),{id:'L09',days:3,support:true})
+  assert.deepEqual(card({activeDays:2,togetherDays:2}),{id:'L09',days:2})
+  assert.deepEqual(card({activeDays:2}),{id:'L09',days:2})
+  for(const togetherDays of [null,undefined,0,2,4,2.5,'3'])
+    assert.equal(card({...both,togetherDays}),undefined)
+  assert.equal(card({...both,tradeDates:['2026-02-01','2026-02-01']}),undefined)
+})
+
+test('Private WebP references are bound to their view, name and action',async()=>{
+  const name='StatTrak™ AK-47 | Bloodsport',render='a'.repeat(64)
+  const skin={id:render,name,url:'verified-in-this-view'}
+  const known=new Map([[render,skin]])
+  const example={name,render,ask:'103.00',paid:'100.00',signedUsd:'3.00'}
+  const scene={type:'L08a',count:3,example}
+  const body={...open,scenes:[scene]}
+  const pictures=await readPictures(body,known)
+  const deal=project(body,open.edition,true,pictures).scenes[0].deal
+  assert.equal(deal.example.skin,skin)
+  assert.equal(deal.example.render,render)
+  assert.equal(deal.sum,undefined)
+  assert.equal(project(body,open.edition,false,pictures),undefined)
+  assert.equal(project(body,open.edition,true),undefined)
+  assert.equal(project({...open,scenes:[{...scene,example:{...example,name:'AK-47 | Bloodsport'}}]},open.edition,true,pictures),undefined)
+  const first={type:'L01',name,render}
+  assert.equal((await readPictures({scenes:[first]},known)).size,0)
+  assert.equal((await readPictures(first,known,'L01')).get(render),skin)
+  const podium={type:'L07',rows:[{name,render}]}
+  assert.equal((await readPictures({type:'L04',outcomes:[podium]},known,'L04')).get(render),skin)
+  for(const type of ['L12','L16','L05','L06','L17','L08e','L08c','L18']){
+    const dto={type,name,render}
+    assert.equal((await readPictures({scenes:[dto]},known)).get(render),skin)
+    assert.equal((await readPictures({...dto,images:{[render]:'invalid'}},known,type)).size,0)
+  }
+})
+
+test('7 days 2 hours across 8 calendar days, ISO timestamps remain exact',()=>{
+  assert.equal(exact('2026-09-07T23:00:00Z','2026-09-15T01:00:00Z').days,7)
+  assert.equal(held().days,7)
+  assert.equal((held().end-held().start)/86400000,8)
+  assert.equal(exact('2026-09-07T23:00:00Z','2026-09-15T01:00:00Z',8),undefined)
+  assert.equal(exact('2026-09-07T23:00:00Z','2026-09-14T22:00:00Z',6),undefined)
+  assert.equal(exact('2026-09-07T23:00:00.000000001Z','2026-09-14T23:00:00Z'),undefined)
+  assert.equal(exact('2026-09-07','2026-09-14T00:00:00Z'),undefined)
+})
+test('L17 · month and year boundaries, two pairs and access',()=>{
+  assert.equal(held({acquiredDate:'2026-01-28',soldDate:'2026-02-05'}).days,7)
+  assert.match(held({acquiredDate:'2029-12-27',soldDate:'2030-01-04'}).title,/встретили/)
+  assert.equal(held({total:null}).days,7)
+  assert.equal(held({},false),undefined)
+  for(const c of [{pairs:1},{pairs:2.5},{total:1},{fullDays:6},{fullDays:9},{fullDays:7.1},{fullDays:'7'},
+    {render:'other'},{name:''},{acquiredDate:'2026-02-30'},{soldDate:'2026-09-01'},{soldDate:'2026-09-15T00:00:00Z'}])
+    assert.equal(held(c),undefined)
+  assert.equal(project({...open,scenes:[item]},open.edition,true),undefined)
+})
+test('reveal binds question, slots, render and choice',()=>{
+  const slots=['demo-lore','demo-asiimov','demo-redline'].map((render,slot)=>({render,name:render,slot}))
+  const options=slots.map((x,i)=>({...x,units:i+1,leader:i===2}))
+  for(const type of ['L04','L08f']){
+    const body={type,choice:null,options}
+    assert.deepEqual(answerCounts(body,type,null,slots),[1,2,3])
+    assert.equal(answerCounts(body,type,0,slots),undefined)
+    assert.equal(answerCounts({...body,options:options.slice().reverse()},type,null,slots),undefined)
+    assert.equal(answerCounts({...body,options:slots},type,null,slots),undefined)
+  }
+})

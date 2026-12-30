@@ -1,0 +1,60 @@
+import {useRef,useState} from 'react'
+import {readPictures} from './catalog'
+import {Player,type Slide} from './Player'
+import {PublicQuiz} from './Quiz'
+import {epilogueSlide,calendarSlide,nightSlide,monthSlide,bargainSlide,timeSlide,bagSlide} from './Community'
+import {Scale} from './Scenes'
+import {Lights} from './Winter'
+import {revealRanking,revealedMonths,type Common,type Ranking} from './common'
+
+export function CommonStory({data,action,close,alternate}:{alternate?:React.ReactNode;data:Common;action:(kind:string,choice:number|null)=>Promise<unknown>;close:()=>void}){
+  const [index,go]=useState(0)
+  const [answer,set]=useState<{value:string;ranking:Ranking;months?:Common['months']}>()
+  const request=useRef(false)
+  const [busy,wait]=useState(false)
+  const [failure,fail]=useState(false)
+  const q=answer?.ranking??data.ranking
+  async function choose(value:string){
+    if(!q?.quiz||request.current||answer)return
+    const choice=value==='skip'?null:q.options.findIndex(o=>o.id===value)
+    if(choice===-1)return
+    request.current=true
+    wait(true)
+    try{
+      const reply=await action('G01',choice)
+      const pictures=await readPictures(reply,data.pictures)
+      const ranking=revealRanking(reply,q,choice,pictures)
+      if(!ranking)throw new Error()
+      set({value,ranking,months:revealedMonths(reply,data.window,pictures)})
+    }catch{fail(true)}
+    finally{wait(false);request.current=false}
+  }
+  const slides:Slide[]=[]
+  if(q&&!failure)slides.push({
+    id:'G01',quiz:data.ranking!.quiz,manual:q.quiz,pendingRoute:q.quiz,
+    response:{value:answer?.value??(q.quiz?undefined:'skip'),save:choose},
+    render:t=><PublicQuiz candidates={q.options} reach={q.reach} choice={t.choice} answer={t.answer}
+      phrase={q.oneIn===3?'Его покупал каждый третий трейдер Y.CS':undefined} reduced={t.reduced} busy={busy}/>,
+  })
+  const amounts=data.amounts
+  if(amounts){
+    const leaders=q?.options.filter(o=>o.leader)??[]
+    const leader=leaders.length===1?leaders[0]:undefined
+    const lead=amounts.buy&&leader?.count&&leader.count<=amounts.buy.units?{id:leader.id,count:leader.count}:undefined
+    const art={buy:q&&!q.quiz?[...q.options].sort((a,b)=>Number(b.leader)-Number(a.leader)):[],sell:[]}
+    slides.push({id:'G04',timed:true,replay:true,
+      detail:{title:'Как считали',body:<p>{data.period}. Учитываем каждую сторону один раз по дате исполнения. Проданные предметы могли быть куплены раньше.</p>},
+      render:t=><Scale {...{amounts,lead,art}} comparable previous={t.previous} reduced={t.reduced}/>})
+  }
+  if(data.calendar)slides.push(calendarSlide(data.calendar))
+  if(data.night)slides.push(nightSlide(data.night))
+  const months=answer?.months??data.months
+  const vote=q?.options.find(o=>o.id===answer?.value&&!o.leader&&!q.reach.some(r=>r.id===o.id))
+  if(months)slides.push(monthSlide(months,vote?.id))
+  if(data.bargain)slides.push(bargainSlide(data.bargain))
+  if(data.holding)slides.push(timeSlide(data.holding,data.period))
+  if(data.inventory)slides.push(bagSlide(data.inventory))
+  if(slides.length)slides.push(epilogueSlide())
+  return <Player title="Rewind 2026" label="Год в Y.CS" period={data.period} decoration={<Lights/>}
+    {...{index,go,slides,close,alternate}}/>
+}

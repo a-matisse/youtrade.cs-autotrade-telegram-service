@@ -25,8 +25,7 @@ public class TableSellHistoryGenerator extends AbstractTableHistoryGenerator<Fcd
     protected void addSideSummary(Sheet sheet, List<YouTradeSoldItemMainInfoDto> items, int totalColumns, LocalizedTexts translations) {
         Map<LocalDate, List<YouTradeSoldItemMainInfoDto>> byDate = new TreeMap<>();
         for (var item : items) {
-            if (item == null || item.getSoldAt() == null
-                    || item.getBuyPrice() == null || item.getCleanSellPercent() == null) continue;
+            if (item == null || item.getSoldAt() == null) continue;
             LocalDate date = HistoryDateTimeFormat.parse(item.getSoldAt()).toLocalDate();
             byDate.computeIfAbsent(date, ignored -> new java.util.ArrayList<>()).add(item);
         }
@@ -63,24 +62,22 @@ public class TableSellHistoryGenerator extends AbstractTableHistoryGenerator<Fcd
         for (var entry : byDate.entrySet()) {
             Row row = sheet.getRow(rowNumber);
             if (row == null) row = sheet.createRow(rowNumber);
-            BigDecimal invested = BigDecimal.ZERO;
+            var sales = entry.getValue();
             BigDecimal netProfit = BigDecimal.ZERO;
-            for (var item : entry.getValue()) {
-                BigDecimal buyPrice = BigDecimal.valueOf(item.getBuyPrice());
-                invested = invested.add(buyPrice);
-                netProfit = netProfit.add(buyPrice.multiply(BigDecimal.valueOf(item.getCleanSellPercent())));
+            boolean complete = true;
+            for (var item : sales) {
+                BigDecimal exact = profitUsd(item);
+                if (exact == null) complete = false;
+                else netProfit = netProfit.add(exact);
             }
             var dateCell = row.createCell(start);
             dateCell.setCellValue(entry.getKey());
             dateCell.setCellStyle(dateStyle);
-            double[] values = {entry.getValue().size(), invested.signum() > 0
-                    ? netProfit.divide(invested, 6, RoundingMode.HALF_UP).doubleValue() : 0,
-                    netProfit.doubleValue()};
-            for (int i = 0; i < values.length; i++) {
-                var cell = row.createCell(start + i + 1);
-                cell.setCellValue(values[i]);
-                cell.setCellStyle(i == 1 ? percentStyle : i == 2 ? moneyStyle : bodyStyle);
-            }
+            setCellValues(start + 1, row, bodyStyle, Arrays.asList(
+                    sales.size(), weightedReturn(sales),
+                    complete ? netProfit.setScale(2, RoundingMode.HALF_UP) : null));
+            row.getCell(start + 2).setCellStyle(percentStyle);
+            row.getCell(start + 3).setCellStyle(moneyStyle);
             rowNumber++;
         }
         sheet.setColumnWidth(start, 18 * 256);
@@ -88,6 +85,28 @@ public class TableSellHistoryGenerator extends AbstractTableHistoryGenerator<Fcd
         sheet.setColumnWidth(start + 2, 18 * 256);
         sheet.setColumnWidth(start + 3, 20 * 256);
     }
+
+    private static BigDecimal profitUsd(YouTradeSoldItemMainInfoDto item) {
+        return item.getCabinetV1() == null ? null : item.getCabinetV1().usd();
+    }
+
+    // The historical percentage column remains a buy-price weighted mean.
+    // Its weights never provide the basis for the USD column.
+    private static BigDecimal weightedReturn(List<YouTradeSoldItemMainInfoDto> sales) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (var sale : sales) {
+            if (sale.getBuyPrice() == null || !Double.isFinite(sale.getBuyPrice()) || sale.getBuyPrice() <= 0
+                    || sale.getCleanSellPercent() == null || !Double.isFinite(sale.getCleanSellPercent())) return null;
+            total = total.add(BigDecimal.valueOf(sale.getBuyPrice()));
+        }
+        BigDecimal mean = BigDecimal.ZERO;
+        for (var sale : sales) {
+            var weight = BigDecimal.valueOf(sale.getBuyPrice()).divide(total, java.math.MathContext.DECIMAL128);
+            mean = mean.add(weight.multiply(BigDecimal.valueOf(sale.getCleanSellPercent())));
+        }
+        return mean.setScale(6, RoundingMode.HALF_UP);
+    }
+
     @Override
     protected String getReportTitle(LocalizedTexts translations) {
         return translations.inBundle("table.history.TableSellHistory").get("sales-history");
@@ -161,13 +180,12 @@ public class TableSellHistoryGenerator extends AbstractTableHistoryGenerator<Fcd
             YouTradeSoldItemMainInfoDto item,
             CellStyle style
     ) {
+        BigDecimal exact = profitUsd(item);
         List<Object> objects = Arrays.asList(
                 item.getBuyPrice(),
                 item.getCleanSellPrice(),
                 item.getCleanSellPercent(),
-                BigDecimal.valueOf(item.getBuyPrice())
-                        .multiply(BigDecimal.valueOf(item.getCleanSellPercent()))
-                        .setScale(2, RoundingMode.HALF_UP)
+                exact == null ? null : exact.setScale(2, RoundingMode.HALF_UP)
         );
         return setCellValues(rOrd, row, style, objects);
     }

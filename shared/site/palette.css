@@ -69,15 +69,15 @@ html[data-site-theme="light"] {
 
 /* Категории капитала и линия истории */
 :root {
-  --portfolio-chart-buy: #6a96eb;
-  --portfolio-chart-sale: #48acb6;
+  --portfolio-chart-buy: #37c792;
+  --portfolio-chart-sale: #699fff;
   --portfolio-chart-items: #c2c8d0;
   --portfolio-chart-history: #ed6772;
 }
 
 html[data-site-theme="light"] {
-  --portfolio-chart-buy: #345faf;
-  --portfolio-chart-sale: #16717b;
+  --portfolio-chart-buy: #087555;
+  --portfolio-chart-sale: #285cb3;
   --portfolio-chart-items: #646d79;
   --portfolio-chart-history: var(--site-accent);
 }
@@ -409,4 +409,44 @@ html.dark {
   --legacy-sidebar-caption: #7d8798;
   --legacy-loader: #d5e7f1;
   --legacy-row-line: #e5e9ee;
+}
+
+/* Rewind остаётся на тёмной поверхности в обеих темах. */
+.rw {
+  --rw-needle: #40876c;
+  --rw-fir: #103d34;
+  --rw-tip: #90c19e;
+  --rw-ice: #edf9ff;
+  --rw-amber: #df932b;
+  --rw-scarlet: #c41e34;
+  --rw-wood: #f5bd87;
+  --rw-ink: #202032;
+  --rw-strip: #163a32;
+  --rw-cherry: #48232b;
+  --rw-autumn: #764128;
+  --rw-pearl: #fff9ed;
+  --rw-berry: #8b2e42;
+  --rw-bulb: #ffce79;
+  --rw-snow: #96b6d6;
+  --rw-copper: #ffa87e;
+  --rw-red: #ff5965;
+  --rw-wine: #732833;
+  --rw-flare: #e4434e;
+  --rw-gold: #ffdf9f;
+  --rw-brass: #94612b;
+  --rw-platinum: #d2e6ff;
+  --rw-night: #0b1427;
+  --rw-blue: #254c88;
+  --rw-pine: #071f1b;
+  --rw-emerald: #0e674d;
+  --rw-success: #57ebaa;
+  --rw-buy: #53e7ab;
+  --rw-sale: #86b3ff;
+  --rw-mist: #b8c4bd;
+  --rw-glass: #ffffff0b;
+  --rw-wire: #ffffff2b;
+  --rw-dim: #070a09cc;
+  --rw-shadow: #0009;
+  --rw-glow: #304038;
+  --rw-ribbon: #ffefc8;
 }

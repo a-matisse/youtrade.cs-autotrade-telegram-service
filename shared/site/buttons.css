@@ -27,6 +27,44 @@
   color: var(--site-ink);
 }
 
+.site-control--art {
+  background: transparent;
+  transition: none;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .site-control--quiet.site-control--row:not(:active) {
+    transition: background-color var(--site-theme-duration) ease-in-out, color var(--site-control-duration) ease;
+  }
+}
+
+.site-control--glyph {
+  background: transparent;
+  color: var(--site-ink);
+}
+
+.site-control--glyph:disabled {
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .site-control--glyph:not(:disabled):not([aria-disabled="true"]):hover {
+    color: var(--glyph-hover,var(--site-control-focus));
+  }
+
+  .site-control--glyph:not(:disabled):not([aria-disabled="true"]):hover svg {
+    filter: brightness(1.16);
+  }
+}
+
+.site-control--glyph:not(:disabled):not([aria-disabled="true"]):active {
+  color: var(--glyph-press,var(--site-ink));
+}
+
+.site-control--glyph:not(:disabled):not([aria-disabled="true"]):active svg {
+  filter: brightness(.82);
+}
+
 .site-control--solid {
   background: var(--site-control-solid);
   color: var(--site-control-on-solid);
@@ -85,36 +123,36 @@
 }
 
 @media (hover: hover) {
-  .site-control--quiet:not(:disabled):hover,
+  .site-control--quiet:not(:disabled):not([aria-disabled="true"]):hover,
   :root .VPButton.alt:hover {
     background: var(--site-control-hover);
   }
 
-  .site-control--solid:not(:disabled):hover {
+  .site-control--solid:not(:disabled):not([aria-disabled="true"]):hover {
     background: var(--site-control-solid-hover);
   }
 
-  .site-control--accent:not(:disabled):hover,
+  .site-control--accent:not(:disabled):not([aria-disabled="true"]):hover,
   :root .VPButton.brand:hover {
     background: var(--site-control-accent-hover);
   }
 }
 
-.site-control--quiet:not(:disabled):active,
+.site-control--quiet:not(:disabled):not([aria-disabled="true"]):active,
 :root .VPButton.alt:active {
   background: var(--site-control-pressed);
 }
 
-.site-control--solid:not(:disabled):active {
+.site-control--solid:not(:disabled):not([aria-disabled="true"]):active {
   background: var(--site-control-solid-pressed);
 }
 
-.site-control--accent:not(:disabled):active,
+.site-control--accent:not(:disabled):not([aria-disabled="true"]):active,
 :root .VPButton.brand:active {
   background: var(--site-control-accent-pressed);
 }
 
-:where(a, button, input, summary, [tabindex]):focus-visible,
+:where(a, button, input, select, summary, [tabindex]):focus-visible,
 .site-control:focus-visible,
 :root .VPButton:focus-visible {
   outline: var(--site-focus-width) solid var(--site-control-focus);

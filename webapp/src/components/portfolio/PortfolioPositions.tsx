@@ -89,7 +89,7 @@ export function PortfolioPositions({tdpId, owner}: {tdpId: number | null; owner:
       <option value="">Все статусы</option>
       {Object.entries(listings).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
     </PortfolioFilter>}>
-    {query.data?.positions.length ? <div className="portfolio-table-scroll">
+    {query.data?.positions.length ? <div className="portfolio-table-scroll" tabIndex={0} role="region" aria-label="Прокрутка открытых позиций">
       <table className="portfolio-table" aria-label="Открытые позиции">
         <thead><tr>
           <th scope="col">Предмет</th><th scope="col">Статус</th><th scope="col">Покупка</th>

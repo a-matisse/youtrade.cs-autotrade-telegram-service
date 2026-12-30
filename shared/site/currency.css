@@ -59,8 +59,13 @@
   padding-left: var(--site-space-18);
 }
 
-.currency-ticker.is-paused .ticker-track,
-.currency-ticker:hover .ticker-track {
+@media (hover: hover) {
+  .currency-ticker:hover .ticker-track {
+    animation-play-state: paused;
+  }
+}
+
+.currency-ticker.is-paused .ticker-track {
   animation-play-state: paused;
 }
 

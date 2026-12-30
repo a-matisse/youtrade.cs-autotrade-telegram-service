@@ -7,7 +7,7 @@ import icons from '../../../../shared/site/icons.svg?no-inline'
 const copiedDurationMs = 1_500
 const amountFormat = new Intl.NumberFormat('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2})
 
-function OperationImage({url}: {url: string | null}) {
+export function OperationImage({url}: {url: string | null}) {
     const [failed, setFailed] = useState(false)
     return <span className="operation-preview-image" aria-hidden="true">
         {url && !failed

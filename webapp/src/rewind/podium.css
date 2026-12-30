@@ -1,0 +1,298 @@
+.rw-podium {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0,36fr) minmax(0,64fr);
+  gap: 3cqw;
+  align-items: center;
+}
+
+.rw-stage .rw-podium h2 {
+  font-size: min(6.4cqw,10cqh);
+}
+
+.rw-together {
+  margin-top: 3cqh;
+}
+
+.rw-together strong {
+  display: block;
+  letter-spacing: -.04em;
+  font-size: min(5cqw,8cqh);
+  color: var(--rw-success);
+  overflow-wrap: anywhere;
+}
+
+.rw-podium .rw-copy>button {
+  order: 4;
+}
+
+.rw-podium ol {
+  list-style: none;
+  padding: var(--site-space-16) 0 0;
+  margin-block: 0;
+  display: grid;
+  gap: 1cqh;
+}
+
+.rw-podium li {
+  --metal: var(--rw-mist);
+  --size: 1;
+  --blink: 0;
+  --spark: 0;
+  position: relative;
+  --open: 1;
+  isolation: isolate;
+}
+
+.rw-podium [data-rank="1"] {
+  --metal: var(--rw-gold);
+  font-weight: 800;
+}
+
+.rw-podium [data-rank="2"] {
+  --metal: var(--rw-platinum);
+}
+
+.rw-podium [data-rank="3"] {
+  --metal: var(--rw-copper);
+}
+
+.rw-podium li::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side at 20% 50%,var(--metal),transparent);
+  opacity: calc(.12 * var(--open));
+  z-index: -1;
+}
+
+.rw-podium [data-rank="1"]::before {
+  background: radial-gradient(ellipse 20% 62% at 20% 50%,var(--rw-gold),transparent),linear-gradient(98deg,transparent,color-mix(in srgb,var(--rw-gold) 18%,transparent),transparent);
+  opacity: calc(.5 * var(--open));
+}
+
+.rw-podium [data-rank="1"] .rw-render {
+  width: 105%;
+  margin-left: -4%;
+}
+
+.rw-podium [data-rank="1"] button>strong {
+  font-size: 1.14em;
+  color: var(--rw-gold);
+}
+
+.rw-podium [data-rank="1"] button>span:not(.rw-render) {
+  font-weight: 800;
+}
+
+.rw-podium li button>span:not(.rw-render) {
+  min-width: 0;
+  line-height: 1.12;
+}
+
+.rw-podium button small {
+  display: block;
+  font-weight: 400;
+  color: var(--rw-mist);
+  margin-top: var(--site-space-4);
+}
+
+.rw-podium [data-rank="1"]::after {
+  content: '';
+  position: absolute;
+  inset: 0 48% 0 0;
+  background: radial-gradient(ellipse at 16% 8%,var(--metal),transparent 21%),radial-gradient(ellipse at 75% 10%,var(--metal),transparent 22%);
+  opacity: calc(.6 * var(--spark));
+  z-index: -1;
+  pointer-events: none;
+}
+
+.rw-podium ol {
+  position: relative;
+  isolation: isolate;
+}
+
+.rw-podium ol::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 0 0 / var(--site-space-8) var(--site-space-8) 0 0;
+  border-top: 1px solid var(--rw-gold);
+  background: linear-gradient(117deg,transparent 16%,var(--rw-glass) 19%,transparent 31%),linear-gradient(-120deg,transparent 25%,var(--rw-glass) 29%,transparent 48%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.rw-podium li:is([data-rank="2"],[data-rank="3"])::before {
+  background: linear-gradient(125deg,var(--metal),transparent 70%);
+  opacity: calc(.18 * var(--open));
+  border-radius: var(--site-control-radius);
+  box-shadow: inset 0 1px var(--metal);
+}
+
+.rw-podium li[data-rank="3"]::before {
+  background: linear-gradient(78deg,var(--metal),transparent 43%);
+  box-shadow: inset 3px 0 var(--metal);
+  opacity: calc(.36 * var(--open));
+}
+
+.rw-podium [data-rank="1"]::before {
+  border-radius: var(--site-control-radius);
+  box-shadow: inset 0 1px var(--metal);
+}
+
+.rw-podium li .site-control {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 8% 24% minmax(0,1fr) auto 20px;
+  align-items: center;
+  gap: 1cqw;
+  white-space: normal;
+  text-align: left;
+  padding: 0 var(--site-space-8);
+  font-size: min(1.7cqw,2.75cqh);
+  height: auto;
+  min-height: min(14cqh,10cqw);
+  overflow-wrap: anywhere;
+}
+
+.rw-podium li .site-control>* {
+  opacity: var(--open);
+}
+
+.rw-podium li button>b {
+  text-align: center;
+  font-size: calc(min(3.4cqw,5.5cqh) * var(--size));
+  color: var(--metal);
+  font-style: italic;
+  opacity: calc(.84 * var(--open));
+}
+
+.rw-podium .rw-render {
+  height: calc(min(9cqh,6cqw) * var(--size));
+  width: 100%;
+}
+
+.rw-podium ol:not(:has(li:nth-child(4))) li .rw-render {
+  height: calc(11cqh * var(--size));
+}
+
+.rw-podium li button>strong {
+  color: var(--rw-success);
+  text-shadow: 0 0 calc(var(--blink) * 12px) color-mix(in srgb,var(--rw-success) calc(var(--blink) * 90%),transparent);
+  max-width: 14cqw;
+}
+
+.rw-podium li .site-control svg {
+  rotate: -90deg;
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: var(--site-icon-stroke);
+  fill: none;
+}
+
+.rw-podium li[data-transfer=true] .rw-render {
+  opacity: 1;
+}
+
+@container (aspect-ratio < 1/1) {
+  .rw-podium {
+    grid-template-columns: minmax(0,1fr);
+    gap: 2cqh;
+  }
+
+  .rw-stage .rw-podium h2 {
+    font-size: min(8cqw,5cqh);
+  }
+
+  .rw-podium .rw-copy {
+    align-items: center;
+    gap: .7cqh;
+  }
+
+  .rw-podium .rw-copy>small {
+    display: none;
+  }
+
+  .rw-stage .rw-podium p,.rw-together {
+    font-size: .8rem;
+  }
+
+  .rw-together {
+    order: 3;
+    margin-top: 0;
+  }
+
+  .rw-together strong {
+    font-size: 7cqw;
+  }
+
+  .rw-podium li .site-control {
+    font-size: clamp(.74rem,3.6cqw,1rem);
+    grid-template-columns: 7% 23% minmax(0,1fr) auto 14px;
+    min-height: 8.6cqh;
+    padding-inline: 0;
+  }
+
+  .rw-podium li button>b {
+    font-size: calc(5.1cqw * var(--size));
+  }
+
+  .rw-podium li button>strong {
+    max-width: 24cqw;
+  }
+
+  .rw-podium .rw-render {
+    height: calc(6.1cqh * var(--size));
+  }
+
+  .rw-podium li .site-control svg {
+    width: 100%;
+    max-width: 14px;
+    height: 14px;
+  }
+
+  .rw-podium small {
+    font-size: .68rem;
+  }
+}
+
+@container (height < 700px) and (aspect-ratio < 1/1) {
+  .rw-podium ol {
+    margin: 0;
+    gap: .35cqh;
+  }
+
+  .rw-podium li .site-control {
+    min-height: 7.9cqh;
+  }
+
+  .rw-podium .rw-copy {
+    gap: .35cqh;
+  }
+
+  .rw-podium .rw-copy>p {
+    display: none;
+  }
+}
+
+@container (height < 490px) and (aspect-ratio >= 1/1) {
+  .rw-podium .rw-copy {
+    gap: 1cqh;
+  }
+
+  .rw-podium .rw-together,.rw-podium ol {
+    margin: 0;
+  }
+
+  .rw-podium ol {
+    gap: .6cqh;
+  }
+
+  .rw-podium .rw-copy p {
+    display: none;
+  }
+}
