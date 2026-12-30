@@ -1,6 +1,6 @@
 import type {Skin} from './model'
 
-// Public render keys are opaque. Never derive a URL from a response.
+// Public render keys are opaque. Only the image map can supply a CDN reference.
 const stock:Record<string,[string,string]>={
   'awp-redline':['line','AWP | Redline'],
   'usp-s-kill-confirmed':['kill','USP-S | Kill Confirmed'],
@@ -37,20 +37,43 @@ export type Pictures=ReadonlyMap<string,Skin>
 export type PortraitRef={id:string;name:string;local?:string;skin?:Skin}
 const digest=/^[a-f0-9]{64}$/
 const prefix='data:image/webp;base64,'
+const cdn=/^https:\/\/(?:community[.]akamai[.]steamstatic[.]com|cdn[.]steamstatic[.]com|raw[.]githubusercontent[.]com)\/[a-zA-Z0-9_./~%+=@-]{1,2048}$/
 type Row=Record<string,unknown>
 const row=(v:unknown):v is Row=>!!v&&typeof v==='object'&&!Array.isArray(v)
 
 async function decode(id:string,name:string,url:unknown):Promise<Skin|undefined>{
-  if(typeof url!=='string'||!url.startsWith(prefix))return
+  if(typeof url!=='string')return
   try{
-    const raw=atob(url.slice(prefix.length))
-    if(raw.slice(0,4)!=='RIFF'||raw.slice(8,12)!=='WEBP')return
-    const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0))
+    const remote=url.startsWith('https://')
+    let bytes:Uint8Array<ArrayBuffer>
+    if(remote){
+      if(!cdn.test(url)||url.includes('..')||url.trim()!==url)return
+      bytes=new TextEncoder().encode(url)
+    }else{
+      if(!url.startsWith(prefix))return
+      const raw=atob(url.slice(prefix.length))
+      if(raw.slice(0,4)!=='RIFF'||raw.slice(8,12)!=='WEBP')return
+      bytes=Uint8Array.from(raw,c=>c.charCodeAt(0))
+    }
     const hash=await crypto.subtle.digest('SHA-256',bytes)
     if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==id)return
     const image=new Image()
-    image.src=url
-    await image.decode()
+    if(remote){
+      const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(6500)})
+      if(!response.ok||Number(response.headers.get('content-length'))>12582912)return
+      const blob=await response.blob()
+      if(blob.size>12582912||!['image/png','image/jpeg','image/webp','image/avif'].includes(blob.type))return
+      image.src=await new Promise<string>((resolve,reject)=>{
+        const reader=new FileReader()
+        reader.onload=()=>resolve(String(reader.result))
+        reader.onerror=()=>reject(reader.error)
+        reader.readAsDataURL(blob)
+      })
+      await image.decode()
+    }else{
+      image.src=url
+      await image.decode()
+    }
     const w=image.naturalWidth,h=image.naturalHeight
     if(!w||!h||w*h>4096**2)return
     // Measure transparent padding once per decoded portrait, never while dragging.
@@ -65,7 +88,8 @@ async function decode(id:string,name:string,url:unknown):Promise<Skin|undefined>
       if(pixels[(w*y+x)*4+3]<12)continue
       l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=y
     }
-    if(r>=l)return {id,name,url,box:[r-l+1,b-t+1],image:[w,h,l,t]}
+    const displayUrl=remote?image.src:url
+    if(r>=l)return {id,name,url:displayUrl,box:[r-l+1,b-t+1],image:[w,h,l,t]}
   }catch{
     // A broken portrait excludes only the dependent content.
   }
@@ -108,7 +132,7 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
   await Promise.all([...names].map(async ([id,name])=>{
     if(!name)return
     const cached=known?.get(id)
-    const skin=cached&&(images[id]===undefined||cached.url===images[id])?cached:await decode(id,name,images[id])
+    const skin=cached&&(images[id]===undefined||cached.url===images[id]||typeof images[id]==='string'&&images[id].startsWith('https://'))?cached:await decode(id,name,images[id])
     if(skin)pictures.set(id,skin)
   }))
   return pictures

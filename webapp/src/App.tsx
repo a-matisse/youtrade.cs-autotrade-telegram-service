@@ -12,7 +12,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { OffersPage } from './pages/OffersPage'
 
 // The build selects the release. Public and private readiness are checked independently.
-const edition = import.meta.env.VITE_REWIND_EDITION
+const edition = import.meta.env.VITE_REWIND_EDITION ?? 'rewind-2026'
 const Rewind = edition && /^[\w-]{1,64}$/.test(edition) ? lazy(() => import('./rewind/Rewind')) : null
 
 export default function App() {
