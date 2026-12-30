@@ -1,9 +1,9 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useLayoutEffect,useState} from 'react'
 import {useNavigate} from 'react-router-dom'
 import {apiRequest} from '../api/client'
 import {useAuth} from '../auth/authState'
 import {SessionLoading} from '../components/ui/States'
-import {SiteLayout} from '../components/layout/SiteLayout'
+import type {HeaderExtras} from '../components/layout/SiteHeader'
 import {DashboardPage} from '../pages/DashboardPage'
 import {useWinter} from './useWinter'
 import {SiteLink} from '../components/layout/SiteLink'
@@ -26,18 +26,20 @@ import './purchases.css'
 const key=import.meta.env.VITE_REWIND_CAMPAIGN
 const anonymous:typeof apiRequest=(path,options)=>apiRequest(path,{...options,auth:false})
 
-export default function Rewind({edition,cabinet=false}:{edition:string;cabinet?:boolean}){
+type SetHeaderExtras=(extras:HeaderExtras|undefined)=>void
+
+export default function Rewind({edition,setHeaderExtras}:{edition:string;setHeaderExtras?:SetHeaderExtras}){
   const {user,token,loading}=useAuth()
   const navigate=useNavigate()
   const [guest]=useState(()=>httpStories(edition,anonymous))
   if(loading)return null
-  if(cabinet)return user&&token?<Cabinet key={user.id} guest={guest}/>:null
+  if(setHeaderExtras)return user&&token?<Cabinet key={user.id} guest={guest} setHeaderExtras={setHeaderExtras}/>:null
   const destination=user&&token?'/dashboard':'/auth'
   return <Reader api={guest} guest login={()=>navigate('/auth')} close={()=>navigate(user?'/dashboard':'/')}
     alternate={<SiteLink className="site-control site-control--quiet" href={destination}>{user?'Кабинет':'Войти'}</SiteLink>}/>
 }
 
-function Cabinet({guest}:{guest:Stories}){
+function Cabinet({guest,setHeaderExtras}:{guest:Stories;setHeaderExtras:SetHeaderExtras}){
   const [personal]=useState(()=>httpStories(guest.edition))
   const [campaign]=useState(()=>key&&/^[\w-]{1,64}$/.test(key)?campaignApi(key):undefined)
   const [grant,setGrant]=useState<Snapshot['grant']>()
@@ -81,12 +83,17 @@ function Cabinet({guest}:{guest:Stories}){
     render:()=><Box api={campaign} now={Date.now} onGrant={setGrant}/>,
   }:undefined
   const winter=useWinter(inSeason&&(common||mine||!!gift),null)
+  const showYear=inSeason&&common&&mine
+  useLayoutEffect(()=>{
+    if(starting||!winter.brand&&!showYear)return
+    setHeaderExtras({brand:winter.brand,theme:winter.theme,menu:showYear&&<YearLink/>})
+    return ()=>setHeaderExtras(undefined)
+  },[starting,winter,showYear,setHeaderExtras])
   if(starting)return <SessionLoading/>
-  const menu=inSeason&&common&&mine&&<YearLink/>
-  return <SiteLayout extras={{...winter,menu}}>
+  return <>
     {winter.mounted&&<Snow leaving={!winter.active}/>}
     <Entries {...{personal,common,winter,inSeason,gift}} mine={mine===true} statusOnly={!receiving}/>
-  </SiteLayout>
+  </>
 }
 
 function YearLink(){

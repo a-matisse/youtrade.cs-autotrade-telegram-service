@@ -1,7 +1,8 @@
-import {lazy, Suspense} from 'react'
+import {lazy, Suspense, useState} from 'react'
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { PublicOnly, RequireAuth } from './routes/Guards'
 import { SiteLayout } from './components/layout/SiteLayout'
+import type { HeaderExtras } from './components/layout/SiteHeader'
 import { SessionLoading } from './components/ui/States'
 import { LandingPage } from './pages/LandingPage'
 import { AuthPage } from './pages/AuthPage'
@@ -15,11 +16,9 @@ const edition = import.meta.env.VITE_REWIND_EDITION
 const Rewind = edition && /^[\w-]{1,64}$/.test(edition) ? lazy(() => import('./rewind/Rewind')) : null
 
 export default function App() {
+  const [extras, setExtras] = useState<HeaderExtras>()
   return <Routes>
-    {Rewind && <Route element={<RequireAuth/>}>
-      <Route path="/dashboard" element={<Suspense fallback={<SessionLoading/>}><Rewind edition={edition} cabinet/></Suspense>}/>
-    </Route>}
-    <Route element={<SiteLayout><Outlet/></SiteLayout>}>
+    <Route element={<SiteLayout extras={extras}><Outlet/></SiteLayout>}>
       <Route path="/" element={<LandingPage />} />
       {Rewind && <Route path="/rewind" element={<Suspense fallback={null}><Rewind edition={edition}/></Suspense>}/>}
       <Route path="/terms" element={<OffersPage />} />
@@ -28,7 +27,9 @@ export default function App() {
       <Route path="/auth/callback" element={<AuthCallbackPage />} />
       <Route path="/connect-bot" element={<Navigate to="/dashboard" replace/>} />
       <Route element={<RequireAuth />}>
-        {!Rewind && <Route path="/dashboard" element={<DashboardPage/>}/>}
+        <Route path="/dashboard" element={Rewind
+          ? <Suspense fallback={<SessionLoading/>}><Rewind edition={edition} setHeaderExtras={setExtras}/></Suspense>
+          : <DashboardPage/>}/>
         <Route path="/accounts" element={<Navigate to="/dashboard" replace />} />
         <Route path="/portfolio" element={<Navigate to="/dashboard" replace />} />
         <Route path="/parameters" element={<Navigate to="/dashboard" replace />} />

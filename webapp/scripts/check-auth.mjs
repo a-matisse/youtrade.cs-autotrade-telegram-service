@@ -966,9 +966,19 @@ async function run() {
   }
   await request('/__fixture__/profile?value=legacy')
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  assert.equal((await state()).calls.some(call => call.path.startsWith('/api/web/v1/user/') &&
-    !call.path.startsWith(profilePath) && !portfolioPaths.includes(call.path)), false,
-    'the cabinet only loads authenticated profile and portfolio data')
+  const edition = process.env.VITE_REWIND_EDITION
+  const campaign = process.env.VITE_REWIND_CAMPAIGN
+  const releaseReads = []
+  if (edition && /^[\w-]{1,64}$/.test(edition)) {
+    releaseReads.push(`GET /api/web/v1/user/stories/${edition}/ready`)
+    if (campaign && /^[\w-]{1,64}$/.test(campaign)) {
+      releaseReads.push(`GET /api/web/v1/user/top-ups/campaigns/${campaign}`)
+    }
+  }
+  const extraCalls = (await state()).calls.filter(call => call.path.startsWith('/api/web/v1/user/') &&
+    !call.path.startsWith(profilePath) && !portfolioPaths.includes(call.path))
+  assert.deepEqual([...new Set(extraCalls.map(call => call.method + ' ' + call.path))].sort(), releaseReads,
+    'beyond profile and portfolio, only read readiness and campaign status for the configured release')
   assert.equal(await page.evaluate(() => sessionStorage.getItem('youtrade.jwt')), null)
   assert.equal(await page.evaluate(() => localStorage.getItem('youtrade.jwt')), null)
   assert.equal(await page.evaluate(() => document.cookie.includes('refresh')), false)
