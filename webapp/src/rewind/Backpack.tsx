@@ -28,7 +28,7 @@ function matchLine(count:number,total:number){
   return 'Похоже, ваши вкусы совпали с другими трейдерами. На '+count+' из '+total
 }
 
-export function Backpack({items,matches,detail,hold,pricedOnly,delay}:{pricedOnly:boolean;delay:number;items:(Skin&{kind:Category})[];matches?:string[];detail:(s:Skin)=>void;hold:(v:boolean)=>void}){
+export function Backpack({items,matches,detail,hold,pricedOnly,classifiedOnly,delay}:{classifiedOnly?:boolean;pricedOnly:boolean;delay:number;items:(Skin&{kind:Category})[];matches?:string[];detail:(s:Skin)=>void;hold:(v:boolean)=>void}){
   const [list,setList]=useState(()=>arrange(items))
   const [marks,mark]=useState<Pattern>({})
   const [burst,flash]=useState(0)
@@ -172,7 +172,7 @@ export function Backpack({items,matches,detail,hold,pricedOnly,delay}:{pricedOnl
     </div>
     <div className="rw-copy">
       <h2>Вот что вы собрали <em>за этот год</em></h2>
-      <p>Самые дорогие покупки трейдеров Y.CS {pricedOnly?'с известной ценой ':''}в каждой категории</p>
+      <p>Самые дорогие покупки трейдеров Y.CS {pricedOnly?'с известной ценой ':''}{classifiedOnly?'среди предметов с известной категорией':'в каждой категории'}</p>
       {matches&&<p className="rw-taste">{matchLine(matches.length,items.length)}</p>}
       <div className="rw-selected" aria-live="polite"><small>{visible.category}</small><strong>{visible.name}</strong></div>
       <div className="rw-tools">

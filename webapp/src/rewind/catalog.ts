@@ -143,15 +143,21 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
   for(const s of scenes){
     if(!row(s))continue
     if(s.type==='G01'||s.type==='L04'||s.type==='L08f'){
-      if(Array.isArray(s.options)&&s.options.length<=3)include(s.options,s.type!=='G01')
-      if(s.type==='G01'&&!hidden)include(s.reach)
+      if(Array.isArray(s.options)&&s.options.length<=3)include(s.options,true)
+      if(s.type==='G01'&&!hidden)include(s.reach,true)
     }
-    if(s.type==='L08a')include([s.example])
+    if(s.type==='L03'||s.type==='L08'){
+      for(const side of [s.buy,s.sell]){
+        if(row(side)&&Array.isArray(side.items)&&side.items.length<=(s.type==='L03'?3:8))include(side.items)
+      }
+    }
+    if((s.type==='L14'||s.type==='L04'&&action)&&Array.isArray(s.items)&&s.items.length<=8)include(s.items)
+    if(s.type==='L08a')include([s.example],true)
     if(s.type==='L07'&&Array.isArray(s.rows)&&s.rows.length<=5)include(s.rows,true)
     if(s.type==='L01'&&action&&kind==='L01')include([s],true)
     if(typeof s.type==='string'&&['L12','L16','L17','L08c','L18','L08e','L05','L06'].includes(s.type))include([s],true)
-    if(s.type==='G06'&&Array.isArray(s.items)&&s.items.length<=5)include(s.items)
-    if(!hidden&&s.type==='G05'&&row(s.months))Object.values(s.months).forEach(list=>include(list))
+    if(s.type==='G06'&&Array.isArray(s.items)&&s.items.length<=5)include(s.items,true)
+    if(!hidden&&s.type==='G05'&&row(s.months))Object.values(s.months).forEach(list=>include(list,true))
   }
   await Promise.all([...names].map(async ([id,name])=>{
     if(!name)return
@@ -162,7 +168,7 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
     else if(verified&&fallback.has(id)){
       // Retain the server's item key and name when only the pixels were lost.
       // No failed source URL or bytes ever reach the renderer.
-      const placeholder=privatePortrait('neutral',name)?.skin
+      const placeholder=storyPortrait('neutral',name)?.skin
       if(placeholder)pictures.set(id,{...placeholder,id})
     }
   }))
@@ -171,11 +177,11 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
 
 // Keep the verified portrait next to its key for the lifetime of this view.
 export function pictureFor(item:Row,pictures?:Pictures){
-  const ref=typeof item.name==='string'&&privatePortrait(item.render,item.name,pictures)
+  const ref=typeof item.name==='string'&&storyPortrait(item.render,item.name,pictures)
   if(ref)return {key:ref.local??ref.id,...(ref.skin?{skin:ref.skin}:{})}
 }
 
-export function privatePortrait(render:unknown,name:string,pictures?:Pictures):PortraitRef|undefined{
+export function storyPortrait(render:unknown,name:string,pictures?:Pictures):PortraitRef|undefined{
   if(render==='neutral'&&name.trim()&&name.length<=200){
     const id='neutral-'+name
     // A generic wrapped parcel keeps the layout and reveal without suggesting a different item.

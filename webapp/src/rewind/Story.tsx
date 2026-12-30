@@ -4,21 +4,21 @@ import {InventoryTime,Speed} from './SaleStories'
 import {useMotion} from './motion'
 import {DayGrid} from './Charts'
 import {calendarProgress,useCalendarFill} from './useCalendarFill'
-import {privatePortrait,readPictures,type Pictures} from './catalog'
-import {FirstTrade,coverDuration,NeutralCover} from './Opening'
+import {storyPortrait,readPictures,type Pictures} from './catalog'
+import {FirstTrade,coverDuration,NeutralCover,TradeCalendar} from './Opening'
 import {Peak,Months,Favourites,TradeTotals} from './TradingCards'
 import {Lights} from './Winter'
 import {Quiz} from './Quiz'
 import {candidateSkin,notes,skins} from './fixtures'
 import {date,unit,dayWord} from './daily'
 import type {Projection} from './projection'
-import {modelFor} from './projection'
+import {illustrations,modelFor,revealOutcomes} from './projection'
 import {utcDate} from './saleTime'
 import {bargainTiming} from './sequence'
 import {Award,Bargain,Shift,type Memory} from './Purchases'
 import {familySlide,podiumSlide,journeySlide} from './PersonalSlides'
 import {Service} from './Scenes'
-import {Postcards} from './Postcards'
+import {Postcards,PostcardShelf,type Format} from './Postcards'
 import {purchaseStage} from './sequence'
 import {readPortfolioPrivacy} from '../components/portfolio/portfolioPrivacy'
 import {Button,Portrait,Switch} from './Parts'
@@ -115,7 +115,7 @@ function Activity({start,end,dates,streak}:{start:number;end:number;dates:string
 }
 
 const permitted=()=>!readPortfolioPrivacy()
-type Answer={scenes?:Projection['scenes'];linked?:string[];value:string;counts:number[];model?:unknown;first?:number;double?:boolean}
+type Answer={items?:import('./catalog').PortraitRef[];linked?:string[];value:string;counts:number[];model?:unknown;first?:number;double?:boolean}
 export function Story({data,close,action,gift,community,pictures}:{pictures?:Pictures;gift?:Slide;community?:()=>void;data:Projection;close:()=>void;action:(kind:string,choice:number|null)=>Promise<unknown>}){
   const [index,go]=useState(0)
   const [answers,save]=useState<Record<string,Answer>>({})
@@ -135,9 +135,9 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
     }catch{/* The reader clears stale state and handles transport failures. */}
     finally{busy.current=false}
   }
-  const scenes=answers.L08f?.scenes??answers.L04?.scenes??data.scenes
+  const [scenes,release]=useState(data.scenes)
   const ranking=scenes.find(s=>s.id==='L07')?.podium
-  const postcards=(initial:'L09'|'L12'|'L16'|'L07')=>({title:'Ваши открытки',period:data.period,
+  const postcards=(initial:Format)=>({title:'Ваши открытки',period:data.period,
     body:<Postcards {...{data,action,initial,permitted,pictures,ranking}} community={!!community}/>})
   const firstCard=(['L09','L12','L16','L07'] as const).find(id=>scenes.some(s=>s.id===id))
   const calendar=data.scenes.find(s=>s.id==='L02')
@@ -155,15 +155,15 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
         return <>
           <div className="rw-copy"><small>Итоги торговли</small><h2>Ваш {data.year}<br/><em>на перемотке</em></h2>
             {!first&&<Button kind="accent" onClick={()=>explicit(id,null,(value,images)=>{
-              const item=value as {type:string;render:string;name:string;side:string;date:string}
+              const item=value as {type:string;render:string;name:string;side:string;date:string;observedOnly?:boolean}
               if(typeof item?.date!=='string'||typeof item.name!=='string')return
-              const ref=privatePortrait(item.render,item.name,images),stamp=utcDate(item.date)
+              const ref=storyPortrait(item.render,item.name,images),stamp=utcDate(item.date)
               if(item.type==='L01'&&ref&&item.date.length===10&&['BUY','SELL'].includes(item.side)&&stamp>=data.start&&stamp<data.end){
                 const date=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',day:'numeric',month:'long'}).format(stamp)
-                setFirst({key:ref.id,skin:candidateSkin(ref),stamp,caption:date,label:item.side==='BUY'?'Первая покупка':'Первая продажа'})
+                setFirst({key:ref.id,skin:candidateSkin(ref),stamp,caption:date,label:(item.side==='BUY'?'Первая покупка':'Первая продажа')+(item.observedOnly||s.observedOnly?' в истории':'')})
                 t.repeat()
               }
-            })}>С чего всё началось?</Button>}
+            })}>{s.observedOnly?'Первая сделка в истории':'С чего всё началось?'}</Button>}
             <Button onClick={t.next}>Смотреть итоги</Button>
           </div>
           {first&&data.year===2026&&first.stamp<Date.UTC(2027,0,1)?
@@ -176,9 +176,8 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
       case 'L08g':return {id,timed:true,render:()=> <Service short={!calendar} service={s} portraits="private"/>}
       case 'L09':case 'L12':case 'L16':{
         const preview=(show:Parameters<Slide['render']>[0]['show'])=>show(postcards(s.id))
-        if(s.id==='L09')return {id,manual:true,render:t=><div className="rw-copy"><small>Ваша открытка</small>
-          <h2>{s.support?'Мои дни в Y.CS':'Ваш '+data.year+'‑й на память'}</h2>
-          <p>{s.days} {dayWord(s.days)} {s.support?'вместе с Y.CS':'торгов'}</p><Button kind="accent" onClick={()=>preview(t.show)}>Выбрать открытку</Button></div>}
+        if(s.id==='L09')return {id,manual:true,render:t=>
+          <PostcardShelf {...{data,ranking,permitted}} card={s} select={format=>t.show(postcards(format))}/>}
         const sale=id==='L16'
         const detail=s.award.range?{title:'Как считали',body:<p>Сравнили цены отдельных предметов по подтверждённым {sale?'продажам':'покупкам'} с известной ценой.</p>}:common.detail
         return {...common,detail,timed:true,replay:true,lights:ms=>Math.min(1,ms/900),
@@ -187,15 +186,17 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
             intro={s.award.range?'Среди продаж с известной ценой…':viewed.current.buy?'У этого года есть ещё один победитель':'Ваша самая крупная продажа'}
             recognition={sale&&!s.award.range&&viewed.current.buy&&s.sameInstance} seen={()=>{viewed.current[sale?'sale':'buy']=true}}/>}
       }
-      case 'L02':return {...common,settle:2320,timed:true,render:t=>data.year===2026&&data.end<=Date.UTC(2027,0,1)?
+      case 'L02':return {...common,settle:2320,cues:[2320],timed:true,render:t=>s.calendar?
+        <TradeCalendar data={s.calendar} automatic={false} ms={t.ms}/>:data.year===2026&&data.end<=Date.UTC(2027,0,1)?
         <YearActivity start={data.start} end={data.end} {...s} ms={t.ms}/>:<Activity start={data.start} end={data.end} dates={s.dates} streak={s.streak}/>}
       case 'L03':return {...common,timed:true,replay:true,render:()=><TradeTotals rows={s.rows} days={calendar?.days} continuation={!!calendar}/>}
       case 'L08':return {...common,timed:true,replay:true,render:t=><Peak data={s.data} initial="buy" time={t}/>}
       case 'L13':return {...common,timed:true,replay:true,render:t=><Months data={s.data} initial="buy" time={t}/>}
-      case 'L14':return {...common,timed:true,replay:true,render:()=><Favourites answered={!!answers.L04}
+      case 'L14':return {...common,timed:true,replay:true,render:()=><Favourites answered={!!answers.L04} items={answers.L04?.items?.length?answers.L04.items:s.items}
         data={{collection:{...s.collection,...modelFor(answers.L04?.model)},champion:leaders.length===1?leaders[0].id:undefined}}/>}
-      case 'L08b':return {...common,timed:true,replay:true,detail:{title:'Как считали',body:<p>Автопокупки с 00:00 до 06:00 UTC, без шести утра.</p>},
-        render:t=><Shift data={{complete:s.auto!==undefined,night:s.night,auto:s.auto}} time={t}/>}
+      case 'L08b':return {...common,timed:true,replay:true,lights:ms=>Math.max(0,Math.min(1,(ms-950)/2150)),
+        detail:{title:'Как считали',body:<p>{s.all?'Все покупки':'Автопокупки'} с 00:00 до 06:00 UTC, без шести утра.</p>},
+        render:t=><Shift data={{complete:s.auto!==undefined,night:s.night,auto:s.auto,allPurchases:s.all}} time={t}/>}
       case 'L08d':{
         const timing=bargainTiming(s.deal)
         return {...common,manual:true,timed:true,cues:timing.cues,replay:true,replayAfter:timing.end,endAt:timing.end,render:t=><Bargain time={t} data={s.deal} memory={memory}/>}
@@ -215,8 +216,11 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
       case 'L17':return {...common,timed:true,replay:true,render:()=><InventoryTime data={s.held} seenBuy={viewed.current.buy} seenSale={viewed.current.sale}/>}
       case 'L04':case 'L08f':{
         const result=answers[id]
-        const respond=(value:string)=>explicit(id,value==='skip'?null:s.slots.findIndex(o=>o.id===value),response=>{
-          save(a=>({...a,[id]:{...response as Answer,value}}))
+        const respond=(value:string)=>explicit(id,value==='skip'?null:s.slots.findIndex(o=>o.id===value),(response,images)=>{
+          const body=response as Record<string,unknown>
+          release(previous=>revealOutcomes(previous,body.outcomes,images))
+          const {counts,linked,model,first,double}=response as Answer
+          save(a=>({...a,[id]:{counts,linked,model,first,double,value,items:illustrations(body,8,images)}}))
         })
         if(!s.quiz&&!result)return {id,manual:true,quiz:true,response:{save:respond},render:()=>
           <div className="rw-copy"><h2>{id==='L04'?'Ваши покупки':'Ваши продажи'}</h2>
@@ -230,7 +234,7 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
             <p>У каждого по {high} {id==='L04'?unit(high,'покупке','покупки','покупок'):unit(high,'продаже','продажи','продаж')}</p>
           </div>}
         }
-        return {...common,quiz:true,manual:!result,response:{value:result?.value,save:respond},
+        return {...common,quiz:true,timed:!!result,replay:!!result,manual:!result,response:{value:result?.value,save:respond},
           render:t=><Quiz personal double={viewed.current.sale&&result?.double&&!data.scenes.some(x=>x.id==='L16'&&x.award.range)} sales={id==='L08f'} reduced={t.reduced} choice={result?.value} answer={t.answer}
             options={s.slots.map((item,i)=>({skin:candidateSkin(item),count:result?.counts[i],note:result?.first===i&&first?.key===item.id?'А с него всё начиналось!':undefined}))}/>}
       }

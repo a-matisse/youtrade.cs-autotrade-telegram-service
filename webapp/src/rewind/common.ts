@@ -1,4 +1,4 @@
-import {portrait,type Pictures,type PortraitRef} from './catalog.ts'
+import {storyPortrait,type Pictures,type PortraitRef} from './catalog.ts'
 import type {DayValue,Range} from './daily'
 import type {Side} from './model'
 
@@ -12,7 +12,10 @@ export type Candidate=PortraitRef&{count?:number;leader?:boolean}
 export type Ranking={oneIn?:number;options:Candidate[];reach:Candidate[];quiz:boolean}
 export const categories=['PISTOL','RIFLE','SNIPER','KNIFE','GLOVES'] as const
 export type Category=typeof categories[number]
-export type Inventory={items:(PortraitRef&{category:Category})[];pricedOnly:boolean}
+export const categoryLabels:Record<Category,string>={
+  PISTOL:'Пистолет',RIFLE:'Штурмовая винтовка',SNIPER:'Снайперская винтовка',KNIFE:'Нож',GLOVES:'Перчатки',
+}
+export type Inventory={items:(PortraitRef&{category:Category})[];pricedOnly:boolean;classifiedOnly?:boolean}
 export type TradersResult={resultUsd:string;matched:number;scope:'ALL'|'MATCHED'}
 export type Common={
   inventory?:Inventory;result?:TradersResult
@@ -57,7 +60,7 @@ function items(input:unknown,pictures?:Pictures,result=false){
   const list:Candidate[]=[]
   for(const item of input){
     if(!row(item)||typeof item.name!=='string')return []
-    const ref=portrait(item.render,item.name,pictures)
+    const ref=storyPortrait(item.render,item.name,pictures)
     if(!ref||list.some(r=>r.id===ref.id||r.name===item.name))return []
     if(result){
       if(!positive(item.units)||typeof item.leader!=='boolean')return []
@@ -117,7 +120,7 @@ function leaders(s:Row,period:WindowUTC,pictures?:Pictures){
     const list:Candidate[]=[]
     for(const item of v){
       if(!row(item)||typeof item.name!=='string')break
-      const ref=portrait(item.render,item.name,pictures)
+      const ref=storyPortrait(item.render,item.name,pictures)
       if(!ref||list.some(o=>o.name===item.name))break
       list.push(ref)
     }
@@ -244,11 +247,18 @@ export function inventory(s:Row,pictures?:Pictures):Inventory|undefined{
     const group=entries.filter(o=>o.category===category)
     if(group.length!==1)continue
     const {name,render}=group[0]
+    if(render==='neutral'){
+      const label=typeof name==='string'&&name.trim()?name:categoryLabels[category]
+      const ref=storyPortrait(render,label)
+      const id='category-'+category
+      if(ref?.skin)items.push({...ref,id,skin:{...ref.skin,id},category})
+      continue
+    }
     if(typeof name!=='string'||entries.some(o=>o!==group[0]&&(o.render===render||o.name===name)))continue
-    const ref=portrait(render,name,pictures)
+    const ref=storyPortrait(render,name,pictures)
     if(ref)items.push({...ref,category})
   }
-  if(items.length>=3)return {items,pricedOnly:s.pricedOnly}
+  if(items.length>=3)return {items,pricedOnly:s.pricedOnly,...(s.classifiedOnly===true?{classifiedOnly:true}:{})}
 }
 
 // Compare the exact decimal before rounding for the display.

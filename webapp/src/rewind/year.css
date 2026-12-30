@@ -277,6 +277,11 @@
   transform: translate(calc(var(--index)*15%),calc(var(--index)*7% + (var(--stack) - 1)*48%)) rotate(calc((var(--index)*11deg - 4deg)*var(--stack)));
 }
 
+.rw-receipt svg {
+  width: 100%;
+  height: 100%;
+}
+
 .rw-year .rw-ticket:first-child {
   background: var(--rw-snow);
 }

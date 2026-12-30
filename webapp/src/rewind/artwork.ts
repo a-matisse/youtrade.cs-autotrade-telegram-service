@@ -31,6 +31,7 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
   }))
   if(!valid())return
   const c=target.getContext('2d')!
+  c.imageSmoothingQuality='high'
   const vars=getComputedStyle(target)
   const color=(name:string)=>vars.getPropertyValue('--rw-'+name).trim()
   function font(size:number,weight=700){

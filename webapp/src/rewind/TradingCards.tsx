@@ -2,7 +2,7 @@ import {useMotion,useTimeline} from './motion'
 import {useRef,useState} from 'react'
 import type {Edition} from './access'
 import {date,dayWord,unit} from './daily'
-import {skins} from './fixtures'
+import {candidateSkin,skins} from './fixtures'
 import {share} from './highlights'
 import {money,number,type Side} from './model'
 import {Counter,Render,SideSwitch} from './Parts'
@@ -14,7 +14,9 @@ const periods=['январе','феврале','марте','апреле','ма
 const short=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек']
 const names=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь']
 type Props<T>={data:T;time:Playback;initial:Side}
-export type PeakData=Pick<Edition,'peakSides'|'peaks'|'peakItems'>&{labels?:Partial<Record<Side,string>>}
+type Illustration=string|import('./catalog').PortraitRef
+const illustration=(item:Illustration)=>typeof item==='string'?skins[item]:candidateSkin(item)
+export type PeakData=Pick<Edition,'peakSides'|'peaks'>&{peakItems:Record<Side,Illustration[]>;labels?:Partial<Record<Side,string>>}
 export type MonthData=Pick<Edition,'months'|'money'>
 
 export function Totals({data}:{data:Edition}){
@@ -22,7 +24,7 @@ export function Totals({data}:{data:Edition}){
     rows={data.sides.map(side=>({side,units:data.trading[side].total,price:data.prices[side]?data.money[side].total:undefined,items:data.examples[side]}))}/>
 }
 
-export type TradeRow={side:Side;units:number;price?:number;subtotal?:{units:number;usd:number};items?:string[]}
+export type TradeRow={side:Side;units:number;price?:number;subtotal?:{units:number;usd:number};items?:Illustration[]}
 export function TradeTotals({rows,days,continuation}:{rows:TradeRow[];days?:number;continuation:boolean}){
   const sides=rows.map(r=>r.side)
   const root=useRef<HTMLDivElement>(null)
@@ -53,7 +55,7 @@ export function TradeTotals({rows,days,continuation}:{rows:TradeRow[];days?:numb
       const noun=unit(units,'предмет','предмета','предметов')
       return <div key={s} className="rw-trade" data-side={s}>
         <div>
-          <p data-quantity={amount===undefined}>{buy?'Купить':index?'И продать':'Продать'} <b>{units<10?units:<Counter items value={units} start={start} duration={1150}/>} {noun}</b>{price!==undefined&&' на'}</p>
+          <p data-quantity={amount===undefined}>{buy?'Купить':index?'И продать':'Продать'} <b><Counter items value={units} start={start} duration={1150}/> {noun}</b>{price!==undefined&&' на'}</p>
           {amount!==undefined&&<div className="rw-price">
             {subtotal&&<small>Сумма за {number(subtotal.units)} из {number(units)}<br/></small>}
             <Counter value={amount} fixed start={start+820} duration={720}/>
@@ -61,8 +63,8 @@ export function TradeTotals({rows,days,continuation}:{rows:TradeRow[];days?:numb
         </div>
         {items.length>0&&<div className="rw-flight" aria-hidden="true">
           {items.slice(0,3).map((key,i)=>{
-            return <span key={key} style={{left:(buy?5+i*25:55-i*25)+'%',top:[10,28,3][i]+'%'}}>
-              <Render skin={skins[key]}/>
+            return <span key={i} style={{left:(buy?5+i*25:55-i*25)+'%',top:[10,28,3][i]+'%'}}>
+              <Render skin={illustration(key)}/>
             </span>
           })}
         </div>}
@@ -71,7 +73,7 @@ export function TradeTotals({rows,days,continuation}:{rows:TradeRow[];days?:numb
   </div>
 }
 
-function Pile({items,offset}:{items:string[];offset:number}){
+function Pile({items,offset}:{items:Illustration[];offset:number}){
   const root=useRef<HTMLDivElement>(null)
   useMotion(offset+1900,time=>{
     const ms=time-offset
@@ -92,7 +94,7 @@ function Pile({items,offset}:{items:string[];offset:number}){
       const x=[7,44,24,49,1,29,12,42][i]
       const y=[0,0,5,9,11,16,21,26][i]
       return <span key={i} style={{left:x+'%',bottom:y+'%'}}>
-        <Render skin={skins[key]}/>
+        <Render skin={illustration(key)}/>
       </span>
     })}
   </div>
@@ -183,7 +185,7 @@ export function Months({data,initial,time}:Props<MonthData>){
   </>
 }
 
-export function Favourites({data,answered}:{data:Pick<Edition,'collection'|'champion'>;answered:boolean}){
+export function Favourites({data,answered,items=[]}:{items?:Illustration[];data:Pick<Edition,'collection'|'champion'>;answered:boolean}){
   const art=useRef<HTMLDivElement>(null)
   useMotion(2680,ms=>{
     if(!art.current)return
@@ -210,13 +212,16 @@ export function Favourites({data,answered}:{data:Pick<Edition,'collection'|'cham
         <strong><Counter items value={families} start={0} duration={620}/> <span>{unit(families,'разный предмет','разных предмета','разных предметов')}</span></strong>
       </>:<h2>{families===1?'Одно семейство в коллекции':'Ваш выбор оружия'}</h2>}
     </div>
-    {leaders&&<div ref={art} className="rw-model">
+    {(leaders||items.length>0)&&<div ref={art} className="rw-model">
+      {items.length>0&&<Pile items={items} offset={0}/>}
+      {leaders&&<>
       {single&&single.finishes.length>0&&<div className="rw-finishes" data-fade={single.finishes.length>1}>
         {single.finishes.map(k=><Render key={k} skin={skins[k]}/>)}
       </div>}
       <p>{!single?'Первое место разделили две модели':single.count===weapons?'Вы выбирали одну модель':families?'Но среди оружия был явный фаворит.':'Чаще всего вы покупали'}</p>
       {leaders.map(m=><strong key={m.name}>{m.name} <span>· {number(m.count)} {purchaseWord(m.count)}</span></strong>)}
       {percent&&<p><b>{percent}</b> всех покупок оружия</p>}
+      </>}
     </div>}
   </>
 }

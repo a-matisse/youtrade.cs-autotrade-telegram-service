@@ -296,6 +296,10 @@
   gap: var(--site-space-12);
 }
 
+.rw-model .rw-pile {
+  height: min(32cqh,45cqw);
+}
+
 .rw-model strong {
   font-size: min(4.1cqw,7cqh);
   line-height: 1.15;

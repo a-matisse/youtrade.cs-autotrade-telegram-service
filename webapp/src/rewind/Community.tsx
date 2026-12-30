@@ -3,7 +3,7 @@ import {Backpack} from './Backpack'
 import {Traders} from './Traders'
 import {ItemDetail} from './Parts'
 import {candidateSkin} from './fixtures'
-import type {Category,Inventory,TradersResult} from './common'
+import {categoryLabels,type Inventory,type TradersResult} from './common'
 import {BargainYear,Winners} from './Year'
 import {InventorySum,Peak} from './Showcase'
 import {durationLabel,saving,type MonthLead,type Negotiation,type Holding} from './common'
@@ -78,17 +78,13 @@ export function timeSlide(data:Holding,period:string):Slide{
     </>},render:t=><InventorySum data={data} delay={!t.reduced&&t.previous==='G08a'?1100:0}/>}
 }
 
-const labels:Record<Category,string>={
-  PISTOL:'Пистолет',RIFLE:'Штурмовая винтовка',SNIPER:'Снайперская винтовка',KNIFE:'Нож',GLOVES:'Перчатки',
-}
-
 export function bagSlide(data:Inventory,personal?:readonly string[]):Slide{
-  const items=data.items.map(entry=>({...candidateSkin(entry),kind:entry.category,category:labels[entry.category]}))
+  const items=data.items.map(entry=>({...candidateSkin(entry),kind:entry.category,category:categoryLabels[entry.category]}))
   const matches=personal&&items.filter(it=>personal.includes(it.kind)).map(it=>it.id)
-  const basis=data.pricedOnly?'Сравнили только покупки с известной ценой.':''
+  const basis=[data.pricedOnly?'Сравнили только покупки с известной ценой.':'',data.classifiedOnly?'Учитывали покупки с подтверждённой категорией.':''].join(' ').trim()
   return {id:'G06',manual:true,timed:true,settle:1960,
     detail:{title:'Как считали',body:<p>В каждой категории выбрали самую дорогую подтверждённую покупку одного предмета в USD. {basis} При одинаковой цене выбрали более раннюю покупку.</p>},
-    render:t=><Backpack {...{items,matches}} pricedOnly={data.pricedOnly} hold={t.hold}
+    render:t=><Backpack {...{items,matches}} classifiedOnly={data.classifiedOnly} pricedOnly={data.pricedOnly} hold={t.hold}
       delay={t.previous==='G12'||t.previous==='G09'?960:0} detail={item=>t.show({title:item.category!,body:<ItemDetail skin={item} value="Самая дорогая покупка">
         <p>Лидер по цене одного предмета в категории «{item.category}» за этот период. {basis}</p>
         <details><summary>Как Y.CS покупает такие скины?</summary>

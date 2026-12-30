@@ -247,7 +247,7 @@ export function Dusk({children}:{children?:React.ReactNode}){
   )
 }
 
-export function Shift({data}:{data:Pick<NonNullable<Edition['shift']>,'night'|'complete'>&{auto?:number};time:Playback}){
+export function Shift({data}:{data:Pick<NonNullable<Edition['shift']>,'night'|'complete'>&{auto?:number;allPurchases?:boolean};time:Playback}){
   const result=useRef<HTMLDivElement>(null)
   useMotion(3350,ms=>{
     result.current!.style.opacity=String(soften(ramp(ms,2500,850)))
@@ -257,12 +257,12 @@ export function Shift({data}:{data:Pick<NonNullable<Edition['shift']>,'night'|'c
     <Dusk/>
     <div className="rw-copy rw-shift">
       <small>Ночная смена</small>
-      <h2>У нас был немного другой режим сна</h2>
-      <p>Пока вы отдыхали, мы продолжали искать выгодные предложения.</p>
+      <h2>{data.allPurchases?'Пока город спал…':'У нас был немного другой режим сна'}</h2>
+      <p>{data.allPurchases?'Вот сколько покупок вы совершили ночью.':'Пока вы отдыхали, мы продолжали искать выгодные предложения.'}</p>
     </div>
     <div className="rw-shift-result" ref={result}>
       <small>00:00–06:00 UTC</small>
-      <strong className="rw-hero">{number(data.night)} <span>{unit(data.night,'покупка','покупки','покупок')}</span></strong>
+      <strong className="rw-hero"><Counter items value={data.night} start={2500} duration={1050}/> <span>{unit(data.night,'покупка','покупки','покупок')}</span></strong>
       <p>С полуночи до шести утра.</p>
       {share&&<p><b>{share}</b></p>}
     </div>
@@ -363,7 +363,7 @@ export function Bargain({time,data,memory}:{time:Playback;data:Negotiation;memor
       {(aggregate||!d)&&others.length>0&&<div className="rw-more" aria-hidden={!final}>{others.map(id=><Render key={id} skin={skins[id]}/>)}</div>}
       {d&&<p style={{visibility:paid&&!final?'visible':'hidden'}}>Куплено за <b>{money(d.paid/100)}</b> <s>{money(d.ask!/100)}</s></p>}
       <div className="rw-difference" style={{visibility:paid||final?'visible':'hidden'}}>
-        {sum===undefined?<strong className="rw-amount">{count} {unit(count,'покупка','покупки','покупок')}</strong>:
+        {sum===undefined?<strong className="rw-amount"><Counter items value={count} start={countAt} duration={duration}/> {unit(count,'покупка','покупки','покупок')}</strong>:
           <Counter value={(aggregate||!d?sum:d.delta)/100} from={(d?.delta??0)/100} start={countAt} duration={duration} fixed={final&&sum%100!==0}/>}
         {paid&&ms<confirm+1100&&!reduced&&<Success/>}
       </div>

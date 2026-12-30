@@ -17,6 +17,12 @@ const html=`<html lang="ru"><head><meta charset="utf-8"></head><body><main></mai
   import {createRoot} from 'react-dom/client'
   import {MemoryRouter} from 'react-router-dom'
   import {Reader} from '/src/rewind/Reader'
+  import {Box} from '/src/rewind/Box'
+  import {Player} from '/src/rewind/Player'
+  import {open as fixture} from '/scripts/rewind-examples/outcomes.json'
+  import {publicExample} from '/src/rewind/publicExample'
+  import '/src/rewind/opening.css'
+  import '/src/rewind/highlights.css'
   import {open} from '/src/rewind/browser.json'
   import '/src/styles.css'
   import '/src/components/layout/SiteHeader'
@@ -24,6 +30,54 @@ const html=`<html lang="ru"><head><meta charset="utf-8"></head><body><main></mai
   import '/src/rewind/purchases.css'
   import '/src/rewind/rewind.css'
   const root=createRoot(document.querySelector('main'))
+  window.gift=state=>{
+    const grant={state,deadline:'2027-01-11T00:00:00Z',code:'TEST',pct:'100'}
+    const api={refresh:()=>new Promise(resolve=>{window.finishRefresh=()=>resolve({grant})}),
+      estimate:async()=>undefined,submit:async current=>current.state==='AVAILABLE'?
+        {grant:{...grant,state:'ISSUED'},firstIssue:true}:{grant:{...grant,state:'ACTIVE'}}}
+    const slides=[{id:'L10',manual:true,render:()=>createElement(Box,{api,now:()=>Date.UTC(2026,11,31)})}]
+    root.render(createElement(MemoryRouter,null,createElement(Player,{slides,index:0,key:state,title:'Test',close:()=>{}})))
+  }
+  window.full=async modern=>{
+    const url='https://community.akamai.steamstatic.com/economy/image/test'
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(url))
+    const render=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+    const base=structuredClone(fixture)
+    const get=id=>base.scenes.find(s=>s.type===id)
+    const l2=get('L02'),items=get('L04').options
+    Object.assign(l2,{buyDates:l2.dates.slice(0,12),sellDates:l2.dates.slice(12)})
+    if(modern){
+      l2.days=Object.fromEntries(l2.dates.map((day,i)=>[day,{buy:i<12?1:0,sell:i>=12?1:0}]))
+      for(const side of ['buy','sell']){
+        get('L03')[side].items=items
+        get('L08')[side].items=items
+      }
+      get('L14').items=items
+      Object.assign(get('L08b'),{night:12,basis:'ALL',automatic:null})
+    }
+    get('L01').neutral=true
+    Object.assign(get('L03').sell,{priced:10,knownUsd:'1023.21',totalUsd:null})
+    Object.assign(get('L04'),{mode:'SINGLE',quiz:false,options:[{name:'Скин без изображения',render:'neutral'}]})
+    Object.assign(get('L16'),{name:get('L12').name,render:get('L12').render,sameInstance:false})
+    get('L05').render='neutral'
+    for(const i of [2,3])get('L07').rows[i].render='neutral'
+    Object.assign(get('L09'),{supportDates:['2026-01-01'],supportDays:1,sharedDays:0,togetherDays:24,buyUnits:12,sellUnits:11})
+    const bargain={type:'L08a',count:1,showAggregate:true,fullSaving:true,signedUsd:'3.00',
+      example:{render,name:'Test | Rose',ask:'103.00',paid:'100.00',signedUsd:'3.00'}}
+    const steam={type:'L08g',accounts:12,basis:'SERVICE',longestFullDays:7}
+    const scenes=base.scenes.filter(s=>modern||!['L08b','L08e'].includes(s.type))
+    scenes.splice(scenes.indexOf(get('L16')),0,bargain)
+    scenes.splice(-1,0,steam)
+    window.actions=[]
+    const api={edition:base.edition,ready:async()=>({state:'READY',private:true}),
+      open:async()=>({body:{...base,kind:'private',generation:modern?4:3,scenes,images:{[render]:url}},view:'test'}),
+      action:async(view,kind)=>{
+        window.actions.push(kind)
+        return {type:'L04',choice:null,options:[{...get('L04').options[0],leader:true,units:30}]}
+      }}
+    root.render(createElement(MemoryRouter,null,createElement(Reader,{api,key:'full'+modern})))
+  }
+  window.demoSlots=()=>publicExample('full','full').inventory.items.length
   window.postcards=async()=>{
     const url='https://community.akamai.steamstatic.com/economy/image/test'
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(url))
@@ -159,27 +213,29 @@ try{
   await page.setViewportSize({width:375,height:740})
   await page.evaluate(()=>window.postcards())
   const button=name=>page.getByRole('button',{name,exact:true})
+  await page.waitForSelector('.rw-scene canvas.rw-poster[aria-busy=false]')
+  assert.deepEqual(await page.evaluate(()=>window.actions),[])
   await button('Открытки').click()
   const bytes=new Set()
   for(const name of ['Мой год','Дни','Покупка','Продажа']){
-    if(name!=='Мой год')await button(name).click()
-    await page.waitForSelector('canvas.rw-poster[aria-busy=false]')
+    if(name!=='Мой год')await page.locator('.rw-detail').getByRole('button',{name,exact:true}).click()
+    await page.waitForSelector('.rw-detail canvas.rw-poster[aria-busy=false]')
     const [download]=await Promise.all([page.waitForEvent('download'),button('Сохранить PNG').click()])
     const contents=[]
     for await(const chunk of await download.createReadStream())contents.push(chunk)
     const png=Buffer.concat(contents)
     assert.equal(png.readUInt32BE(16),1080)
     assert.equal(png.readUInt32BE(20),1920)
-    assert.equal(await page.locator('canvas.rw-poster').evaluate(c=>c.toDataURL().split(',')[1]),png.toString('base64'))
+    assert.equal(await page.locator('.rw-detail canvas.rw-poster').evaluate(c=>c.toDataURL().split(',')[1]),png.toString('base64'))
     bytes.add(png.toString('base64'))
   }
   assert.equal(bytes.size,4)
   assert.deepEqual(await page.evaluate(()=>window.actions),['L09','L12','L16'].map(kind=>['test',kind]))
   await button('Закрыть детали').click()
   await button('Выбрать открытку').click()
-  await page.waitForSelector('canvas.rw-poster[aria-busy=false]')
+  await page.waitForSelector('.rw-detail canvas.rw-poster[aria-busy=false]')
   await page.evaluate(()=>window.dispatchEvent(new Event('youtrade:logout')))
-  await page.locator('.rw-poster').waitFor({state:'detached'})
+  await page.locator('.rw-poster').first().waitFor({state:'detached'})
   await page.evaluate(()=>window.personal())
   await button('Покупки').click()
   assert.match(await page.locator('.rw-copy h2').innerText(),/1\s+день покупок/)
@@ -187,7 +243,7 @@ try{
   assert.match(await page.locator('.rw-copy h2').innerText(),/2\s+дня продаж/)
   await button('Далее').click()
   await button('Открытка').click()
-  await page.waitForSelector('canvas.rw-poster[aria-busy=false]')
+  await page.waitForSelector('.rw-detail canvas.rw-poster[aria-busy=false]')
   await Promise.all([page.waitForEvent('download'),button('Сохранить PNG').click()])
   await page.evaluate(()=>window.favourite())
   await button('Показать итог').click()
@@ -203,6 +259,69 @@ try{
     await button('Далее').click()
     await page.waitForSelector('[data-scene=G06]')
     assert.equal(await page.locator('.rw-taste').count(),expected)
+  }
+  assert.equal(await page.evaluate(()=>window.demoSlots()),5)
+  const scene=id=>page.waitForSelector('[data-scene="'+id+'"]',{timeout:5000})
+  const shot=async name=>{
+    if(process.env.REWIND_SCREENSHOTS)await page.screenshot({path:'/tmp/'+name+'.png'})
+  }
+  for(const modern of [false,true]){
+    await page.evaluate(v=>window.full(v),modern)
+    await scene('L01')
+    assert.equal(await page.locator('.rw-progress i').count(),modern?17:15)
+    await button('Смотреть итоги').click()
+    await scene('L02')
+    await shot('calendar'+modern)
+    await button('Покупки').click()
+    assert.equal(await page.locator('.rw-days button:not([data-level="0"])').count(),12)
+    await button('Далее').click()
+    await scene('L03')
+    if(modern)assert.equal(await page.locator('.rw-flight img').count(),6)
+    await button('Далее').click()
+    await scene('L08')
+    if(modern)assert.equal(await page.locator('.rw-pile img').count(),3)
+    await button('Далее').click()
+    await scene('L13')
+    await button('Далее').click()
+    await scene('L04')
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await button('Показать итог').click()
+    await page.waitForSelector('.rw-quiz[data-animate=true]')
+    await page.waitForFunction(()=>/30 покупок/.test(document.querySelector('.rw-copy').textContent))
+    await page.emulateMedia({reducedMotion:'reduce'})
+    for(const id of ['L14','L12',...modern?['L08b']:[],'L08d','L16',...modern?['L08e']:[],'L05','L06','L07','L08g','L09']){
+      await button('Далее').click()
+      await scene(id)
+      if(id==='L14'&&modern)assert.equal(await page.locator('.rw-model img').count(),3)
+      if(id==='L08b')assert.doesNotMatch(await page.locator('.rw-scene').innerText(),/авто/i)
+      if(id==='L08d')assert.equal(await page.locator('figcaption').innerText(),'Test | Rose')
+      if(id==='L07')assert.equal(await page.locator('.rw-podium img').count(),5)
+    }
+    await page.waitForSelector('.rw-scene canvas.rw-poster[aria-busy=false]')
+    await shot('cards'+modern)
+    for(const width of [320,375]){
+      await page.setViewportSize({width,height:740})
+      assert.ok(await page.locator('.rw-scene .rw-switch').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    }
+    assert.deepEqual(await page.evaluate(()=>window.actions),['L04'])
+  }
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  for(const state of ['ISSUED','AVAILABLE']){
+    await page.evaluate(s=>window.gift(s),state)
+    await page.getByText('Проверяем подарок…').waitFor()
+    assert.equal(await page.locator('.rw-box').count(),0)
+    await page.evaluate(()=>window.finishRefresh())
+    if(state==='AVAILABLE')await button('Открыть подарок').click()
+    await page.waitForSelector('.rw-gift[data-open=true][data-animated='+String(state==='AVAILABLE')+']')
+    await button('Активировать подарок').waitFor()
+    const lid=page.locator('.rw-box>span')
+    await lid.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
+    const before=await lid.boundingBox()
+    await button('Активировать подарок').click()
+    await page.getByText('Подарок активирован').waitFor()
+    const after=await lid.boundingBox()
+    assert.ok(Math.abs(before.y-after.y)<1)
+    await shot('gift'+state)
   }
   assert.deepEqual(errors,[])
   console.log('Steam avatars, calendar, favourite, private comparisons and ranking plus four PNG formats passed')

@@ -3,7 +3,7 @@ import {number,type Skin} from './model'
 import {candidateSkin,quiz} from './fixtures'
 import type {Candidate} from './common'
 import {unit} from './daily'
-import {Button,Render,Success} from './Parts'
+import {Button,Counter,Render,Success} from './Parts'
 
 type Option={skin:Skin;count?:number;label?:string;note?:string;explanation?:string}
 type Props={
@@ -43,7 +43,7 @@ export function Quiz({busy,outside,sales,double,range,title,subtitle,personal,re
       choice==='skip'?'Знакомьтесь, ваш фаворит года!':correct?'А вы хорошо друг друга знаете!':'А вот и нет!'
     description=!choice?<>Какой из этих скинов вы покупали чаще всего?</>:
       tied?<>По <b>{number(max)}</b> {unit(max,'покупке','покупки','покупок')} у каждого лидера</>:
-      <>{!love&&!correct&&choice!=='skip'&&'Вашим фаворитом оказался '}<b>{leader.skin.name}</b><br/>{number(max)} {label} за год</>
+      <>{!love&&!correct&&choice!=='skip'&&'Вашим фаворитом оказался '}<b>{leader.skin.name}</b><br/><Counter items value={max} start={0} duration={1150}/> {label} за год</>
   }else if(tied){
     heading=leaders.length===2?'Два лидера года':'Сразу несколько лидеров'
     description=<>Первое место разделили {leaders.length} {unit(leaders.length,'скин','скина','скинов')}</>
@@ -61,7 +61,7 @@ export function Quiz({busy,outside,sales,double,range,title,subtitle,personal,re
     </div>
     {solo?<div className="rw-stack">
       {[0,1,2].map(i=><div key={i} aria-hidden={i!==2}><Render skin={leader.skin}/></div>)}
-    </div>:<div className="rw-quiz" data-size={options.length} data-personal={personal} data-animate={pickedHere&&!reduced} data-interactive={!choice||undefined}>{options.map(({skin:s,count,label,note,explanation})=>{
+    </div>:<div className="rw-quiz" data-size={options.length} data-personal={personal} data-animate={(pickedHere||!!choice&&options.length<3)&&!reduced} data-interactive={!choice||undefined}>{options.map(({skin:s,count,label,note,explanation})=>{
       const key=s.id
       const arrow=explanation??(!love&&options.length>1?note:undefined)
       return <div key={key} className="rw-option" data-glint={!personal&&double&&choice&&count===max} data-picked={key===choice} data-win={choice?count===max:undefined}>

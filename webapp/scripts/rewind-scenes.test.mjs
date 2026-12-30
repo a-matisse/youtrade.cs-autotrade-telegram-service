@@ -42,6 +42,35 @@ test('question and answer preserve order and reject corrupt explicit slots',()=>
     assert.deepEqual(read(options.map((o,slot)=>({...o,slot}))),options.map(x=>x.units))
   }
 })
+test('private quiz allows verified neutral names but never remaps a choice',()=>{
+  const neutral=xs=>xs.map(x=>({...x,render:'neutral'}))
+  for(const [edition,type] of [['buys','L04'],['sales','L08f']]){
+    const q=records[edition].open.scenes.find(s=>s.type===type)
+    const a=records[edition].actions[type]
+    const slots=run({...q,options:neutral(q.options)})[0].slots
+    const read=options=>answerCounts({...a,options},type,a.choice,slots)
+    assert.deepEqual(read(neutral(a.options)),a.options.map(x=>x.units))
+    assert.equal(read(neutral(a.options).toReversed()),undefined)
+  }
+})
+
+test('daily volumes and item examples stay attached to the appropriate side',()=>{
+  const dates=['2026-02-01','2026-02-02','2026-02-03']
+  const days=Object.fromEntries(dates.map((day,i)=>[day,{buy:i+1,sell:i}]))
+  const calendar={type:'L02',dates,days,activeDays:3}
+  const buy={units:6,items:[{name:path.name,render:path.render}]}
+  const [activity,total,peak,collection]=run(calendar,{type:'L03',buy},{type:'L08',buy:{...buy,dates}},{type:'L14',familyCount:8,items:buy.items})
+  assert.equal(activity.calendar.trading.all.total,9)
+  assert.equal(activity.calendar.trading.buy.total,6)
+  assert.equal(activity.calendar.trading.sell.count,2)
+  assert.equal(activity.calendar.trading.all.longest,3)
+  assert.equal(run({...calendar,days:{...days,[dates[0]]:{buy:-1,sell:2}}})[0].calendar,undefined)
+  assert.equal(total.rows[0].items[0].name,path.name)
+  assert.equal(peak.data.peakItems.sell.length,0)
+  assert.equal(peak.data.peakItems.buy[0].name,path.name)
+  assert.equal(collection.items[0].name,path.name)
+})
+
 test('TIE is not a three-card game, respects the 500 family limit',()=>{
   const q=n=>({type:'L04',mode:'TIE',quiz:false,options:Array.from({length:n},(_,i)=>({render:'s'+i,name:'Item '+i}))})
   for(const n of [4,500]){
@@ -52,6 +81,15 @@ test('TIE is not a three-card game, respects the 500 family limit',()=>{
   }
   assert.equal(run(q(501)).length,0)
 })
+test('fractional execution prices preserve the journey and exact bargain difference',()=>{
+  const example={...deal.example,ask:'103.005',paid:'100.001',signedUsd:'3.004'}
+  const [bargain,journey]=run({...deal,example},{...path,purchaseUsd:example.paid,soldForUsd:'120.019'})
+  assert.equal(bargain.deal.example.ask,10301)
+  assert.equal(bargain.deal.example.delta,300)
+  assert.equal(journey.path.sold,12002)
+  assert.equal(run({...deal,example:{...example,signedUsd:'3.00'}}).length,0)
+})
+
 test('positive V1 only, original days, no invented bid, no repeat of L17',()=>{
   assert.equal(run(deal)[0].deal.example.offer,undefined)
   for(const [id,linked] of [['linked',true],['independent',false]]){

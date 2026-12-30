@@ -1,8 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {ApiError} from '../api/client'
 import {Button} from './Parts'
-import {answerCounts,revealOutcomes} from './projection'
-import {readPictures} from './catalog'
+import {answerCounts} from './projection'
 import {Story} from './Story'
 import type {Slide} from './Player'
 import {CommonStory} from './CommonStory'
@@ -55,7 +54,7 @@ export function Reader({api,close,login,guest=false,gift,community,alternate,com
         const counts=answerCounts(body,kind,choice,s.slots)
         if(!counts||!s.quiz&&choice!==null||s.slots.length>3&&new Set(counts).size!==1)throw new Error()
         const detail=body as {outcomes?:unknown;model?:unknown;sameAsL04?:unknown;firstIndex?:number;accent?:{kind?:string}}
-        return {counts,scenes:revealOutcomes(current!.data.scenes,detail.outcomes,await readPictures(body,current.pictures,kind)),linked:kind==='L04'&&Array.isArray(detail.sameAsL04)?detail.sameAsL04:[],model:detail.model,first:detail.firstIndex,double:detail.accent?.kind==='DOUBLE'}
+        return {...body as object,counts,linked:kind==='L04'&&Array.isArray(detail.sameAsL04)?detail.sameAsL04:[],model:detail.model,first:detail.firstIndex,double:detail.accent?.kind==='DOUBLE'}
       }
       return body
     }catch(e){

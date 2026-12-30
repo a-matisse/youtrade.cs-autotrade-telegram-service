@@ -12,7 +12,7 @@ type DeckProps={next:(direction:number)=>Artwork;cycle:(direction:number)=>void;
 type Drag={id:number;x:number;y:number;width:number;direction:number;preview?:Promise<boolean>}
 
 // Only the local multi-card picker has neighbours. The preview behind it is never exported.
-function Deck({next,cycle,permitted,children}:{children:ReactNode}&DeckProps){
+export function Deck({next,cycle,permitted,children}:{children:ReactNode}&DeckProps){
   const drag=useRef<Drag>()
   const back=useRef<HTMLCanvasElement>(null)
   const reduced=useReduced()

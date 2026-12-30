@@ -136,7 +136,9 @@
 }
 
 .rw-gift[data-open=true] .rw-box>span {
-  transform: translate(55%,279%) rotate(12deg) scale(.76);
+  transition: none;
+  translate: 0 279%;
+  transform: translateX(55%) rotate(12deg) scale(.76);
 }
 
 .rw-gift[data-open=true] .rw-box b {
@@ -168,7 +170,7 @@
 .rw-gift[data-animated=true] .rw-box>span {
   --flight: calc(2 * var(--site-spin-duration));
   translate: 0 -13%;
-  animation: rw-lid-lift var(--flight) var(--site-theme-duration) forwards,
+  animation: rw-lid-lift var(--flight) var(--site-theme-duration) both,
     rw-lid-drift var(--flight) var(--site-theme-duration) cubic-bezier(.32,0,.44,1) both;
 }
 

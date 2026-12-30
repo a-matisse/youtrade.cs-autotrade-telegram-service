@@ -921,7 +921,8 @@
 }
 
 .rw-stage[data-scene=L09] .rw-switch {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  justify-content: center;
   padding: var(--site-space-4);
   border-radius: var(--site-pill-radius);
   width: fit-content;
@@ -1239,7 +1240,8 @@
   }
 
   .rw-stage[data-scene=L09] .rw-switch {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  justify-content: center;
   padding: var(--site-space-4);
   border-radius: var(--site-pill-radius);
   width: fit-content;

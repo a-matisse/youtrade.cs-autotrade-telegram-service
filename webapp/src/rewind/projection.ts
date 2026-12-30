@@ -3,14 +3,15 @@ import {monthly,type Inventory} from './highlights.ts'
 import type {MonthData,PeakData,TradeRow} from './TradingCards'
 import type {Negotiation} from './sequence'
 import type {Side} from './model'
+import {summary,type Day,type Trading} from './daily.ts'
 
 export type Dict=Record<string,unknown>
 const object=(value:unknown):value is Dict=>!!value&&typeof value==='object'&&!Array.isArray(value)
 const count=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0
 const date=(v:unknown):v is string=>typeof v==='string'&&v.length===10&&Number.isFinite(utcDate(v))
 const day=86400000
-import {familyFor,podiumFor,type FamilyData,type PodiumData} from './outcomes.ts'
-import {asset,pictureFor,privatePortrait,type Pictures,type PortraitRef} from './catalog.ts'
+import {cent,exact,familyFor,podiumFor,type FamilyData,type PodiumData} from './outcomes.ts'
+import {asset,pictureFor,storyPortrait,type Pictures,type PortraitRef} from './catalog.ts'
 export {asset}
 export function holdingProjection(s:Dict,allowed:boolean,pictures?:Pictures){
   const image=pictureFor(s,pictures),render=image?.key
@@ -25,15 +26,15 @@ type Scene=
   |{id:'L08e';path:JourneyData}
   |{id:'L05'|'L06';loss:FamilyData}
   |{id:'L07';podium:PodiumData}
-  |{id:'L01';neutral:boolean}
-  |{id:'L09';days:number;support?:boolean}
+  |{id:'L01';neutral:boolean;observedOnly?:boolean}
+  |{id:'L09';days:number;support?:boolean;supportDates?:string[];buy?:number;sell?:number}
   |{id:'L08g';accounts:number;paid?:number;trade:boolean;avatarUrls?:string[]}
   |{id:'L12'|'L16';award:ProjectedAward;sameInstance:boolean}
-  |{id:'L02';dates:string[];days:number;streak?:number;buyDates?:string[];sellDates?:string[]}
+  |{id:'L02';dates:string[];days:number;calendar?:{trading:Trading;sides:Side[]};streak?:number;buyDates?:string[];sellDates?:string[]}
   |{id:'L08';data:PeakData}
   |{id:'L13';data:MonthData}
-  |{id:'L14';collection:Inventory}
-  |{id:'L08b';night:number;auto?:number}
+  |{id:'L14';collection:Inventory;items:PortraitRef[]}
+  |{id:'L08b';night:number;auto?:number;all?:boolean}
   |{id:'L08d';deal:Negotiation}
   |{id:'L08c'|'L18';seconds:number;skin?:{key:string;name:string;skin?:import('./model').Skin};record:boolean;tied:boolean}
   |{id:'L03';rows:TradeRow[]}
@@ -45,7 +46,7 @@ const market=(v:unknown)=>typeof v==='string'&&Object.hasOwn(markets,v)?markets[
 export type JourneyData=NonNullable<ReturnType<typeof journeyFor>>
 export function journeyFor(s:Dict,start:number,end:number,pictures?:Pictures){
   const image=pictureFor(s,pictures),key=image?.key,buy=s.boughtOn==='LIS_SKINS'?'LIS-SKINS':market(s.boughtOn),sell=market(s.soldOn)
-  const purchase=cents(s.purchaseUsd),sold=cents(s.soldForUsd),profit=cents(s.profitUsd)
+  const purchase=displayCents(s.purchaseUsd),sold=displayCents(s.soldForUsd),profit=cents(s.profitUsd)
   const days=s.fullDays
   if(!key||!buy||!sell||!purchase||purchase<0||!sold||sold<0||!profit||profit<0||
     typeof s.name!=='string'||!date(s.acquiredDate)||!date(s.soldDate)||typeof days!=='number'||!Number.isSafeInteger(days)||days<0)return
@@ -57,7 +58,7 @@ export function journeyFor(s:Dict,start:number,end:number,pictures?:Pictures){
   if(!Array.isArray(steps))return
   for(const event of steps){
     if(!object(event)||!date(event.date)||(event.type!=='LISTED'&&event.type!=='REPRICED'))return
-    const place=market(event.market),price=cents(event.priceUsd)
+    const place=market(event.market),price=displayCents(event.priceUsd)
     if(!place||!price||price<0||typeof event.byService!=='boolean'||
       event.date<(events.at(-1)?.date??s.acquiredDate)||event.date>s.soldDate)return
     events.push({date:event.date,listed:event.type==='LISTED',market:place,price,service:event.byService})
@@ -69,13 +70,41 @@ export function journeyFor(s:Dict,start:number,end:number,pictures?:Pictures){
 
 export const lossFor=familyFor
 
-function row(side:Side,v:unknown):TradeRow[]{
+export function illustrations(v:Dict,max:number,pictures?:Pictures){
+  if(!Array.isArray(v.items)||v.items.length>max)return []
+  return v.items.flatMap(item=>{
+    if(!object(item)||typeof item.name!=='string'||item.render==='neutral')return []
+    const ref=storyPortrait(item.render,item.name,pictures)
+    return ref?[ref]:[]
+  })
+}
+
+function calendarFor(raw:unknown,dates:string[],start:number,end:number){
+  const january=Date.UTC(2026,0,1)
+  if(!object(raw)||start<january||end>january+365*day||Object.keys(raw).length!==dates.length)return
+  const days:Day[]=Array.from({length:(end-january)/day},(_,i)=>i*day+january<start?{buy:null,sell:null}:{buy:0,sell:0})
+  for(const stamp of dates){
+    const v=raw[stamp]
+    if(!object(v)||!(v.buy===0||count(v.buy))||!(v.sell===0||count(v.sell))||!count(v.buy+v.sell))return
+    days[(utcDate(stamp)-january)/day]={buy:v.buy,sell:v.sell}
+  }
+  const all=summary(days,'all'),buy=summary(days,'buy'),sell=summary(days,'sell')
+  if(!count(all.total))return
+  const seed=(utcDate(dates[0])-january)/day
+  const first={day:seed,side:days[seed].buy?'buy' as const:'sell' as const,fromStart:start===january}
+  const trading={days,all,buy,sell,first}
+  return {trading,sides:sides.filter(side=>trading[side].total>0)}
+}
+
+function row(side:Side,v:unknown,pictures?:Pictures):TradeRow[]{
   if(!object(v)||!count(v.units))return []
   const amount=(value:unknown)=>{
     const n=typeof value==='string'&&/^\d+(\.\d{1,15})?$/.test(value)?Number(value):value
     return typeof n==='number'&&n>=0&&n*100<=Number.MAX_SAFE_INTEGER?n:undefined
   }
   const result:TradeRow={side,units:v.units,price:amount(v.totalUsd)}
+  const items=illustrations(v,3,pictures)
+  if(items.length)result.items=items
   if(v.totalUsd===null&&count(v.priced)&&v.priced<v.units&&typeof v.knownUsd==='string'){
     const usd=amount(v.knownUsd)
     if(usd!==undefined)result.subtotal={units:v.priced,usd}
@@ -112,6 +141,12 @@ export function answerCounts(body:unknown,kind:string,choice:number|null,slots:{
 const sides:Side[]=['buy','sell']
 function decimal(value:unknown){
   if(typeof value==='string'&&/^-?\d{1,13}(?:\.\d{1,15})?$/.test(value))return Number(value)
+}
+function displayCents(value:unknown){
+  const amount=exact(value)
+  if(amount===undefined)return
+  const rounded=Number(((amount<0n?-amount:amount)+cent/2n)/cent)
+  if(Number.isSafeInteger(rounded))return amount<0n?-rounded:rounded
 }
 function cents(value:unknown){
   const n=decimal(value)
@@ -154,7 +189,9 @@ function postcard(s:Dict,start:number,end:number):Extract<Scene,{id:'L09'}>|unde
   }
   if(!valid(s.tradeDates,trades)||!valid(s.supportDates,support))return
   if(Array.isArray(s.tradeDates)&&Array.isArray(s.supportDates)&&new Set([...s.tradeDates,...s.supportDates]).size!==days)return
-  return support?{id:'L09',days,support:true}:{id:'L09',days}
+  return {id:'L09',days,...(support?{support:true}:{}),
+    ...(Array.isArray(s.supportDates)?{supportDates:s.supportDates}:{}),
+    ...(count(s.buyUnits)?{buy:s.buyUnits}:{}),...(count(s.sellUnits)?{sell:s.sellUnits}:{})}
 }
 
 export function project(value:unknown,edition:string,allowed:boolean,pictures?:Pictures){
@@ -169,7 +206,7 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
     if(!object(s)||scenes.some(x=>x.id===s.type))continue
     switch(s.type){
       case 'L01':
-        if(typeof s.neutral==='boolean')scenes.push({id:s.type,neutral:s.neutral})
+        if(typeof s.neutral==='boolean')scenes.push({id:s.type,neutral:s.neutral,observedOnly:s.observedOnly===true})
         break
       case 'L08g':
         if(count(s.accounts)&&(s.basis==='SERVICE'||s.basis==='TRADE'&&s.accounts>=2))scenes.push({
@@ -196,11 +233,11 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
           const days=new Set(s.dates)
           const valid=(a:unknown):a is string[]=>Array.isArray(a)&&a.length<=days.size&&new Set(a).size===a.length&&a.every(d=>days.has(d))
           const split=valid(buyDates)&&valid(sellDates)&&new Set([...buyDates,...sellDates]).size===days.size?{buyDates,sellDates}:{}
-          scenes.push({id:s.type,dates:[...s.dates],days:s.activeDays,...split,streak:count(s.streak)&&s.streak<=s.activeDays?s.streak:undefined})
+          scenes.push({id:s.type,dates:[...s.dates],days:s.activeDays,...split,calendar:calendarFor(s.days,s.dates,start,end),streak:count(s.streak)&&s.streak<=s.activeDays?s.streak:undefined})
         }
         break
       case 'L03':{
-        const rows=[...row('buy',s.buy),...row('sell',s.sell)]
+        const rows=[...row('buy',s.buy,pictures),...row('sell',s.sell,pictures)]
         if(rows.length)scenes.push({id:s.type,rows})
         break
       }
@@ -213,6 +250,7 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
           data.labels![side]=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',month:'long',day:'numeric'}).format(utcDate(p.dates[0]))
           const ratio=Array.isArray(p.comparison)&&p.comparison.length===2&&p.comparison.every(count)?p.comparison[0]/p.comparison[1]:0
           data.peaks[side]={day:0,count:p.units,tied:p.dates.length>1,comparison:ratio>=2?Math.round(ratio):undefined}
+          data.peakItems[side]=illustrations(p,8,pictures)
           data.peakSides.push(side)
         }
         if(data.peakSides.length)scenes.push({id:s.type,data})
@@ -226,11 +264,11 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
         break
       }
       case 'L14':
-        if(count(s.familyCount))scenes.push({id:s.type,collection:{families:s.familyCount,...modelFor(s.model)}})
+        if(count(s.familyCount))scenes.push({id:s.type,items:illustrations(s,8,pictures),collection:{families:s.familyCount,...modelFor(s.model)}})
         break
       case 'L08b':
         if(count(s.night)&&(s.automatic==null||count(s.automatic)&&s.night<=s.automatic))
-          scenes.push({id:s.type,night:s.night,auto:s.automatic??undefined})
+          scenes.push({id:s.type,night:s.night,...(s.basis==='ALL'?{all:true}:{auto:s.automatic??undefined})})
         break
       case 'L08e':{
         const path=journeyFor(s,start,end,pictures)
@@ -255,15 +293,16 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
       case 'L08a':{
         const v=s.example
         if(!count(s.count)||scenes.some(x=>x.id==='L08d'))break
-        const sum=s.fullSaving===true?cents(s.signedUsd):undefined
+        const sum=s.fullSaving===true?displayCents(s.signedUsd):undefined
         const image=object(v)?pictureFor(v,pictures):undefined,render=image?.key
         if(!render||!object(v)){
           if(s.showAggregate===true)scenes.push({id:'L08d',deal:{count:s.count,sum,known:sum===undefined?0:s.count,others:[],example:undefined}})
           break
         }
-        const ask=cents(v.ask),paid=cents(v.paid),delta=cents(v.signedUsd)
-        if(!v.name||typeof v.name!=='string'||ask===undefined||paid===undefined||
-          ask<=0||paid<=0||delta!==ask-paid)break
+        const ask=displayCents(v.ask),paid=displayCents(v.paid),delta=displayCents(v.signedUsd)
+        // Compare original values before rounding the individual labels.
+        if(!v.name||typeof v.name!=='string'||ask===undefined||paid===undefined||delta===undefined||
+          ask<=0||paid<=0||exact(v.signedUsd)!==exact(v.ask)!-exact(v.paid)!)break
         const initial=cents(v.initialOfferUsd)
         const offer=initial&&initial>0&&(v.counter===true?initial<paid:initial===paid)?initial:undefined
         const example={offer,id:'example',kind:'bargain' as const,render,skin:image?.skin,name:v.name,ask,paid,delta,counter:v.counter===true?paid:undefined}
@@ -289,7 +328,7 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
         if(!valid)break
         const slots=s.options.flatMap((x,i)=>{
           if(!object(x)||(Object.hasOwn(x,'slot')&&x.slot!==i)||typeof x.render!=='string'||typeof x.name!=='string'||!x.name.trim()||x.name.length>200)return []
-          const ref=n>3&&x.render!=='neutral'&&/^[a-zA-Z0-9_-]{1,128}$/.test(x.render)?{id:x.render,name:x.name}:privatePortrait(x.render,x.name,pictures)
+          const ref=n>3&&x.render!=='neutral'&&/^[a-zA-Z0-9_-]{1,128}$/.test(x.render)?{id:x.render,name:x.name}:storyPortrait(x.render,x.name,pictures)
           return ref?[{...ref,render:x.render}]:[]
         })
         if(slots.length===s.options.length&&new Set(slots.map(s=>s.name)).size===slots.length&&new Set(slots.map(s=>s.id)).size===slots.length)scenes.push({id:s.type,slots,quiz:s.quiz===true})

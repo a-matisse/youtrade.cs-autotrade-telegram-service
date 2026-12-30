@@ -49,6 +49,8 @@ export function Box({api,now,onGrant}:{api:ReturnType<typeof campaignApi>;now:()
   const valid=grant&&now()<Date.parse(grant.deadline)
   const submit=()=>{if(grant&&now()<Date.parse(grant.deadline)&&!waiting)load(api.submit(grant,now()),state==='AVAILABLE')}
   const denied=decisions[data?.decision??'']??decisions[state??'']
+  // Until refresh resolves, neither a closed box nor the previous claim is authoritative.
+  if(!grant&&waiting)return <section className="rw-gift"><p role="status">Проверяем подарок…</p></section>
   return <GiftScene open={open} waiting={waiting} animated={celebrate&&state==='ISSUED'} percent={grant?.pct}
     request={valid&&state==='AVAILABLE'&&!denied?submit:undefined}>
         {status!==0?<><p>{status===401?'Войдите в кабинет':status===409?'Запрос не совпадает с предыдущим':'Не удалось открыть подарок'}</p>

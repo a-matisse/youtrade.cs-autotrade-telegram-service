@@ -4,7 +4,7 @@ import {unit} from './daily'
 import {candidateSkin,illustrations,months,skins} from './fixtures'
 import {number} from './model'
 import {useMotion} from './motion'
-import {Render,Success} from './Parts'
+import {Counter,Render,Success} from './Parts'
 import type {Playback} from './Player'
 import {ramp,smooth} from './sequence'
 import './year.css'
@@ -194,16 +194,23 @@ export function BargainYear({data,time,example}:{data:Negotiation;time:Playback;
     <h2 className="rw-month-title">{growing?'В этом году мы стали чаще торговаться':'Покупки с торгом'}</h2>
     {chart&&<><Scale list={shares} chart/><p>Доля покупок через Bargain</p></>}
     {count&&<div className="rw-tags">
-      <div className="rw-tag-stack" data-interactive onPointerLeave={()=>raise(undefined)}>{illustrations.map((id,i)=>
+      <div className="rw-tag-stack" data-interactive onPointerLeave={()=>raise(undefined)}>{example?illustrations.map((id,i)=>
         <button key={id} type="button" className="rw-ticket site-control site-control--glyph" disabled={time.ms<start+2450}
           aria-label={'Иллюстрация торга · '+skins[id].name} aria-pressed={raised===id}
           onBlur={()=>raise(undefined)} onClick={()=>raise(raised===id?undefined:id)} data-ticket={id} style={{'--index':i-1} as CSSProperties}>
           <Render skin={skins[id]}/>
           {example&&i===2?<span><del>$125</del> <b>$100</b></span>:<span>Y.CS <b>Bargain</b></span>}
-        </button>)}</div>
+        </button>):['Предложение','Торг','Покупка'].map((label,i)=>
+          <div className="rw-ticket rw-receipt" aria-hidden="true" key={label} style={{'--index':i-1} as CSSProperties}>
+            <svg viewBox="0 0 80 60" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+              <path d="M16 22V8H65V52H16V22ZM25 18H45M25 26H54M25 34H38M25 42H33"/>
+              <path d="M45 40L51 46L64 31"/>
+            </svg>
+            <span>Y.CS <b>{label}</b></span>
+          </div>)}</div>
       <div className="rw-discount" data-final={final} data-length={sum&&String(sum).length>7?'long':'short'}>
-        <div aria-hidden={!!saved&&time.ms>=start+2450}>{reductions?<><p>{chart?'И продавцы':'Продавцы'} уступили нам</p><strong>{number(count)} {unit(count,'раз','раза','раз')}</strong></>:
-          <><strong>{number(count)} {unit(count,'скин','скина','скинов')}</strong><p>купили с торгом</p></>}</div>
+        <div aria-hidden={!!saved&&time.ms>=start+2450}>{reductions?<><p>{chart?'И продавцы':'Продавцы'} уступили нам</p><strong><Counter items value={count} start={start} duration={1450}/> {unit(count,'раз','раза','раз')}</strong></>:
+          <><strong><Counter items value={count} start={start} duration={1450}/> {unit(count,'скин','скина','скинов')}</strong><p>купили с торгом</p></>}</div>
         {saved&&<div aria-hidden={time.ms<start+2450}><p>Вот сколько удалось сторговать</p><strong ref={counter}/>
           {data.comparable!==purchases&&<small>По {number(data.comparable!)} {unit(data.comparable!,'сделке','сделкам','сделкам')}</small>}
           {final&&!time.reduced&&time.ms<start+6000&&<Success/>}</div>}

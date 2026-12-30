@@ -26,6 +26,16 @@ test('G01 · require exact catalog match and preserve server order and selection
   assert.equal(project({...question,mode:'TIE',quiz:false,options:options.map(o=>({...o,units:20,leader:true}))}).ranking.options.length,3)
 })
 
+test('G01 and G05 preserve distinct neutral names, answer order and matching slots',()=>{
+  const neutral=list=>list.map(x=>({...x,render:'neutral'}))
+  const q=project({...question,options:neutral(options)}).ranking
+  const a={...answer,options:neutral(answer.options)}
+  assert.deepEqual(revealRanking(a,q,1).options.map(o=>o.name),options.map(o=>o.name))
+  assert.equal(revealRanking({...a,options:a.options.toReversed()},q,1),undefined)
+  const months={'2026-01':neutral(options.slice(0,1)),'2026-02':neutral(options.slice(1))}
+  assert.equal(project({type:'G05',months}).months[1].items.length,2)
+})
+
 test('G04 · independent totals, price absent is distinct from zero, no hidden result',()=>{
   const amounts=project({type:'G04',buy:{units:60,totalUsd:'600.5'},sell:{units:2,totalUsd:null},result:800}).amounts
   assert.deepEqual(amounts,{buy:{units:60,usd:601},sell:{units:2,usd:undefined}})

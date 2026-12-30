@@ -28,6 +28,15 @@ test('G19 · exact decimal gate before rounding, exact count, disclosure scope',
   assert.equal(open({...result,scope:'ALL'}).result.scope,'ALL')
   assert.equal(saving(open(result).result.resultUsd).rounded,11622)
 })
+test('G06 keeps five confirmed categories including repeated neutral art',()=>{
+  const row={category:'GLOVES',render:'neutral'}
+  const result=inventory({...bag,classifiedOnly:true,items:[...items.slice(0,3),{...items[3],render:'neutral'},row]})
+  assert.equal(result.items.length,5)
+  assert.equal(result.items[4].name,'Перчатки')
+  assert.equal(new Set(result.items.map(item=>item.id)).size,5)
+  assert.equal(result.classifiedOnly,true)
+})
+
 test('G06 · preserve order, exclude ambiguous or missing winners without substituting, keep G19',()=>{
   assert.deepEqual(inventory({...bag,items:items.toReversed()}).items.map(v=>v.category),items.map(v=>v.category))
   const missing={...items[3],render:'https://invalid.invalid/a.webp'}

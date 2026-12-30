@@ -2,6 +2,14 @@ import {communityDays,monthWinners,skins} from './fixtures'
 import {inventory,tradersResult} from './common'
 import type {MapFacts,NightFacts,MonthLead,Negotiation,Holding,PeakHour} from './common'
 
+// Original illustration for the demo's fifth category. It never identifies a production winner.
+const glove='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="240" height="200">'+
+  '<g transform="rotate(-16 120 100)" stroke="#232937" stroke-width="5" stroke-linejoin="round">'+
+  '<path fill="#253049" d="M73 162L40 98Q32 76 49 76L75 99V37Q84 16 98 37V76V21Q112 2 122 24V72V29Q134 11 146 33V81V49Q158 32 169 50V114L153 170Z"/>'+
+  '<path fill="#da6350" d="M78 82L166 83L157 134L86 139L69 108Z"/>'+
+  '<path fill="#efae72" d="M72 152L158 149L161 184L77 187Z"/>'+
+  '<path stroke="#f6d481" d="M89 101L124 118L151 98M86 50V67M110 40V60M134 49V68M157 58V75"/></g></svg>'
+
 // Explicit storyboarding fixtures only. Reader never calls this factory.
 export function publicExample(mode:string,variant:string,count=5){
   const values=communityDays()
@@ -47,9 +55,13 @@ export function publicExample(mode:string,variant:string,count=5){
     {category:'RIFLE',name:'AK-47 | Bloodsport',render:'ak-47-bloodsport'},
     {category:'SNIPER',name:'AWP | Asiimov',render:'awp-asiimov'},
     {category:'KNIFE',name:'★ Talon Knife | Blue Steel',render:'talon-knife-blue-steel'},
+    {category:'GLOVES',name:'Перчатки | Закат',render:'neutral'},
   ].slice(0,partial?3:count)
+  const bag=mode==='none'||mode==='noBag'?undefined:inventory({items,pricedOnly:partial})
+  const gloves=bag?.items.find(item=>item.category==='GLOVES')
+  if(gloves)gloves.skin={id:gloves.id,name:gloves.name,url:'data:image/svg+xml,'+encodeURIComponent(glove),box:[240,200]}
   return {
-    inventory:mode==='none'||mode==='noBag'?undefined:inventory({items,pricedOnly:partial}),
+    inventory:bag,
     result:mode==='none'||mode==='noResult'?undefined:tradersResult(partial?
       {resultUsd:'10000.01',matched:207,scope:'MATCHED'}:{resultUsd:'184732.21',matched:12841,scope:'ALL'}),
     peak:['partial','buyOnly','none','noHour'].includes(mode)?undefined:peak,

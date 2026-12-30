@@ -27,6 +27,13 @@ test('Reader unlocks only matching trades and inserts released families before t
 
 const loss=find('L05'),gain=find('L06'),rank=find('L07')
 
+test('a second answer does not discard scenes released by the first',()=>{
+  const before=run([find('L04'),{...find('L04'),type:'L08f'},find('L09')])
+  const first=revealOutcomes(before,[loss])
+  const second=revealOutcomes(first,[gain,rank])
+  assert.deepEqual(second.map(s=>s.id),['L04','L08f','L05','L06','L07','L09'])
+})
+
 test('I outcomes, direct projection, one response and explicit skip',()=>{
   const scenes=run(open.scenes)
   assert.deepEqual(scenes.map(s=>s.id),open.scenes.map(s=>s.type))

@@ -173,7 +173,7 @@ function streak(s:Summary,automatic:boolean){
     {' '}<b>{s.longest} {dayWord(s.longest)} подряд!</b>{automatic&&' Вы отдыхали. А мы — нет.'}</p>
 }
 
-export function TradeCalendar({data,ms,automatic}:{data:Edition;ms:number;automatic:boolean}){
+export function TradeCalendar({data,ms,automatic}:{data:Pick<Edition,'trading'|'sides'>;ms:number;automatic:boolean}){
   const [filter,select]=useState<Filter>(data.sides.length===1?data.sides[0]:'all')
   const [interacted,finish]=useState(false)
   const [focus,point]=useState<number>()
@@ -213,7 +213,7 @@ export function TradeCalendar({data,ms,automatic}:{data:Edition;ms:number;automa
       {both&&<Switch<Filter> label="Сделки в календаре" value={filter} options={[['all','Все сделки'],['buy','Покупки'],['sell','Продажи']]}
         choose={key=>{finish(true);point(undefined);select(key)}}/>}
       <small>Каждая клетка — один день по UTC. Чем ярче цвет, тем больше сделок.</small>
-      <DayGrid values={stats.values} day={active} setDay={inspect} label={info} peaks={stats.peaks} runs={stats.runs}
+      <DayGrid presence={stats.values.includes(null)} values={stats.values} day={active} setDay={inspect} label={info} peaks={stats.peaks} runs={stats.runs}
         thresholds={stats.thresholds} end={end} seed={during?seed:undefined}/>
       <div className="rw-legend">
         {['0',...ranges].map((v,i)=><span key={v}><i data-level={i}/>{v}</span>)}
