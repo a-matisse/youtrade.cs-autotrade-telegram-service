@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {answerCounts,holdingProjection,project} from '../src/rewind/projection.ts'
 import {readPictures} from '../src/rewind/catalog.ts'
 import {presentHolding} from '../src/rewind/saleTime.ts'
@@ -61,6 +62,28 @@ test('Private WebP references are bound to their view, name and action',async()=
     assert.equal((await readPictures({scenes:[dto]},known)).get(render),skin)
     assert.equal((await readPictures({...dto,images:{[render]:'invalid'}},known,type)).size,0)
   }
+})
+
+test('Steam display fallback requires a verified economy image and successful decode',async t=>{
+  const url='https://community.akamai.steamstatic.com/economy/image/test_1'
+  const hash=value=>createHash('sha256').update(value).digest('hex')
+  const read=(src,render=hash(src))=>readPictures({images:{[render]:src},
+    scenes:[{type:'L08a',example:{render,name:'Test'}}]})
+  const seen=[]
+  globalThis.Image=class {
+    naturalWidth=120
+    naturalHeight=80
+    async decode(){seen.push(this.src);if(this.src!==url)throw Error('broken')}
+  }
+  t.after(()=>{delete globalThis.Image})
+  const request=t.mock.method(globalThis,'fetch',async()=>{throw new TypeError('CORS')})
+  assert.deepEqual((await read(url)).get(hash(url)).box,[120,80])
+  assert.equal((await read(url+'x',hash(url))).size,0)
+  assert.equal((await read(url+'x')).size,0)
+  assert.equal((await read(url.replace('economy','other'))).size,0)
+  request.mock.mockImplementation(async()=>new Response(null,{status:404}))
+  assert.equal((await read(url)).size,0)
+  assert.deepEqual(seen,[url,url+'x'])
 })
 
 test('7 days 2 hours across 8 calendar days, ISO timestamps remain exact',()=>{

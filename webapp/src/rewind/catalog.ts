@@ -59,7 +59,28 @@ async function decode(id:string,name:string,url:unknown):Promise<Skin|undefined>
     if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==id)return
     const image=new Image()
     if(remote){
-      const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(6500)})
+      const signal=AbortSignal.timeout(6500)
+      let response:Response
+      try{
+        response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal})
+      }catch(error){
+        // Steam may allow display but deny CORS pixel access. Keep the verified
+        // original frame without reading it into a canvas or exporting its pixels.
+        if(!(error instanceof TypeError)||signal.aborted||
+          !/^https:\/\/community\.akamai\.steamstatic\.com\/economy\/image\/[\w-]+$/.test(url))return
+        image.referrerPolicy='no-referrer'
+        const cancel=()=>image.removeAttribute('src')
+        signal.addEventListener('abort',cancel,{once:true})
+        try{
+          image.src=url
+          await image.decode()
+          const w=image.naturalWidth,h=image.naturalHeight
+          if(!signal.aborted&&w&&h&&w*h<=4096**2)return {id,name,url,box:[w,h],image:[w,h,0,0]}
+          return
+        }finally{
+          signal.removeEventListener('abort',cancel)
+        }
+      }
       if(!response.ok||Number(response.headers.get('content-length'))>12582912)return
       const blob=await response.blob()
       if(blob.size>12582912||!['image/png','image/jpeg','image/webp','image/avif'].includes(blob.type))return
