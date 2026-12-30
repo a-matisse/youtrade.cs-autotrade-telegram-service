@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru" data-site-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Публикация в Telegram · Y.CS</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/palette.css">
+  <link rel="stylesheet" href="/buttons.css">
+  <link rel="stylesheet" href="/editor.css">
+  <script type="module" src="/editor.mjs"></script>
+</head>
+<body>
+<header><div class="row">
+  <strong class="brand">Y.CS</strong>
+  <span class="mode">Тестовый режим · сообщения не отправляются</span>
+</div></header>
+<main>
+  <div class="row heading">
+    <h1>Публикация в Telegram</h1>
+    <button id="clear" class="site-control site-control--large site-control--quiet">Очистить</button>
+  </div>
+  <div class="grid">
+    <section aria-label="Редактор">
+      <div id="drop">
+        <svg aria-hidden="true"><use href="/icons.svg#image"/></svg>
+        <div><strong id="photoName">Фото к сообщению</strong>
+          <small id="hint">Вставьте или перетащите JPEG / PNG до 10 МБ</small>
+        </div>
+        <input id="file" type="file" hidden accept="image/jpeg,image/png">
+        <button id="choose" class="site-control site-control--large site-control--quiet">Выбрать</button>
+        <button id="remove" hidden class="site-control site-control--large site-control--icon site-control--quiet" aria-label="Убрать фото"><svg aria-hidden="true"><use href="/icons.svg#close"/></svg></button>
+      </div>
+      <div id="photoError" role="alert"></div>
+      <button id="keepPhoto" hidden class="site-control site-control--large site-control--quiet">Оставить прежнее фото</button>
+      <button id="withoutPhoto" hidden class="site-control site-control--large site-control--quiet">Продолжить без фото</button>
+      <div class="row line"><label for="editor" id="title">Текст сообщения</label><small id="counter"></small></div>
+      <div class="compose">
+        <div id="toolbar" role="group" aria-label="Форматирование выделенного текста">
+          <button data-mark="bold" aria-label="Жирный" title="Жирный (Ctrl+B)"><b>Ж</b></button>
+          <button data-mark="italic" aria-label="Курсив" title="Курсив (Ctrl+I)"><i>К</i></button>
+          <button data-mark="underline" aria-label="Подчёркивание" title="Подчёркивание (Ctrl+U)"><u>Ч</u></button>
+          <button data-mark="strikethrough" aria-label="Зачёркивание" title="Зачёркивание (Ctrl+Shift+X)"><s>З</s></button>
+          <button data-mark="text_link" title="Ссылка (Ctrl+K)">Ссылка</button>
+          <button id="more" aria-expanded="false" aria-controls="extra">Ещё</button>
+          <div id="extra" hidden>
+            <button data-mark="spoiler">Спойлер</button>
+            <button data-mark="blockquote">Цитата</button>
+            <button data-mark="code">Код</button>
+            <button id="undo">Отменить</button>
+            <button id="redo">Повторить</button>
+          </div>
+        </div>
+        <div id="editor" contenteditable="plaintext-only" role="textbox" aria-labelledby="title" aria-multiline="true" spellcheck="false"></div>
+      </div>
+      <div id="info" role="status"></div>
+      <div class="row line">
+        <strong>Кнопка-ссылка</strong>
+        <button id="toggle" class="site-control site-control--quiet site-control--large">Добавить</button>
+      </div>
+      <div id="fields" hidden>
+        <label>Надпись<input id="label" maxlength="128" autocomplete="off" placeholder="Подробнее"></label>
+        <label>Ссылка<input id="url" type="url" maxlength="2048" autocomplete="off" spellcheck="false" placeholder="https://"></label>
+        <small id="destination"></small>
+      </div>
+      <div id="error" role="alert"></div>
+      <div class="actions">
+        <button id="check" class="site-control site-control--large site-control--accent">Проверить отправку</button>
+        <button id="copy" class="site-control site-control--large site-control--quiet">Скопировать текст</button>
+      </div>
+      <div id="result" role="status"></div>
+      <div id="delivery" hidden>
+        <div class="actions">
+          <button id="self" class="site-control site-control--large site-control--solid">Отправить себе</button>
+          <button id="status" class="site-control site-control--large site-control--quiet">Проверить статус</button>
+        </div>
+        <div id="progress" role="status"></div>
+        <div id="confirm" hidden>
+          <label><input id="reviewed" type="checkbox"><span id="instructions"></span></label>
+          <button id="send" disabled class="site-control site-control--large site-control--accent"></button>
+        </div>
+      </div>
+    </section>
+    <aside>
+      <h2><svg aria-hidden="true"><use href="/icons.svg#telegram"/></svg>Превью в Telegram</h2>
+      <div class="chat">
+        <div class="post">
+          <article>
+            <img id="photo" alt="Фото объявления" hidden>
+            <div id="preview"></div>
+          </article>
+          <div id="cta" hidden></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+<dialog id="linkDialog" aria-label="Ссылка в тексте">
+  <label>Ссылка для выделенного текста<input type="url" id="inlineUrl" maxlength="2048" autocomplete="off" placeholder="https://"></label>
+  <div id="linkError" role="alert"></div>
+  <div class="actions">
+    <button id="apply" class="site-control site-control--large site-control--accent">Применить</button>
+    <button id="unlink" class="site-control site-control--large site-control--quiet">Убрать</button>
+    <button id="cancel" class="site-control site-control--large site-control--quiet">Отмена</button>
+  </div>
+</dialog>
+</body>
+</html>
