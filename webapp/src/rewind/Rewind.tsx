@@ -5,7 +5,7 @@ import {useAuth} from '../auth/authState'
 import {SessionLoading} from '../components/ui/States'
 import type {HeaderExtras} from '../components/layout/SiteHeader'
 import {DashboardPage} from '../pages/DashboardPage'
-import {useWinter} from './useWinter'
+import {useBefore,type useWinter} from './useWinter'
 import {SiteLink} from '../components/layout/SiteLink'
 import {usePortfolioPrivacy} from '../components/portfolio/portfolioPrivacy'
 import {httpStories,storyReady,type Stories} from './bridge'
@@ -15,7 +15,7 @@ import {Reader} from './Reader'
 import {Button,Modal} from './Parts'
 import {Player,type Slide} from './Player'
 import {giftTerms} from './fixtures'
-import {Lights,Snow,Stripe} from './Winter'
+import {Lights,Stripe} from './Winter'
 import './rewind.css'
 import './scenes.css'
 import './opening.css'
@@ -28,18 +28,18 @@ const anonymous:typeof apiRequest=(path,options)=>apiRequest(path,{...options,au
 
 type SetHeaderExtras=(extras:HeaderExtras|undefined)=>void
 
-export default function Rewind({edition,setHeaderExtras}:{edition:string;setHeaderExtras?:SetHeaderExtras}){
+export default function Rewind({edition,setHeaderExtras,winter}:{edition:string;setHeaderExtras?:SetHeaderExtras;winter?:ReturnType<typeof useWinter>}){
   const {user,token,loading}=useAuth()
   const navigate=useNavigate()
   const [guest]=useState(()=>httpStories(edition,anonymous))
   if(loading)return null
-  if(setHeaderExtras)return user&&token?<Cabinet key={user.id} guest={guest} setHeaderExtras={setHeaderExtras}/>:null
+  if(setHeaderExtras&&winter)return user&&token?<Cabinet key={user.id} guest={guest} winter={winter} setHeaderExtras={setHeaderExtras}/>:null
   const destination=user&&token?'/dashboard':'/auth'
   return <Reader api={guest} guest login={()=>navigate('/auth')} close={()=>navigate(user?'/dashboard':'/')}
     alternate={<SiteLink className="site-control site-control--quiet" href={destination}>{user?'Кабинет':'Войти'}</SiteLink>}/>
 }
 
-function Cabinet({guest,setHeaderExtras}:{guest:Stories;setHeaderExtras:SetHeaderExtras}){
+function Cabinet({guest,winter,setHeaderExtras}:{guest:Stories;winter:ReturnType<typeof useWinter>;setHeaderExtras:SetHeaderExtras}){
   const [personal]=useState(()=>httpStories(guest.edition))
   const [campaign]=useState(()=>key&&/^[\w-]{1,64}$/.test(key)?campaignApi(key):undefined)
   const [grant,setGrant]=useState<Snapshot['grant']>()
@@ -74,7 +74,7 @@ function Cabinet({guest,setHeaderExtras}:{guest:Stories;setHeaderExtras:SetHeade
     }
   },[campaign,guest,personal])
 
-  const inSeason=useBefore(Date.parse('2027-01-21T00:00:00+03:00'))
+  const inSeason=winter.enabled
   const receiving=useBefore(grant?Date.parse(grant.deadline):0)
   const retained=grant?.state==='ACTIVE'||grant?.state==='REDEEMED'
   const eligible=grant&&(retained||receiving&&['AVAILABLE','ISSUED'].includes(grant.state))
@@ -82,42 +82,19 @@ function Cabinet({guest,setHeaderExtras}:{guest:Stories;setHeaderExtras:SetHeade
     id:'L10',manual:true,detail:{title:'Как это работает?',body:<p>{giftTerms}</p>},
     render:()=><Box api={campaign} now={Date.now} onGrant={setGrant}/>,
   }:undefined
-  const winter=useWinter(inSeason&&(common||mine||!!gift),null)
   const showYear=inSeason&&common&&mine
   useLayoutEffect(()=>{
-    if(starting||!winter.brand&&!showYear)return
-    setHeaderExtras({brand:winter.brand,theme:winter.theme,menu:showYear&&<YearLink/>})
+    if(starting||!showYear)return
+    setHeaderExtras({menu:<YearLink/>})
     return ()=>setHeaderExtras(undefined)
-  },[starting,winter,showYear,setHeaderExtras])
+  },[starting,showYear,setHeaderExtras])
   if(starting)return <SessionLoading/>
-  return <>
-    {winter.mounted&&<Snow leaving={!winter.active}/>}
-    <Entries {...{personal,common,winter,inSeason,gift}} mine={mine===true} statusOnly={!receiving}/>
-  </>
+  return <Entries {...{personal,common,winter,inSeason,gift}} mine={mine===true} statusOnly={!receiving}/>
 }
 
 function YearLink(){
   const {hidden}=usePortfolioPrivacy()
   return hidden?null:<SiteLink className="site-control site-control--quiet" href="/rewind">Год в Y.CS</SiteLink>
-}
-
-// Recheck after a background tab wakes, including releases that span more than one timer.
-function useBefore(end:number){
-  const [,update]=useState(0)
-  useEffect(()=>{
-    if(!end)return
-    let timer:number
-    const check=()=>{
-      clearTimeout(timer)
-      const left=end-Date.now()
-      if(left<=0)update(n=>n+1)
-      else timer=window.setTimeout(check,Math.min(left,2147483647))
-    }
-    check()
-    document.addEventListener('visibilitychange',check)
-    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',check)}
-  },[end])
-  return Date.now()<end
 }
 
 function Entries({personal,mine,common,winter,inSeason,gift,statusOnly}:{

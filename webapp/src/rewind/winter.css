@@ -102,7 +102,7 @@
   contain: strict;
 }
 
-body:has(>.rw-snow) #root {
+body:has(>.rw-snow) #root:has(.portfolio-page) {
   position: relative;
   z-index: 1;
 }
@@ -111,7 +111,7 @@ body:has(>.rw-snow) .portfolio-page {
   background: transparent;
 }
 
-body:has(.rw-snow) {
+body:has(.rw-snow):has(.portfolio-page) {
   background: var(--portfolio-canvas);
 }
 

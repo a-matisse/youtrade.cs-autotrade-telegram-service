@@ -3,6 +3,8 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { PublicOnly, RequireAuth } from './routes/Guards'
 import { SiteLayout } from './components/layout/SiteLayout'
 import type { HeaderExtras } from './components/layout/SiteHeader'
+import { useBefore, useWinter } from './rewind/useWinter'
+import { Snow } from './rewind/Winter'
 import { SessionLoading } from './components/ui/States'
 import { LandingPage } from './pages/LandingPage'
 import { AuthPage } from './pages/AuthPage'
@@ -17,8 +19,13 @@ const Rewind = edition && /^[\w-]{1,64}$/.test(edition) ? lazy(() => import('./r
 
 export default function App() {
   const [extras, setExtras] = useState<HeaderExtras>()
+  const inSeason = useBefore(Date.parse('2027-01-21T00:00:00+03:00'))
+  const winter = useWinter(!!Rewind && inSeason, null)
   return <Routes>
-    <Route element={<SiteLayout extras={extras}><Outlet/></SiteLayout>}>
+    <Route element={<SiteLayout extras={{...extras, brand: winter.brand, theme: winter.theme}}>
+      {winter.mounted && <Snow leaving={!winter.active}/>}
+      <Outlet/>
+    </SiteLayout>}>
       <Route path="/" element={<LandingPage />} />
       {Rewind && <Route path="/rewind" element={<Suspense fallback={null}><Rewind edition={edition}/></Suspense>}/>}
       <Route path="/terms" element={<OffersPage />} />
@@ -28,7 +35,7 @@ export default function App() {
       <Route path="/connect-bot" element={<Navigate to="/dashboard" replace/>} />
       <Route element={<RequireAuth />}>
         <Route path="/dashboard" element={Rewind
-          ? <Suspense fallback={<SessionLoading/>}><Rewind edition={edition} setHeaderExtras={setExtras}/></Suspense>
+          ? <Suspense fallback={<SessionLoading/>}><Rewind edition={edition} setHeaderExtras={setExtras} winter={winter}/></Suspense>
           : <DashboardPage/>}/>
         <Route path="/accounts" element={<Navigate to="/dashboard" replace />} />
         <Route path="/portfolio" element={<Navigate to="/dashboard" replace />} />
