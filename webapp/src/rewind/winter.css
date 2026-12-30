@@ -102,7 +102,13 @@
   contain: strict;
 }
 
-body:has(>.rw-snow) #root:has(.portfolio-page) {
+.rw-public-route {
+  min-height: calc(100dvh - var(--site-header-height));
+  display: grid;
+}
+
+body:has(>.rw-snow) #root:has(.portfolio-page),
+body:has(>.rw-snow) .public-landing > * {
   position: relative;
   z-index: 1;
 }

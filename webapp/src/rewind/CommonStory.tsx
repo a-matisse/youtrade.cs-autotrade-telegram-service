@@ -2,7 +2,8 @@ import {useRef,useState} from 'react'
 import {readPictures} from './catalog'
 import {Player,type Slide} from './Player'
 import {PublicQuiz} from './Quiz'
-import {epilogueSlide,calendarSlide,nightSlide,monthSlide,bargainSlide,timeSlide,bagSlide} from './Community'
+import {epilogueSlide,calendarSlide,nightSlide,monthSlide,bargainSlide,timeSlide,peakSlide,bagSlide,resultSlide} from './Community'
+import {candidateSkin} from './fixtures'
 import {Scale} from './Scenes'
 import {Lights} from './Winter'
 import {revealRanking,revealedMonths,type Common,type Ranking} from './common'
@@ -53,7 +54,9 @@ export function CommonStory({data,action,close,alternate}:{alternate?:React.Reac
   if(months)slides.push(monthSlide(months,vote?.id))
   if(data.bargain)slides.push(bargainSlide(data.bargain))
   if(data.holding)slides.push(timeSlide(data.holding,data.period))
+  if(data.peak)slides.push(peakSlide(data.peak,data.window.stop,data.inventory?.items.map(candidateSkin)))
   if(data.inventory)slides.push(bagSlide(data.inventory))
+  if(data.result)slides.push(resultSlide(data.result))
   if(slides.length)slides.push(epilogueSlide())
   return <Player title="Rewind 2026" label="Год в Y.CS" period={data.period} decoration={<Lights/>}
     {...{index,go,slides,close,alternate}}/>

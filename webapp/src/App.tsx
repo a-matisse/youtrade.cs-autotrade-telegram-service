@@ -27,7 +27,9 @@ export default function App() {
       <Outlet/>
     </SiteLayout>}>
       <Route path="/" element={<LandingPage />} />
-      {Rewind && <Route path="/rewind" element={<Suspense fallback={null}><Rewind edition={edition}/></Suspense>}/>}
+      {Rewind && <Route path="/rewind" element={<div className="rw-public-route">
+        <Suspense fallback={null}><Rewind edition={edition}/></Suspense>
+      </div>}/>}
       <Route path="/terms" element={<OffersPage />} />
       <Route path="/offers" element={<Navigate to="/terms" replace />} />
       <Route element={<PublicOnly />}><Route path="/auth" element={<AuthPage />} /></Route>
