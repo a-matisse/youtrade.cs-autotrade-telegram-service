@@ -966,8 +966,8 @@ async function run() {
   }
   await request('/__fixture__/profile?value=legacy')
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  const edition = process.env.VITE_REWIND_EDITION
-  const campaign = process.env.VITE_REWIND_CAMPAIGN
+  const edition = process.env.VITE_REWIND_EDITION ?? 'rewind-2026'
+  const campaign = process.env.VITE_REWIND_CAMPAIGN ?? (edition === 'rewind-2026' ? edition : undefined)
   const releaseReads = []
   if (edition && /^[\w-]{1,64}$/.test(edition)) {
     releaseReads.push(`GET /api/web/v1/user/stories/${edition}/ready`)

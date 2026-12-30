@@ -23,7 +23,6 @@ import './highlights.css'
 import './purchases.css'
 
 // Release identifiers are deployment settings. Neither identity nor entitlement comes from a link.
-const key=import.meta.env.VITE_REWIND_CAMPAIGN
 const anonymous:typeof apiRequest=(path,options)=>apiRequest(path,{...options,auth:false})
 
 type SetHeaderExtras=(extras:HeaderExtras|undefined)=>void
@@ -41,6 +40,7 @@ export default function Rewind({edition,setHeaderExtras,winter}:{edition:string;
 
 function Cabinet({guest,winter,setHeaderExtras}:{guest:Stories;winter:ReturnType<typeof useWinter>;setHeaderExtras:SetHeaderExtras}){
   const [personal]=useState(()=>httpStories(guest.edition))
+  const key=import.meta.env.VITE_REWIND_CAMPAIGN??(guest.edition==='rewind-2026'?guest.edition:undefined)
   const [campaign]=useState(()=>key&&/^[\w-]{1,64}$/.test(key)?campaignApi(key):undefined)
   const [grant,setGrant]=useState<Snapshot['grant']>()
   const [common,allowCommon]=useState(false)
