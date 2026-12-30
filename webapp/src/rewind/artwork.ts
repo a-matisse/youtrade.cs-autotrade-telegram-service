@@ -21,9 +21,10 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
   // Ranking thumbnails only need the existing crop. Reserve contour tracing for awards.
   const images=five&&await Promise.all(five.map(async row=>{
     const skin=row.skin??skins[row.key]
+    if(skin.url.startsWith('https:'))return
     const source=new Image()
     source.src=skin.url
-    await source.decode()
+    try{await source.decode()}catch{return}
     const [width,height]=skin.box??[source.naturalWidth,source.naturalHeight]
     const [,,left,top]=skin.image??[width,height,0,0]
     return {source,width,height,left,top}
@@ -96,20 +97,23 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
   if(!item||record==='favourite')bulbs()
   drawBrand(c,mark,item&&record!=='favourite'?160:320)
   if(style==='five'&&five&&images){
-    text(titles.five,490,110,'pearl')
-    text('Пять лучших сделок '+year+' года',562,48,'gold')
+    text(five.length===5?titles.five:'Лучшие сделки',490,110,'pearl')
+    text(art.five?.observedOnly?'Среди продаж с известным результатом':'По прибыли за '+(projection?.year??year)+' год',562,48,'gold')
     five.forEach((row,i)=>{
-      const y=art.prices?700+196*i:742+212*i
+      const y=art.prices?700+196*i:742+212*i+106*(5-five.length)
       text(String(row.rank),y+26,62,['ice','gold','platinum','copper'][row.rank]??'mist',700,102)
-      const {source,width,height,left,top}=images[i]
-      const k=Math.min(290/width,162/height)
-      c.save()
-      c.translate(326,y)
-      c.scale(k,k)
-      c.translate(-left-width/2,-top-height/2)
-      c.drawImage(source,0,0)
-      c.restore()
-      text(row.name,y+(art.prices?-10:18),52,'ice',700,744,460)
+      const image=images[i]
+      if(image){
+        const {source,width,height,left,top}=image
+        const k=Math.min(290/width,162/height)
+        c.save()
+        c.translate(326,y)
+        c.scale(k,k)
+        c.translate(-left-width/2,-top-height/2)
+        c.drawImage(source,0,0)
+        c.restore()
+      }
+      text(row.name,y+(art.prices?-10:18),52,'ice',700,image?744:560,image?460:800)
       if(art.prices)text(amount(row.profit),y+55,51,'buy',700,744,460)
     })
     if(art.prices&&art.five)text('Вместе  '+amount(art.five.total),1665,67,'buy',700,540,890)

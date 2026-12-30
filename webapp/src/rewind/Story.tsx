@@ -4,7 +4,7 @@ import {InventoryTime,Speed} from './SaleStories'
 import {useMotion} from './motion'
 import {DayGrid} from './Charts'
 import {calendarProgress,useCalendarFill} from './useCalendarFill'
-import {portrait,readPictures,type Pictures} from './catalog'
+import {privatePortrait,readPictures,type Pictures} from './catalog'
 import {FirstTrade,coverDuration,NeutralCover} from './Opening'
 import {Peak,Months,Favourites,TradeTotals} from './TradingCards'
 import {Lights} from './Winter'
@@ -21,14 +21,20 @@ import {Service} from './Scenes'
 import {Postcards} from './Postcards'
 import {purchaseStage} from './sequence'
 import {readPortfolioPrivacy} from '../components/portfolio/portfolioPrivacy'
-import {Button,Portrait} from './Parts'
+import {Button,Portrait,Switch} from './Parts'
 import './story.css'
 
 const month=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',month:'long',year:'numeric'})
 const day=86400000
 
 const january=Date.UTC(2026,0,1)
-function YearActivity({start,end,dates,streak,ms}:{start:number;end:number;dates:string[];streak?:number;ms:number}){
+function YearActivity({start,end,dates:all,buyDates,sellDates,streak,ms}:{
+  start:number;end:number;dates:string[];buyDates?:string[];sellDates?:string[];streak?:number;ms:number
+}){
+  const [filter,choose]=useState<'all'|'buy'|'sell'>('all')
+  const dates=filter==='buy'?buyDates!:filter==='sell'?sellDates!:all
+  const tone=filter==='buy'?'покупок':filter==='sell'?'продаж':'торгов'
+  const event=filter==='buy'?'покупками':filter==='sell'?'продажами':'сделками'
   const grid=useRef<HTMLDivElement>(null)
   const heading=useRef<HTMLHeadingElement>(null)
   const seed=(utcDate(dates[0])-january)/day
@@ -38,8 +44,9 @@ function YearActivity({start,end,dates,streak,ms}:{start:number;end:number;dates
     const t=january+day*i
     return t<start?null:Number(active.has(t))
   })
-  const label=(i:number)=>date(i)+(values[i]?' · День со сделками':'')
-  const progress=calendarProgress(ms,340,1720)
+  const label=(i:number)=>date(i)+(values[i]?' · День с '+event:'')
+  const [changed,finish]=useState(false)
+  const progress=changed?1:calendarProgress(ms,340,1720)
   useCalendarFill(grid,values,progress<1,340,1720,n=>{
     heading.current!.querySelector('span')!.textContent=String(n)
     heading.current!.querySelector('b')!.textContent=dayWord(n)
@@ -47,14 +54,20 @@ function YearActivity({start,end,dates,streak,ms}:{start:number;end:number;dates
   const count=progress<1?1:dates.length
   return <>
     <div className="rw-copy"><small>Ваш календарь</small>
-      <h2 ref={heading}><span className="rw-hero">{count}</span> <b>{dayWord(count)}</b> торгов</h2>
-      {streak&&streak>1&&<p>{streak} {dayWord(streak)} подряд</p>}
+      <h2 ref={heading}><span className="rw-hero">{count}</span> <b>{dayWord(count)}</b> {tone}</h2>
+      {filter==='all'&&streak&&streak>1&&<p>{streak} {dayWord(streak)} подряд</p>}
     </div>
-    <div ref={grid} className="rw-calendar rw-trades" data-interactive data-filter="all" data-presence>
+    <div ref={grid} className="rw-calendar rw-trades" data-interactive data-filter={filter} data-presence>
+      {!!buyDates?.length&&!!sellDates?.length&&<Switch label="Сделки в календаре" value={filter}
+        options={[['all','Все сделки'],['buy','Покупки'],['sell','Продажи']]} choose={next=>{
+          finish(true)
+          choose(next)
+          select((utcDate((next==='buy'?buyDates:next==='sell'?sellDates:all)[0])-january)/day)
+        }}/>}
       <small>Каждая клетка — один день по UTC</small>
       <DayGrid presence values={values} day={focus} setDay={select} label={label} peaks={[]} runs={[]}
         thresholds={[0,0,1]} end={Math.floor(progress*values.length)} seed={progress<1?seed:undefined}/>
-      <div className="rw-legend"><span><i data-level="3"/>Дни со сделками</span></div>
+      <div className="rw-legend"><span><i data-level="3"/>Дни с {event}</span></div>
       <strong aria-live="polite">{label(focus)}</strong>
     </div>
   </>
@@ -122,11 +135,17 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
     }catch{/* The reader clears stale state and handles transport failures. */}
     finally{busy.current=false}
   }
-  const postcards=(initial:'L09'|'L12'|'L16')=>({title:'Ваши открытки',period:data.period,
-    body:<Postcards {...{data,action,initial,permitted,pictures}} community={!!community}/>})
-  const firstCard=(['L09','L12','L16'] as const).find(id=>data.scenes.some(s=>s.id===id))
+  const scenes=answers.L08f?.scenes??answers.L04?.scenes??data.scenes
+  const ranking=scenes.find(s=>s.id==='L07')?.podium
+  const postcards=(initial:'L09'|'L12'|'L16'|'L07')=>({title:'Ваши открытки',period:data.period,
+    body:<Postcards {...{data,action,initial,permitted,pictures,ranking}} community={!!community}/>})
+  const firstCard=(['L09','L12','L16','L07'] as const).find(id=>scenes.some(s=>s.id===id))
   const calendar=data.scenes.find(s=>s.id==='L02')
-  const slides=(answers.L08f?.scenes??answers.L04?.scenes??data.scenes).map((s):Slide=>{
+  const quiz=data.scenes.find(s=>s.id==='L04')
+  const counts=answers.L04?.counts
+  const max=counts&&Math.max(...counts)
+  const leaders=counts&&quiz?.id==='L04'?quiz.slots.filter((_,i)=>counts[i]===max):[]
+  const slides=scenes.map((s):Slide=>{
     const id=s.id
     const note=id==='L02'?'В серию входят дни подряд с подтверждёнными сделками. День с покупками и продажами учитываем один раз по UTC.':notes[id]
     const common={id,detail:note?{title:'Как считали',body:<p>{note}</p>}:undefined}
@@ -138,7 +157,7 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
             {!first&&<Button kind="accent" onClick={()=>explicit(id,null,(value,images)=>{
               const item=value as {type:string;render:string;name:string;side:string;date:string}
               if(typeof item?.date!=='string'||typeof item.name!=='string')return
-              const ref=portrait(item.render,item.name,images),stamp=utcDate(item.date)
+              const ref=privatePortrait(item.render,item.name,images),stamp=utcDate(item.date)
               if(item.type==='L01'&&ref&&item.date.length===10&&['BUY','SELL'].includes(item.side)&&stamp>=data.start&&stamp<data.end){
                 const date=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',day:'numeric',month:'long'}).format(stamp)
                 setFirst({key:ref.id,skin:candidateSkin(ref),stamp,caption:date,label:item.side==='BUY'?'Первая покупка':'Первая продажа'})
@@ -154,7 +173,7 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
             <div className="rw-neutral" aria-hidden="true">{data.year}</div>}
         </>
       }}
-      case 'L08g':return {id,timed:true,render:()=> <Service short={!calendar} service={s} portraits="anonymous"/>}
+      case 'L08g':return {id,timed:true,render:()=> <Service short={!calendar} service={s} portraits="private"/>}
       case 'L09':case 'L12':case 'L16':{
         const preview=(show:Parameters<Slide['render']>[0]['show'])=>show(postcards(s.id))
         if(s.id==='L09')return {id,manual:true,render:t=><div className="rw-copy"><small>Ваша открытка</small>
@@ -169,12 +188,12 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
             recognition={sale&&!s.award.range&&viewed.current.buy&&s.sameInstance} seen={()=>{viewed.current[sale?'sale':'buy']=true}}/>}
       }
       case 'L02':return {...common,settle:2320,timed:true,render:t=>data.year===2026&&data.end<=Date.UTC(2027,0,1)?
-        <YearActivity start={data.start} end={data.end} dates={s.dates} streak={s.streak} ms={t.ms}/>:<Activity start={data.start} end={data.end} dates={s.dates} streak={s.streak}/>}
+        <YearActivity start={data.start} end={data.end} {...s} ms={t.ms}/>:<Activity start={data.start} end={data.end} dates={s.dates} streak={s.streak}/>}
       case 'L03':return {...common,timed:true,replay:true,render:()=><TradeTotals rows={s.rows} days={calendar?.days} continuation={!!calendar}/>}
       case 'L08':return {...common,timed:true,replay:true,render:t=><Peak data={s.data} initial="buy" time={t}/>}
       case 'L13':return {...common,timed:true,replay:true,render:t=><Months data={s.data} initial="buy" time={t}/>}
       case 'L14':return {...common,timed:true,replay:true,render:()=><Favourites answered={!!answers.L04}
-        data={{collection:{...s.collection,...modelFor(answers.L04?.model)},champion:undefined}}/>}
+        data={{collection:{...s.collection,...modelFor(answers.L04?.model)},champion:leaders.length===1?leaders[0].id:undefined}}/>}
       case 'L08b':return {...common,timed:true,replay:true,detail:{title:'Как считали',body:<p>Автопокупки с 00:00 до 06:00 UTC, без шести утра.</p>},
         render:t=><Shift data={{complete:s.auto!==undefined,night:s.night,auto:s.auto}} time={t}/>}
       case 'L08d':{
@@ -192,7 +211,7 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
           s.loss.sale&&viewed.current.sale?'Помните эту продажу?':undefined
         return familySlide(s.loss,memory,leader,award)
       }
-      case 'L07':return podiumSlide(s.podium,memory)
+      case 'L07':return podiumSlide(s.podium,memory,undefined,postcards('L07'))
       case 'L17':return {...common,timed:true,replay:true,render:()=><InventoryTime data={s.held} seenBuy={viewed.current.buy} seenSale={viewed.current.sale}/>}
       case 'L04':case 'L08f':{
         const result=answers[id]

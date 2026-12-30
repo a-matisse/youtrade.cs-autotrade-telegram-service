@@ -25,6 +25,16 @@ test('check28 · route follows projection and unit count does not imply dollars'
   const scene={type:'L03',sell:{units:1,totalUsd:'0.00'},buy:null}
   assert.equal(project({...open,scenes:[{type:'L99'},scene]},'february',true).scenes[0].rows[0].price,0)
 })
+test('calendar splits require an exact union and avatar URLs require a Steam origin',()=>{
+  const read=s=>project({...open,scenes:[s]},open.edition,true).scenes[0]
+  const calendar=open.scenes[1],buyDates=calendar.dates.slice(0,1),sellDates=calendar.dates
+  assert.deepEqual(read({...calendar,buyDates,sellDates}).buyDates,buyDates)
+  assert.equal(read({...calendar,buyDates,sellDates:buyDates}).buyDates,undefined)
+  const url='https://avatars.steamstatic.com/'+'a'.repeat(40)+'_full.jpg'
+  const avatarUrls=[url,url+'?token',url.replace('com','com.example'),null,url.replace('https','http'),url]
+  assert.deepEqual(read({type:'L08g',accounts:5,basis:'SERVICE',avatarUrls}).avatarUrls,[url,'','','',''])
+})
+
 test('priced subtotal never replaces the full volume',()=>{
   const row=sell=>project({...open,scenes:[{type:'L03',sell}]},open.edition,true).scenes[0].rows[0]
   const partial={units:4,totalUsd:null,priced:3,knownUsd:'127.002'}
@@ -118,6 +128,11 @@ test('Steam display fallback requires a verified economy image and successful de
   request.mock.mockImplementation(async()=>new Response(null,{status:404}))
   assert.equal((await read(url)).size,0)
   assert.deepEqual(seen,[url,url+'x'])
+  const record={type:'L12',render:hash(url),name:'Verified item'}
+  const broken=await readPictures({scenes:[record],images:{[record.render]:url}})
+  assert.match(broken.get(record.render).url,/^data:image\/svg/)
+  assert.equal(broken.get(record.render).name,record.name)
+  assert.equal((await readPictures({scenes:[record],images:{[record.render]:url+'x'}})).size,0)
 })
 
 test('7 days 2 hours across 8 calendar days, ISO timestamps remain exact',()=>{

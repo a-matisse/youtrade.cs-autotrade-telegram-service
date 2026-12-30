@@ -149,7 +149,7 @@ export function Peak({data,until,transfer,items}:{data:PeakHour;until:number;tra
     <div data-part="result" className="rw-hourly-final">
       <time dateTime={new Date(data.start).toISOString()}>{interval}</time>
       <strong style={{fontSize:count.length>3?'min('+84/(count.length*.59+4.2)+'cqw,12cqh)':undefined}}>{count} {unit(data.units,'продажа','продажи','продаж')}</strong>
-      <p>Вот это был час.</p>
+      <p>{data.observedOnly?'Среди зафиксированных продаж':'Вот это был час.'}</p>
     </div>
   </div>
 }

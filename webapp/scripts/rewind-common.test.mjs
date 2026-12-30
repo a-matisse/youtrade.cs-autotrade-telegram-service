@@ -122,6 +122,7 @@ const hour={type:'G12',startUtc:'2026-12-14T17:00:00Z',units:87}
 test('G12 · hour stands alone, valid UTC boundaries, minimum and malformed data',()=>{
   const at=Date.UTC(2026,11,14,17)
   assert.deepEqual(autumn(hour).peak,{start:at,units:87})
+  assert.equal(autumn({...hour,scope:'OBSERVED'}).peak.observedOnly,true)
   assert.equal(autumn({...hour,units:10}).peak.units,10)
   for(const units of [9,10.5,1e25,null,'87'])assert.equal(autumn({...hour,units}),undefined)
   for(const startUtc of ['2026-12-14T17:01:00Z','2026-12-29T00:00:00Z','2026-12-14T17:00:00','2026-11-31T02:00:00Z','2026-12-14T24:00:00Z'])

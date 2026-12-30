@@ -57,6 +57,19 @@ test('L05 and L06 preserve signs below one cent and never infer a chronological 
   }
   for(const invalid of ['0.0000000000000001','1e3',' 1',null,1])assert.equal(exact(invalid),undefined)
 })
+test('neutral art preserves facts and rank, including a partial observed ranking',()=>{
+  const absent={render:'neutral',name:'Скин без изображения',observedOnly:true}
+  const family={...loss,...absent}
+  const rows=rank.rows.map(r=>r.slot===2?{...r,...absent}:r)
+  const ranking={...rank,rows,observedOnly:true}
+  const [bad,top]=run([family,ranking])
+  assert.equal(bad.loss.observedOnly,true)
+  assert.equal(top.podium.observedOnly,true)
+  assert.deepEqual(top.podium.rows.map(r=>r.rank),[1,2,2,4,5])
+  assert.match(top.podium.rows[2].skin.url,/^data:image\/svg/)
+  assert.equal(run([{...ranking,rows:rows.slice(0,1),totalUsd:'50'}])[0].podium.rows.length,1)
+})
+
 test('L07 totals, ranks, absence of unproven details and single duplicate',()=>{
   const valid=podiumFor(rank)
   assert.deepEqual(valid.rows.map(r=>r.rank),[1,2,2,4,5])

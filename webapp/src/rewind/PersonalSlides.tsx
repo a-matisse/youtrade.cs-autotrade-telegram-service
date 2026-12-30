@@ -31,9 +31,9 @@ export function familySlide(data:FamilyData,memory:Memory,leader=false,award?:st
     </>}}
 }
 
-export function podiumSlide(data:PodiumData,memory:Memory,permitted?:()=>boolean):Slide{
+export function podiumSlide(data:PodiumData,memory:Memory,permitted?:()=>boolean,postcards?:Slide['detail']):Slide{
   return {id:'L07',timed:true,replay:true,settle:3850,
     detail:{title:'Как считали',body:<p>Отдельные прибыльные сделки по методике кабинета. Равная прибыль даёт одно место. Итог включает только показанные сделки, каждую один раз.</p>},
-    render:time=><Podium {...{data,memory,time}} preview={permitted&&data.rows.length===5?()=>time.show({title:'Ваша открытка',body:
+    render:time=><Podium {...{data,memory,time}} preview={postcards?()=>time.show(postcards):permitted&&data.rows.length===5?()=>time.show({title:'Ваша открытка',body:
       <Preview art={{style:'five',calendar:false,five:data,long:false}} permitted={permitted}/> }):undefined}/>}
 }

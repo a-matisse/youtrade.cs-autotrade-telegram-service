@@ -242,7 +242,7 @@
 }
 
 .rw-avatars {
-  --avatar: max(var(--site-form-height),min(13cqh,18cqw));
+  --avatar: max(var(--site-form-height),min(8.7cqh,12cqw));
   display: flex;
   gap: var(--site-space-10);
   padding: var(--site-space-6);
@@ -302,6 +302,16 @@
 .rw-account-icon .site-avatar-placeholder {
   width: 70%;
   height: 70%;
+}
+
+.rw-account-icon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  pointer-events: none;
 }
 
 .rw-account-icon b {

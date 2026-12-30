@@ -10,7 +10,7 @@ const count=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n
 const date=(v:unknown):v is string=>typeof v==='string'&&v.length===10&&Number.isFinite(utcDate(v))
 const day=86400000
 import {familyFor,podiumFor,type FamilyData,type PodiumData} from './outcomes.ts'
-import {asset,pictureFor,portrait,type Pictures,type PortraitRef} from './catalog.ts'
+import {asset,pictureFor,privatePortrait,type Pictures,type PortraitRef} from './catalog.ts'
 export {asset}
 export function holdingProjection(s:Dict,allowed:boolean,pictures?:Pictures){
   const image=pictureFor(s,pictures),render=image?.key
@@ -27,9 +27,9 @@ type Scene=
   |{id:'L07';podium:PodiumData}
   |{id:'L01';neutral:boolean}
   |{id:'L09';days:number;support?:boolean}
-  |{id:'L08g';accounts:number;paid?:number;trade:boolean}
+  |{id:'L08g';accounts:number;paid?:number;trade:boolean;avatarUrls?:string[]}
   |{id:'L12'|'L16';award:ProjectedAward;sameInstance:boolean}
-  |{id:'L02';dates:string[];days:number;streak?:number}
+  |{id:'L02';dates:string[];days:number;streak?:number;buyDates?:string[];sellDates?:string[]}
   |{id:'L08';data:PeakData}
   |{id:'L13';data:MonthData}
   |{id:'L14';collection:Inventory}
@@ -174,6 +174,8 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
       case 'L08g':
         if(count(s.accounts)&&(s.basis==='SERVICE'||s.basis==='TRADE'&&s.accounts>=2))scenes.push({
           id:s.type,accounts:s.accounts,trade:s.basis==='TRADE',
+          ...(Array.isArray(s.avatarUrls)?{avatarUrls:s.avatarUrls.slice(0,Math.min(48,s.accounts)).map(url=>
+            typeof url==='string'&&/^https:\/\/avatars\.steamstatic\.com\/[a-f0-9]{40}_full\.jpg$/.test(url)?url:'')}:{}),
           paid:s.basis==='SERVICE'&&count(s.longestFullDays)&&s.longestFullDays<=(end-start)/day?s.longestFullDays:undefined})
         break
       case 'L09':{
@@ -189,7 +191,13 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
       case 'L02':
         if(count(s.activeDays)&&Array.isArray(s.dates)&&s.activeDays===s.dates.length&&
           new Set(s.dates).size===s.activeDays&&s.dates.every((d,i,a)=>date(d)&&utcDate(d)>=start&&utcDate(d)<end&&(!i||d>a[i-1])))
-          scenes.push({id:s.type,dates:[...s.dates].sort(),days:s.activeDays,streak:count(s.streak)&&s.streak<=s.activeDays?s.streak:undefined})
+        {
+          const {buyDates,sellDates}=s
+          const days=new Set(s.dates)
+          const valid=(a:unknown):a is string[]=>Array.isArray(a)&&a.length<=days.size&&new Set(a).size===a.length&&a.every(d=>days.has(d))
+          const split=valid(buyDates)&&valid(sellDates)&&new Set([...buyDates,...sellDates]).size===days.size?{buyDates,sellDates}:{}
+          scenes.push({id:s.type,dates:[...s.dates],days:s.activeDays,...split,streak:count(s.streak)&&s.streak<=s.activeDays?s.streak:undefined})
+        }
         break
       case 'L03':{
         const rows=[...row('buy',s.buy),...row('sell',s.sell)]
@@ -281,7 +289,7 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
         if(!valid)break
         const slots=s.options.flatMap((x,i)=>{
           if(!object(x)||(Object.hasOwn(x,'slot')&&x.slot!==i)||typeof x.render!=='string'||typeof x.name!=='string'||!x.name.trim()||x.name.length>200)return []
-          const ref=n>3&&/^[a-zA-Z0-9_-]{1,128}$/.test(x.render)?{id:x.render,name:x.name}:portrait(x.render,x.name,pictures)
+          const ref=n>3&&x.render!=='neutral'&&/^[a-zA-Z0-9_-]{1,128}$/.test(x.render)?{id:x.render,name:x.name}:privatePortrait(x.render,x.name,pictures)
           return ref?[{...ref,render:x.render}]:[]
         })
         if(slots.length===s.options.length&&new Set(slots.map(s=>s.name)).size===slots.length&&new Set(slots.map(s=>s.id)).size===slots.length)scenes.push({id:s.type,slots,quiz:s.quiz===true})
@@ -314,7 +322,7 @@ export function revealOutcomes(initial:Scene[],raw:unknown,pictures?:Pictures){
         for(const row of podium.rows){
           const old=prior.podium.rows[row.slot]
           for(const k of Object.keys(old) as (keyof typeof row)[]){
-            if(old[k]!==undefined&&old[k]!==row[k])return initial
+            if(k==='skin'?old.skin?.url!==row.skin?.url:old[k]!==undefined&&old[k]!==row[k])return initial
           }
         }
         result[result.indexOf(prior)]={id,podium}

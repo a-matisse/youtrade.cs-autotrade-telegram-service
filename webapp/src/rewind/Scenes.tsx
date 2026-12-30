@@ -107,13 +107,13 @@ export function Scale({amounts,lead,art,comparable,own,previous,reduced,mine=0}:
   </div>
 }
 
-type Support={accounts:number;paid?:number;recoveries?:number;trade?:boolean}
+type Support={accounts:number;avatarUrls?:string[];paid?:number;recoveries?:number;trade?:boolean}
 function accounts(n:number){
   if(n===1)return 'одним аккаунтом'
   return (n===2?'двумя':n===8?'восемью':number(n))+unit(n,' аккаунтом',' аккаунтами',' аккаунтами')
 }
 
-// Local portrait studies for the synthetic reel only. Reader has no profile data.
+// Local portrait studies for the synthetic reel only.
 function Avatar({index:i}:{index:number}){
   const tone=['sale','berry','buy','brass','autumn','blue','emerald','wine'][i]
   const animal=i%3
@@ -131,21 +131,22 @@ function Avatar({index:i}:{index:number}){
   </svg>
 }
 
-// The owner projection contains an aggregate only. Never assign demo portraits or individual dates.
-function AccountIcons({count}:{count:number}){
+function AccountIcons({count,urls}:{count:number;urls?:string[]}){
   const shown=Math.min(count,48)
   return <>
     {Array.from({length:shown},(_,i)=><span key={i} className="rw-account-icon" aria-hidden="true">
       <svg className="site-avatar-placeholder"><use href={icons+'#profile'}/></svg>
+      {urls?.[i]&&<img src={urls[i]} alt="" referrerPolicy="no-referrer" draggable={false}
+        onError={event=>{event.currentTarget.hidden=true}}/>}
       <b>{i+1}</b>
     </span>)}
     {count>shown&&<b className="rw-account-rest" aria-hidden="true">+{number(count-shown)}</b>}
   </>
 }
 
-export function Service({short,portraits,service}:{short:boolean;portraits:boolean|'anonymous';service:Support}){
+export function Service({short,portraits,service}:{short:boolean;portraits:boolean|'private';service:Support}){
   const {accounts:n,paid,recoveries,trade}=service
-  const anonymous=portraits==='anonymous'
+  const personal=portraits==='private'
   const rail=useRef<HTMLDivElement>(null)
   const scroll=useRef({ms:0,x:0})
   const drag=useRef<{x:number;left:number}>()
@@ -159,7 +160,7 @@ export function Service({short,portraits,service}:{short:boolean;portraits:boole
     const state=scroll.current
     const max=node.scrollWidth-node.clientWidth
     if(Math.abs(node.scrollLeft-state.x)>1)state.x=node.scrollLeft
-    state.x=Math.min(max,state.x+max*(Math.min(t,12000)-state.ms)/12000)
+    state.x=Math.min(max,state.x+22*(Math.min(t,12000)-state.ms)/1000)
     state.ms=Math.min(t,12000)
     node.scrollLeft=state.x
   })
@@ -167,13 +168,13 @@ export function Service({short,portraits,service}:{short:boolean;portraits:boole
     <SteamMark/>
     <h2>{short?'А что происходило в Steam?':'Пока вы торговали…'}</h2>
     {trade?<p>В сделках {unit(n,'участвовал','участвовали','участвовали')} <b>{number(n)} {unit(n,'аккаунт','аккаунта','аккаунтов')} Steam</b></p>:
-      <p>{short?'Мы':'мы'} присматривали за <b>{accounts(n)} Steam</b></p>}
+      <p>{personal?<>Поддержка сессии для <b>{number(n)} {unit(n,'аккаунта','аккаунтов','аккаунтов')} Steam</b></>:<>{short?'Мы':'мы'} присматривали за <b>{accounts(n)} Steam</b></>}</p>}
     {paid&&<><strong>{number(paid)} <span>{dayWord(paid)}{paid>1?' подряд':''}</span></strong>
-      <p>Столько {n>1?'у одного из них ':''}действовала поддержка сессии</p></>}
+      <p>{personal?'Самый долгий период подписки на поддержку сессии':'Столько '+(n>1?'у одного из них ':'')+'действовала поддержка сессии'}</p></>}
     {portraits&&<div className="rw-avatars" data-interactive ref={rail}
-      role="group" aria-label="Аккаунты Steam" tabIndex={anonymous&&n>4?0:undefined}
+      role="group" aria-label="Аккаунты Steam" tabIndex={personal&&n>4?0:undefined}
       onKeyDown={e=>{
-        if(!anonymous||e.currentTarget.scrollWidth<=e.currentTarget.clientWidth||!['ArrowLeft','ArrowRight'].includes(e.key))return
+        if(!personal||e.currentTarget.scrollWidth<=e.currentTarget.clientWidth||!['ArrowLeft','ArrowRight'].includes(e.key))return
         e.preventDefault()
         e.currentTarget.scrollLeft+=(e.key==='ArrowLeft'?-1:1)*e.currentTarget.clientWidth*.8
       }}
@@ -194,11 +195,11 @@ export function Service({short,portraits,service}:{short:boolean;portraits:boole
           e.currentTarget.scrollLeft=drag.current.left-dx
         }
       }} onPointerUp={()=>{drag.current=undefined}} onPointerCancel={()=>{drag.current=undefined}}>
-      {anonymous?<AccountIcons count={n}/>:Array.from({length:n},(_,i)=>n===1?<span key={i}><Avatar index={i}/></span>:
+      {personal?<AccountIcons count={n} urls={service.avatarUrls}/>:Array.from({length:n},(_,i)=>n===1?<span key={i}><Avatar index={i}/></span>:
         <button className="site-control site-control--quiet" type="button" key={i} aria-pressed={chosen===i}
           aria-label={'Аккаунт '+(i+1)} onClick={e=>{if(!e.detail||!moved.current)choose(chosen===i?undefined:i)}}><Avatar index={i}/></button>)}
     </div>}
-    {!anonymous&&<p aria-live="polite">{chosen!==undefined?'Аккаунт '+(chosen+1)+' · '+days[chosen]+' '+dayWord(days[chosen]!)+' с поддержкой сессии':
+    {!personal&&<p aria-live="polite">{chosen!==undefined?'Аккаунт '+(chosen+1)+' · '+days[chosen]+' '+dayWord(days[chosen]!)+' с поддержкой сессии':
       recoveries?'За год Y.CS восстановил соединение '+number(recoveries)+' '+unit(recoveries,'раз','раза','раз'):null}</p>}
   </section>
 }

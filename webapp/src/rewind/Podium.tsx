@@ -51,7 +51,7 @@ export function Podium({data,memory,time,preview}:{preview?:()=>void;data:Podium
   })
   return <section className="rw-podium" ref={root}>
     <div className="rw-copy">
-      <small>По прибыли · USD</small>
+      <small>{data.observedOnly?'Среди сделок с известной прибылью':'По прибыли · USD'}</small>
       <h2>{n===5?'Вот это пятёрка!':'Ваши лучшие сделки'}</h2>
       <p>Нажмите на предмет, чтобы увидеть сделку</p>
       {preview&&<Button onClick={preview}>Открытка</Button>}

@@ -38,7 +38,7 @@ export function FamilyResult({data,memory,leader,award}:{data:FamilyData;memory:
   const [width,height]=(data.skin??skins[key]).box??[1,1]
   const [weapon,...tail]=name.split(/ [|∣] /)
   const finish=tail.join(' | ')
-  const message=!gain&&memory.path?.key===key?'А это итог всех продаж этого скина':known?'Одну сделку вы уже видели. А вот результат всех '+units:
+  const message=data.observedOnly?'Учтены только продажи с известным результатом':!gain&&data.journey&&memory.path?.key===key?'А это итог всех продаж этого скина':known?'Одну сделку вы уже видели. А вот результат всех '+units:
     leader?(gain?'Похоже, вы не зря к нему возвращались':'А ведь он вам так нравился…'):
     award??(units===1?(gain?'Иногда достаточно одной встречи':'Вы продали его один раз'):
       data.positive===units?'Ни одной продажи в минус':units+' '+unit(units,'продажа','продажи','продаж')+' за этот период')
@@ -71,7 +71,7 @@ export function FamilyResult({data,memory,leader,award}:{data:FamilyData;memory:
   })
   return <section ref={root} className="rw-loss" data-gain={gain}>
     <div className="rw-copy">
-      <small>Результат по семейству</small>
+      <small>{gain?'Лучший':'Худший'} результат по семейству</small>
       <h2>{gain?<span>А этот можно ещё раз</span>:<>О нет… <span>снова он</span></>}</h2>
       <p>{message}</p>
     </div>

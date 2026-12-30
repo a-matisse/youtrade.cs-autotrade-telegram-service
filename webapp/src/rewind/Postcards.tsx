@@ -5,14 +5,14 @@ import {project,type Projection} from './projection'
 import {Button,Switch} from './Parts'
 import {StoryPreview} from './Poster'
 
-type Kind='L09'|'L12'|'L16'
+type Kind='L07'|'L09'|'L12'|'L16'
 type Format=Kind|'days'
 type Props={
-  data:Projection; pictures?:Pictures; initial:Kind; community:boolean; permitted:()=>boolean
+  ranking?:Artwork['five'];data:Projection; pictures?:Pictures; initial:Kind; community:boolean; permitted:()=>boolean
   action:(kind:string,choice:null)=>Promise<unknown>
 }
 
-export function Postcards({data,pictures,initial,community,permitted,action}:Props){
+export function Postcards({data,pictures,initial,community,permitted,action,ranking}:Props){
   const [format,pick]=useState<Format>(initial)
   const [art,update]=useState<Artwork>()
   const [calendar,setCalendar]=useState(()=>data.scenes.some(s=>s.id==='L09'&&s.support))
@@ -23,6 +23,11 @@ export function Postcards({data,pictures,initial,community,permitted,action}:Pro
     let live=true
     async function load(){
       if(!permitted())throw Error()
+      if(kind==='L07'){
+        if(!ranking)throw Error()
+        update({style:'five',five:ranking,prices:false,long:false,calendar:false,projection:{year:data.year,period:data.period}})
+        return
+      }
       const value=await action(kind,null)
       if(!live||!permitted())return
       const images=await readPictures(value,pictures,kind)
@@ -35,7 +40,8 @@ export function Postcards({data,pictures,initial,community,permitted,action}:Pro
       const projection={year:data.year,period:data.period}
       if(item.id==='L09'){
         if(source.id!=='L09'||source.days!==item.days||source.support!==item.support)throw Error()
-        const trades=new Set(raw.tradeDates),support=new Set(raw.supportDates)
+        const fallback=data.scenes.find(s=>s.id==='L02')?.dates
+        const trades=new Set(raw.tradeDates??(!item.support?fallback:undefined)),support=new Set(raw.supportDates)
         const days=new Set([...trades,...support])
         const grid=days.size===item.days?Array.from({length:(data.end-data.start)/86400000},(_,i)=>{
           const d=new Date(data.start+i*86400000).toISOString().slice(0,10)
@@ -59,13 +65,14 @@ export function Postcards({data,pictures,initial,community,permitted,action}:Pro
       void load().catch(()=>{if(live)fail(true)})
     })
     return ()=>{live=false}
-  },[kind,data,pictures,action,permitted,attempt])
+  },[kind,data,pictures,action,permitted,attempt,ranking])
   const options:[Format,string][]=[]
   const has=(id:Kind)=>data.scenes.some(s=>s.id===id)
   if(has('L09'))options.push(['L09','Мой год'])
   if(calendar)options.push(['days','Дни'])
   if(has('L12'))options.push(['L12','Покупка'])
   if(has('L16'))options.push(['L16','Продажа'])
+  if(ranking)options.push(['L07',ranking.rows.length===5?'Пятёрка':'Сделки'])
   return <>
     {options.length>1&&<Switch label="Открытки" value={format} options={options} choose={next=>{
       if((next==='days'?'L09':next)!==kind){update(undefined);fail(false)}

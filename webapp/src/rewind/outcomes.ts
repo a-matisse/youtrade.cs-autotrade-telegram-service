@@ -32,7 +32,7 @@ export function familyFor(s:Raw,gain=false,pictures?:Pictures){
       profits.reduce((a,b)=>a+b,0n)!==plus||losses.reduce((a,b)=>a+b,0n)!==minus)return
     results=rows
   }
-  return {...image,key,name:s.name,units,total,plus,minus,positive,negative,flat,results,
+  return {...image,key,name:s.name,units,total,observedOnly:s.observedOnly===true,plus,minus,positive,negative,flat,results,
     journey:s.includesL08e===true,buy:s.includesL12===true,sale:s.includesL16===true}
 }
 export type FamilyData=NonNullable<ReturnType<typeof familyFor>>
@@ -58,6 +58,6 @@ export function podiumFor(s:Raw,pictures?:Pictures){
     prior=profit
     sum+=profit
   }
-  if(total===sum)return {rows,total}
+  if(total===sum)return {rows,total,observedOnly:s.observedOnly===true}
 }
 export type PodiumData=NonNullable<ReturnType<typeof podiumFor>>

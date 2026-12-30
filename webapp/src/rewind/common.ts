@@ -134,13 +134,14 @@ export function revealedMonths(answer:unknown,period:WindowUTC,pictures?:Picture
 }
 
 const natural=(n:unknown):n is number=>n===0||positive(n)
-export type PeakHour={start:number;units:number;minutes?:number[]}
+export type PeakHour={observedOnly?:boolean;start:number;units:number;minutes?:number[]}
 
 function peakHour(s:Row,{start,stop}:WindowUTC):PeakHour|undefined{
   if(typeof s.startUtc!=='string'||!/^2026-\d\d-\d\dT\d\d:00:00Z$/.test(s.startUtc)||!positive(s.units)||s.units<10)return
   const at=Date.parse(s.startUtc)
   if(!Number.isFinite(at)||at<start||at+3600000>stop||new Date(at).toISOString()!==s.startUtc.slice(0,-1)+'.000Z')return
   const peak:PeakHour={start:at,units:s.units}
+  if(s.scope==='OBSERVED')peak.observedOnly=true
   const list=s.minutes
   if(Array.isArray(list)&&list.length===60&&list.every(natural)&&list.reduce((a,b)=>a+b,0)===s.units)
     peak.minutes=list

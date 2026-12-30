@@ -33,14 +33,20 @@ export async function storyReady(api:Stories,guest:boolean){
   return ready?.state==='READY'&&(guest?ready.scope==='guest':ready.private===true)
 }
 
+function generation(body:unknown){
+  const n=(body as {generation?:unknown})?.generation
+  return typeof n==='number'&&Number.isSafeInteger(n)&&n>0?n:undefined
+}
+
 export async function readCommon(api:Stories){
   if(!await storyReady(api,true))throw new ApiError(404,'Нет выпуска')
   const {body,view}=await api.open()
   const community=commonProjection(body,await readPictures(body))
   if(!community||(body as {edition?:string}).edition!==api.edition)throw new ApiError(404,'Нет сцен')
-  return {community,view}
+  return {community,view,generation:generation(body)}
 }
 
+export type Owner=Awaited<ReturnType<typeof readStory>>['owner']
 export async function readStory(api:Stories){
   if(!await storyReady(api,false))throw new ApiError(404,'Нет выпуска')
   const {body,view}=await api.open()
@@ -48,5 +54,9 @@ export async function readStory(api:Stories){
   const data=project(body,api.edition,true,pictures)
   if(!data)throw new ApiError(404,'Нет сцен')
   // The guest Reader opens a separate view. Keep the private annotation on its own response.
-  return {data,view,pictures,matchedCategories:privateMatches(body,api.edition)}
+  const owner=(body as {kind?:unknown}).kind==='private'?{
+    edition:api.edition,generation:generation(body),start:data.start,end:data.end,
+    rows:data.scenes.find(s=>s.id==='L03')?.rows,matchedCategories:privateMatches(body,api.edition),
+  }:undefined
+  return {data,view,pictures,owner}
 }

@@ -41,7 +41,7 @@ const cdn=/^https:\/\/(?:community[.]akamai[.]steamstatic[.]com|cdn[.]steamstati
 type Row=Record<string,unknown>
 const row=(v:unknown):v is Row=>!!v&&typeof v==='object'&&!Array.isArray(v)
 
-async function decode(id:string,name:string,url:unknown):Promise<Skin|undefined>{
+async function decode(id:string,name:string,url:unknown,verified:()=>void):Promise<Skin|undefined>{
   if(typeof url!=='string')return
   try{
     const remote=url.startsWith('https://')
@@ -57,6 +57,7 @@ async function decode(id:string,name:string,url:unknown):Promise<Skin|undefined>
     }
     const hash=await crypto.subtle.digest('SHA-256',bytes)
     if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==id)return
+    verified()
     const image=new Image()
     if(remote){
       const signal=AbortSignal.timeout(6500)
@@ -122,11 +123,13 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
   if(!row(body))return pictures
   const images=row(body.images)?body.images:{}
   const names=new Map<string,string>()
-  function include(list:unknown){
+  const fallback=new Set<string>()
+  function include(list:unknown,allowNeutral=false){
     if(!Array.isArray(list))return
     for(const item of list){
       if(!row(item)||typeof item.render!=='string'||!digest.test(item.render))continue
       const {render,name}=item
+      if(allowNeutral)fallback.add(render)
       const bound=known?.get(render)?.name
       if(bound&&bound!==name)continue
       const valid=typeof name==='string'&&name.length<=200&&name.trim()
@@ -140,29 +143,48 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
   for(const s of scenes){
     if(!row(s))continue
     if(s.type==='G01'||s.type==='L04'||s.type==='L08f'){
-      if(Array.isArray(s.options)&&s.options.length<=3)include(s.options)
+      if(Array.isArray(s.options)&&s.options.length<=3)include(s.options,s.type!=='G01')
       if(s.type==='G01'&&!hidden)include(s.reach)
     }
     if(s.type==='L08a')include([s.example])
-    if(s.type==='L07'&&Array.isArray(s.rows)&&s.rows.length<=5)include(s.rows)
-    if(s.type==='L01'&&action&&kind==='L01')include([s])
-    if(typeof s.type==='string'&&['L12','L16','L17','L08c','L18','L08e','L05','L06'].includes(s.type))include([s])
+    if(s.type==='L07'&&Array.isArray(s.rows)&&s.rows.length<=5)include(s.rows,true)
+    if(s.type==='L01'&&action&&kind==='L01')include([s],true)
+    if(typeof s.type==='string'&&['L12','L16','L17','L08c','L18','L08e','L05','L06'].includes(s.type))include([s],true)
     if(s.type==='G06'&&Array.isArray(s.items)&&s.items.length<=5)include(s.items)
-    if(!hidden&&s.type==='G05'&&row(s.months))Object.values(s.months).forEach(include)
+    if(!hidden&&s.type==='G05'&&row(s.months))Object.values(s.months).forEach(list=>include(list))
   }
   await Promise.all([...names].map(async ([id,name])=>{
     if(!name)return
     const cached=known?.get(id)
-    const skin=cached&&(images[id]===undefined||cached.url===images[id]||typeof images[id]==='string'&&images[id].startsWith('https://'))?cached:await decode(id,name,images[id])
+    let verified=false
+    const skin=cached&&(images[id]===undefined||cached.url===images[id]||typeof images[id]==='string'&&images[id].startsWith('https://'))?cached:await decode(id,name,images[id],()=>{verified=true})
     if(skin)pictures.set(id,skin)
+    else if(verified&&fallback.has(id)){
+      // Retain the server's item key and name when only the pixels were lost.
+      // No failed source URL or bytes ever reach the renderer.
+      const placeholder=privatePortrait('neutral',name)?.skin
+      if(placeholder)pictures.set(id,{...placeholder,id})
+    }
   }))
   return pictures
 }
 
 // Keep the verified portrait next to its key for the lifetime of this view.
 export function pictureFor(item:Row,pictures?:Pictures){
-  const ref=typeof item.name==='string'&&portrait(item.render,item.name,pictures)
+  const ref=typeof item.name==='string'&&privatePortrait(item.render,item.name,pictures)
   if(ref)return {key:ref.local??ref.id,...(ref.skin?{skin:ref.skin}:{})}
+}
+
+export function privatePortrait(render:unknown,name:string,pictures?:Pictures):PortraitRef|undefined{
+  if(render==='neutral'&&name.trim()&&name.length<=200){
+    const id='neutral-'+name
+    // A generic wrapped parcel keeps the layout and reveal without suggesting a different item.
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">'+
+      '<path fill="#d9a954" d="M48 65h144v105H48z"/><path fill="#ffe5a7" d="M38 48h164v35H38z"/>'+
+      '<path fill="none" stroke="#bf4147" stroke-width="13" d="M120 170V48C55 48 75-29 120 48C165-29 185 48 120 48Z"/></svg>'
+    return {id,name,skin:{id,name,url:'data:image/svg+xml,'+encodeURIComponent(svg),box:[240,180],image:[240,180,0,0]}}
+  }
+  return portrait(render,name,pictures)
 }
 
 export function portrait(render:unknown,name:string,pictures?:Pictures):PortraitRef|undefined{

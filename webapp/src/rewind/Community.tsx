@@ -64,7 +64,7 @@ export function bargainSlide(data:Negotiation,example=false):Slide{
 
 export function peakSlide(data:PeakHour,until:number,items:Skin[]=[]):Slide{
   return {id:'G12',timed:true,endAt:12500,settle:9600,replay:true,
-    detail:{title:'Как считали',body:<p>Мы сравнили количество подтверждённых продаж за каждый календарный час и нашли самый насыщенный. Время указано по UTC.</p>},
+    detail:{title:'Как считали',body:<p>{data.observedOnly?'Сравнили продажи, попавшие в историю за полные календарные часы. История может быть неполной.':'Мы сравнили количество подтверждённых продаж за каждый календарный час и нашли самый насыщенный.'} Время указано по UTC.</p>},
     render:t=><Peak data={data} until={until} transfer={t.previous==='G09'&&!t.reduced} items={items}/>}
 }
 

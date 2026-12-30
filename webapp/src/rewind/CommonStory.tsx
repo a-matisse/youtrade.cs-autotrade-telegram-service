@@ -8,7 +8,8 @@ import {Scale} from './Scenes'
 import {Lights} from './Winter'
 import {revealRanking,revealedMonths,type Common,type Ranking} from './common'
 
-export function CommonStory({data,action,close,alternate}:{alternate?:React.ReactNode;data:Common;action:(kind:string,choice:number|null)=>Promise<unknown>;close:()=>void}){
+import type {Owner} from './bridge'
+export function CommonStory({data,action,close,alternate,owner}:{owner?:Owner;alternate?:React.ReactNode;data:Common;action:(kind:string,choice:number|null)=>Promise<unknown>;close:()=>void}){
   const [index,go]=useState(0)
   const [answer,set]=useState<{value:string;ranking:Ranking;months?:Common['months']}>()
   const request=useRef(false)
@@ -39,13 +40,14 @@ export function CommonStory({data,action,close,alternate}:{alternate?:React.Reac
   })
   const amounts=data.amounts
   if(amounts){
+    const own=owner?.rows?.find(r=>r.units<=(amounts[r.side]?.units??0))
     const leaders=q?.options.filter(o=>o.leader)??[]
     const leader=leaders.length===1?leaders[0]:undefined
     const lead=amounts.buy&&leader?.count&&leader.count<=amounts.buy.units?{id:leader.id,count:leader.count}:undefined
     const art={buy:q&&!q.quiz?[...q.options].sort((a,b)=>Number(b.leader)-Number(a.leader)):[],sell:[]}
     slides.push({id:'G04',timed:true,replay:true,
       detail:{title:'Как считали',body:<p>{data.period}. Учитываем каждую сторону один раз по дате исполнения. Проданные предметы могли быть куплены раньше.</p>},
-      render:t=><Scale {...{amounts,lead,art}} comparable previous={t.previous} reduced={t.reduced}/>})
+      render:t=><Scale {...{amounts,lead,art}} own={own?.side} mine={own?.units} comparable previous={t.previous} reduced={t.reduced}/>})
   }
   if(data.calendar)slides.push(calendarSlide(data.calendar))
   if(data.night)slides.push(nightSlide(data.night))
@@ -55,7 +57,7 @@ export function CommonStory({data,action,close,alternate}:{alternate?:React.Reac
   if(data.bargain)slides.push(bargainSlide(data.bargain))
   if(data.holding)slides.push(timeSlide(data.holding,data.period))
   if(data.peak)slides.push(peakSlide(data.peak,data.window.stop,data.inventory?.items.map(candidateSkin)))
-  if(data.inventory)slides.push(bagSlide(data.inventory))
+  if(data.inventory)slides.push(bagSlide(data.inventory,owner?.matchedCategories))
   if(data.result)slides.push(resultSlide(data.result))
   if(slides.length)slides.push(epilogueSlide())
   return <Player title="Rewind 2026" label="Год в Y.CS" period={data.period} decoration={<Lights/>}

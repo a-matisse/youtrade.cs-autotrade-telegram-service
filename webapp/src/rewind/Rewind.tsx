@@ -99,7 +99,7 @@ function Cabinet({guest,winter,setHeaderExtras}:{guest:Stories;winter:ReturnType
     return ()=>setHeaderExtras(undefined)
   },[starting,showYear,setHeaderExtras])
   if(starting)return <SessionLoading/>
-  return <Entries {...{personal,common,winter,inSeason,gift}} mine={mine===true} statusOnly={!receiving}/>
+  return <Entries {...{guest,personal,common,winter,inSeason,gift}} mine={mine===true} statusOnly={!receiving}/>
 }
 
 function YearLink(){
@@ -107,7 +107,8 @@ function YearLink(){
   return hidden?null:<SiteLink className="site-control site-control--quiet" href="/rewind">Год в Y.CS</SiteLink>
 }
 
-function Entries({personal,mine,common,winter,inSeason,gift,statusOnly}:{
+function Entries({guest,personal,mine,common,winter,inSeason,gift,statusOnly}:{
+  guest:Stories;
   personal:Stories;mine:boolean;common:boolean;winter:ReturnType<typeof useWinter>
   inSeason:boolean;gift?:Slide;statusOnly:boolean
 }){
@@ -132,7 +133,7 @@ function Entries({personal,mine,common,winter,inSeason,gift,statusOnly}:{
       {own&&<Button kind="solid" onClick={open}>Мой год</Button>}
       {community&&<Button onClick={community}>Год в Y.CS</Button>}
     </article></Modal>}
-    {screen==='story'&&own&&<Reader api={personal} login={()=>navigate('/auth')} {...{close,gift,community}}/>}
+    {screen==='story'&&own&&<Reader api={personal} commonApi={guest} login={()=>navigate('/auth')} {...{close,gift,community}}/>}
     {screen==='gift'&&gift&&<Player title="Rewind 2026" label="Подарок" period="Y.CS" index={0}
       decoration={<Lights/>} slides={[gift]} go={close} {...{close,community}}/>}
   </>

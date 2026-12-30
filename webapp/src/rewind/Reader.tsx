@@ -6,11 +6,13 @@ import {readPictures} from './catalog'
 import {Story} from './Story'
 import type {Slide} from './Player'
 import {CommonStory} from './CommonStory'
-import {readCommon,readStory,type Stories} from './bridge'
+import {readCommon,readStory,type Owner,type Stories} from './bridge'
 
-export function Reader({api,close,login,guest=false,gift,community,alternate}:{
+export function Reader({api,close,login,guest=false,gift,community,alternate,commonApi,owner}:{
+  commonApi?:Stories;owner?:Owner
   gift?:Slide;community?:()=>void;alternate?:React.ReactNode;guest?:boolean;api:Stories;close:()=>void;login:()=>void}){
   const [current,set]=useState<Awaited<ReturnType<typeof readStory|typeof readCommon>>>()
+  const [comparing,compare]=useState(false)
   const [status,fail]=useState(0)
   const version=useRef(0)
   const retried=useRef(false)
@@ -66,8 +68,16 @@ export function Reader({api,close,login,guest=false,gift,community,alternate}:{
       throw e
     }
   }
-  if(current&&'community' in current)return <CommonStory alternate={alternate} data={current.community} action={action} close={close}/>
-  return current?<Story pictures={current.pictures} gift={gift} community={community} data={current.data} action={action} close={close}/>:<main className="rw-guest" role="status">
+  if(current&&'community' in current){
+    const {window:period}=current.community
+    const same=owner&&owner.edition===api.edition&&current.generation!==undefined&&owner.generation===current.generation&&
+      owner.start===period.start&&owner.end===period.stop
+    return <CommonStory alternate={alternate} owner={same?owner:undefined} data={current.community} action={action} close={close}/>
+  }
+  // Only this in-cabinet transition pairs the two views. The public route never receives the owner.
+  const localComparison=commonApi&&community&&current?.owner
+  if(comparing&&localComparison)return <Reader guest api={commonApi} owner={localComparison} login={login} close={close}/>
+  return current?<Story pictures={current.pictures} gift={gift} community={localComparison?()=>compare(true):community} data={current.data} action={action} close={close}/>:<main className="rw-guest" role="status">
     <p>{!status?'Открываем итоги…':status===401?'Войдите, чтобы посмотреть итоги':status===409?'Просмотр устарел':'История пока недоступна'}</p>
     {status===401?<Button onClick={login}>Войти</Button>:status>=500||status===408?<Button onClick={open}>Повторить</Button>:null}
     <Button onClick={close}>Закрыть</Button>

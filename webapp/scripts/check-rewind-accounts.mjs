@@ -42,8 +42,41 @@ const html=`<html lang="ru"><head><meta charset="utf-8"></head><body><main></mai
       }}
     root.render(createElement(MemoryRouter,null,createElement(Reader,{api,key:'cards',community:()=>{}})))
   }
+  window.comparison=(generation,guest)=>{
+    const items=[
+      ['PISTOL','usp-s-kill-confirmed','USP-S | Kill Confirmed'],
+      ['RIFLE','ak-47-bloodsport','AK-47 | Bloodsport'],
+      ['SNIPER','awp-asiimov','AWP | Asiimov'],
+    ].map(([category,render,name])=>({category,render,name}))
+    const api={edition:open.edition,ready:async()=>({state:'READY',private:true}),
+      open:async()=>({body:{...open,generation:3,kind:'private',matchedCategories:['RIFLE'],
+        scenes:[{type:'L03',buy:{units:3}}]},view:'private'})}
+    const commonApi={edition:open.edition,ready:async()=>({state:'READY',scope:'guest'}),
+      open:async()=>({body:{...open,generation,matchedCategories:['RIFLE'],scenes:[
+        {type:'G04',buy:{units:54}},{type:'G06',items,pricedOnly:false}]},view:'public'})}
+    root.render(createElement(MemoryRouter,null,createElement(Reader,{key:generation+'-'+guest,
+      api:guest?commonApi:api,guest,commonApi,community:()=>{}})))
+  }
+  window.favourite=()=>{
+    const options=[{render:'neutral',name:'Скин без изображения'}]
+    const scenes=[{type:'L04',mode:'SINGLE',quiz:false,options},{type:'L14',familyCount:12}]
+    const api={edition:open.edition,ready:async()=>({state:'READY',private:true}),
+      open:async()=>({body:{...open,scenes},view:'test'}),
+      action:async()=>({type:'L04',choice:null,options:[{...options[0],units:8,leader:true}]})}
+    root.render(createElement(MemoryRouter,null,createElement(Reader,{api,key:'favorite'})))
+  }
+  window.personal=()=>{
+    const dates=['2026-02-02','2026-02-03']
+    const rows=[{slot:0,rank:1,profitUsd:'2',render:'neutral',name:'Скин без изображения'}]
+    const scenes=[{type:'L02',activeDays:2,dates,buyDates:dates.slice(0,1),sellDates:dates},
+      {type:'L07',observedOnly:true,totalUsd:'2',rows}]
+    const api={edition:open.edition,ready:async()=>({state:'READY',private:true}),
+      open:async()=>({body:{...open,scenes},view:'test'})}
+    root.render(createElement(MemoryRouter,null,createElement(Reader,{api,key:'personal'})))
+  }
   window.show=(accounts,basis)=>{
-    const scenes=[{type:'L08g',accounts,basis,longestFullDays:7,avatar:'https://invalid.test/photo'},{type:'L09',activeDays:2}]
+    const avatarUrls=accounts===12?['a','b'].map(x=>'https://avatars.steamstatic.com/'+x.repeat(40)+'_full.jpg'):[]
+    const scenes=[{type:'L08g',accounts,basis,avatarUrls,longestFullDays:7,avatar:'https://invalid.test/photo'},{type:'L09',activeDays:2}]
     const api={edition:open.edition,ready:async()=>({state:'READY',private:true}),
       open:async()=>({body:{...open,scenes},view:'test'})}
     root.render(createElement(MemoryRouter,null,createElement(Reader,{api,key:accounts+basis})))
@@ -75,7 +108,7 @@ try{
     await page.evaluate(([count,kind])=>window.show(count,kind),[n,basis])
     await page.waitForFunction(count=>document.querySelectorAll('.rw-account-icon').length===Math.min(count,48),n)
     await page.waitForFunction(()=>document.querySelector('.rw-account-icon svg use').getBBox().width>0)
-    assert.equal(await rail.locator('img,button').count(),0)
+    assert.equal(await rail.locator('img,button').count(),n===12?2:0)
     assert.equal(await rail.locator('.rw-account-icon b').last().innerText(),String(Math.min(n,48)))
     assert.equal(await page.locator('.rw-support strong').count(),basis==='SERVICE'?1:0)
     assert.ok(await rail.evaluate(el=>{
@@ -99,7 +132,17 @@ try{
   await page.setViewportSize({width:1280,height:800})
   await page.evaluate(()=>{document.documentElement.dataset.siteTheme='light'})
   await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.route('https://avatars.steamstatic.com/*',route=>{
+    if(route.request().headers().referer)errors.push('avatar referer')
+    return route.request().url().includes('/bbb')?route.abort():route.fulfill({contentType:'image/svg+xml',
+      body:'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle r="40" fill="blue"/></svg>'})
+  })
   await show(12)
+  await page.waitForFunction(()=>document.querySelector('.rw-avatars img')?.naturalWidth===40)
+  await rail.locator('img').last().waitFor({state:'hidden'})
+  await page.waitForFunction(()=>+document.querySelector('[data-scene=L08g]').dataset.clock>=1050)
+  const [x,ms]=await rail.evaluate(el=>[el.scrollLeft,+el.closest('[data-scene]').dataset.clock])
+  assert.ok(Math.abs(x-ms*.022)<2)
   await page.waitForFunction(()=>document.querySelector('.rw-avatars').scrollLeft>0)
   await rail.hover()
   await page.waitForSelector('[data-scene="L08g"][data-paused=true]')
@@ -137,8 +180,32 @@ try{
   await page.waitForSelector('canvas.rw-poster[aria-busy=false]')
   await page.evaluate(()=>window.dispatchEvent(new Event('youtrade:logout')))
   await page.locator('.rw-poster').waitFor({state:'detached'})
+  await page.evaluate(()=>window.personal())
+  await button('Покупки').click()
+  assert.match(await page.locator('.rw-copy h2').innerText(),/1\s+день покупок/)
+  await button('Продажи').click()
+  assert.match(await page.locator('.rw-copy h2').innerText(),/2\s+дня продаж/)
+  await button('Далее').click()
+  await button('Открытка').click()
+  await page.waitForSelector('canvas.rw-poster[aria-busy=false]')
+  await Promise.all([page.waitForEvent('download'),button('Сохранить PNG').click()])
+  await page.evaluate(()=>window.favourite())
+  await button('Показать итог').click()
+  await page.waitForFunction(()=>document.querySelector('.rw-quiz img')?.naturalWidth===240)
+  await button('Далее').click()
+  await page.getByText('Одним любимчиком дело не ограничилось').waitFor()
+  for(const [generation,guest] of [[3,false],[4,false],[3,true]]){
+    const expected=generation===3&&!guest?1:0
+    await page.evaluate(([n,g])=>window.comparison(n,g),[generation,guest])
+    if(!guest)await button('Год в Y.CS').click()
+    await page.waitForSelector('[data-scene=G04]')
+    assert.equal(await page.locator('.rw-volume>p').count(),expected)
+    await button('Далее').click()
+    await page.waitForSelector('[data-scene=G06]')
+    assert.equal(await page.locator('.rw-taste').count(),expected)
+  }
   assert.deepEqual(errors,[])
-  console.log('Steam account icons and four private PNG formats passed')
+  console.log('Steam avatars, calendar, favourite, private comparisons and ranking plus four PNG formats passed')
 }finally{
   await browser?.close()
   await server.close()
