@@ -116,12 +116,14 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
   }else if(award&&skin&&shape){
     const tone=sale?'ice':'pearl'
     text(award.title,392,114,tone)
-    text(award.tied?'Совместный рекорд':(award.dateLabel??date(award.day)+' 2026 года'),498,58,sale?'ice':'ribbon')
+    const label=award.dateLabel??date(award.day)+' 2026 года'
+    const scope=projection&&award.range
+    text(scope??(award.tied?'Совместный рекорд':label),498,58,sale?'ice':'ribbon')
     glow(540,920,530,sale?'sale':'buy',.48)
     drawAward(c,shape)
     text(skin.name,1390,80)
     text(money(award.price),1600,158,tone)
-    if(award.tied)text((award.dateLabel??date(award.day)+' 2026 года'),1710,54)
+    if(scope||award.tied)text((scope&&award.tied?'Совместный рекорд · ':'')+label,1710,54)
   }else if(item&&skin&&record&&shape){
     const tone=record==='talon'?'sale':'gold'
     text(records[record]==='Любимчик'?titles.skin:records[record],497,107,'gold')

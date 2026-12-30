@@ -1,6 +1,6 @@
 import {presentHolding,utcDate} from './saleTime.ts'
 import {monthly,type Inventory} from './highlights.ts'
-import type {MonthData,PeakData} from './TradingCards'
+import type {MonthData,PeakData,TradeRow} from './TradingCards'
 import type {Negotiation} from './sequence'
 import type {Side} from './model'
 
@@ -21,7 +21,6 @@ export function holdingProjection(s:Dict,allowed:boolean,pictures?:Pictures){
     matchesBuy:s.sameAsL12===true,matchesSale:s.sameAsL16===true},allowed)
 }
 
-type Row={side:Side;units:number;price?:number}
 type Scene=
   |{id:'L08e';path:JourneyData}
   |{id:'L05'|'L06';loss:FamilyData}
@@ -37,7 +36,7 @@ type Scene=
   |{id:'L08b';night:number;auto?:number}
   |{id:'L08d';deal:Negotiation}
   |{id:'L08c'|'L18';seconds:number;skin?:{key:string;name:string;skin?:import('./model').Skin};record:boolean;tied:boolean}
-  |{id:'L03';rows:Row[]}
+  |{id:'L03';rows:TradeRow[]}
   |{id:'L17';held:NonNullable<ReturnType<typeof holdingProjection>>}
   |{id:'L04'|'L08f';quiz:boolean;slots:(PortraitRef&{render:string})[]}
 
@@ -70,10 +69,18 @@ export function journeyFor(s:Dict,start:number,end:number,pictures?:Pictures){
 
 export const lossFor=familyFor
 
-function row(side:Side,v:unknown):Row[]{
+function row(side:Side,v:unknown):TradeRow[]{
   if(!object(v)||!count(v.units))return []
-  const price=typeof v.totalUsd==='string'&&/^\d+(\.\d{1,15})?$/.test(v.totalUsd)?Number(v.totalUsd):v.totalUsd
-  return [{side,units:v.units,price:typeof price==='number'&&Number.isFinite(price)&&price>=0&&price*100<=Number.MAX_SAFE_INTEGER?price:undefined}]
+  const amount=(value:unknown)=>{
+    const n=typeof value==='string'&&/^\d+(\.\d{1,15})?$/.test(value)?Number(value):value
+    return typeof n==='number'&&n>=0&&n*100<=Number.MAX_SAFE_INTEGER?n:undefined
+  }
+  const result:TradeRow={side,units:v.units,price:amount(v.totalUsd)}
+  if(v.totalUsd===null&&count(v.priced)&&v.priced<v.units&&typeof v.knownUsd==='string'){
+    const usd=amount(v.knownUsd)
+    if(usd!==undefined)result.subtotal={units:v.priced,usd}
+  }
+  return [result]
 }
 
 export type ProjectedAward=NonNullable<import('./access').Edition['award']>&{skin?:import('./model').Skin}
@@ -84,7 +91,10 @@ function award(s:Dict,start:number,end:number,pictures?:Pictures):ProjectedAward
     s.name.length>200||!count(s.tied)||utcDate(s.date)<start||utcDate(s.date)>=end)return
   const side=s.type==='L12'?'buy':'sell'
   const dateLabel=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(utcDate(s.date))
-  return {side,render,skin:image?.skin,price,day:0,dateLabel,name:s.name,tied:s.tied>1,title:side==='buy'?'Покупка года':'Продажа года',range:undefined}
+  if(s.observedOnly!==undefined&&typeof s.observedOnly!=='boolean')return
+  const title=s.observedOnly?(side==='buy'?'Самая дорогая покупка':'Самая крупная продажа'):(side==='buy'?'Покупка года':'Продажа года')
+  return {side,render,skin:image?.skin,price,day:0,dateLabel,name:s.name,tied:s.tied>1,title,
+    range:s.observedOnly?'Среди сделок с известной ценой':undefined}
 }
 
 export function answerCounts(body:unknown,kind:string,choice:number|null,slots:{name:string;render:string}[]){
@@ -235,11 +245,16 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
       }
       case 'L08a':{
         const v=s.example
-        if(!count(s.count)||!object(v)||scenes.some(x=>x.id==='L08d'))break
-        const image=pictureFor(v,pictures),render=image?.key,ask=cents(v.ask),paid=cents(v.paid),delta=cents(v.signedUsd)
-        if(!render||!v.name||typeof v.name!=='string'||ask===undefined||paid===undefined||
-          ask<=0||paid<=0||delta!==ask-paid)break
+        if(!count(s.count)||scenes.some(x=>x.id==='L08d'))break
         const sum=s.fullSaving===true?cents(s.signedUsd):undefined
+        const image=object(v)?pictureFor(v,pictures):undefined,render=image?.key
+        if(!render||!object(v)){
+          if(s.showAggregate===true)scenes.push({id:'L08d',deal:{count:s.count,sum,known:sum===undefined?0:s.count,others:[],example:undefined}})
+          break
+        }
+        const ask=cents(v.ask),paid=cents(v.paid),delta=cents(v.signedUsd)
+        if(!v.name||typeof v.name!=='string'||ask===undefined||paid===undefined||
+          ask<=0||paid<=0||delta!==ask-paid)break
         const initial=cents(v.initialOfferUsd)
         const offer=initial&&initial>0&&(v.counter===true?initial<paid:initial===paid)?initial:undefined
         const example={offer,id:'example',kind:'bargain' as const,render,skin:image?.skin,name:v.name,ask,paid,delta,counter:v.counter===true?paid:undefined}

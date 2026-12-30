@@ -83,7 +83,7 @@ export function summarizeDeals(input:Deal[]){
   if(!rows.length)return
   const known=rows.filter(r=>r.ask!==undefined).map(r=>({...r,delta:r.ask!-r.paid}))
   const example=known.filter(r=>r.render&&r.delta>0).sort((a,b)=>
-    Number(b.counter===b.paid)-Number(a.counter===a.paid)||a.delta-b.delta||a.id.localeCompare(b.id))[0]
+    Number(b.counter===b.paid)-Number(a.counter===a.paid)||a.delta-b.delta||a.id.localeCompare(b.id)).at(0)
   const sum=known.length?known.reduce((v,r)=>v+r.delta,0):undefined
   return {example,known:known.length,count:rows.length,sum,others:[...new Set(rows.flatMap(r=>
     r.render&&r.render!==example?.render?[r.render]:[]))].slice(0,3)}

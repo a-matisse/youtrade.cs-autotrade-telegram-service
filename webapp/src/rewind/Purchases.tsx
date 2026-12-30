@@ -336,7 +336,7 @@ export function Bargain({time,data,memory}:{time:Playback;data:Negotiation;memor
         <Render skin={d.skin??(d.name?{...skins[d.render!],name:d.name}:skins[d.render!])}/>
         <figcaption>{d.name??skins[d.render!].name}</figcaption>
       </figure>}
-      {!d&&<p>{sum===undefined?'Покупки через Bargain':count===1?'Исходная цена минус сумма выкупа.':'Сравнили исходные цены и суммы выкупа.'}</p>}
+      {!d&&sum!==undefined&&<p>{count===1?'Исходная цена минус сумма выкупа.':'Сравнили исходные цены и суммы выкупа.'}</p>}
     </div>
     <div className="rw-talk">
       {d&&<ol aria-hidden={final} aria-live="polite" style={{'--rows':counter?4:d.offer===undefined?2:3} as React.CSSProperties}>

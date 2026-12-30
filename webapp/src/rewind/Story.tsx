@@ -38,7 +38,7 @@ function YearActivity({start,end,dates,streak,ms}:{start:number;end:number;dates
     const t=january+day*i
     return t<start?null:Number(active.has(t))
   })
-  const label=(i:number)=>date(i)+(values[i]?' · День со сделками':' · Без сделок')
+  const label=(i:number)=>date(i)+(values[i]?' · День со сделками':'')
   const progress=calendarProgress(ms,340,1720)
   useCalendarFill(grid,values,progress<1,340,1720,n=>{
     heading.current!.querySelector('span')!.textContent=String(n)
@@ -54,7 +54,7 @@ function YearActivity({start,end,dates,streak,ms}:{start:number;end:number;dates
       <small>Каждая клетка — один день по UTC</small>
       <DayGrid presence values={values} day={focus} setDay={select} label={label} peaks={[]} runs={[]}
         thresholds={[0,0,1]} end={Math.floor(progress*values.length)} seed={progress<1?seed:undefined}/>
-      <div className="rw-legend"><span><i data-level="3"/>Дни со сделками</span><span><i data-level="0"/>Без сделок</span></div>
+      <div className="rw-legend"><span><i data-level="3"/>Дни со сделками</span></div>
       <strong aria-live="polite">{label(focus)}</strong>
     </div>
   </>
@@ -125,7 +125,7 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
   const calendar=data.scenes.find(s=>s.id==='L02')
   const slides=(answers.L08f?.scenes??answers.L04?.scenes??data.scenes).map((s):Slide=>{
     const id=s.id
-    const note=id==='L02'?'День с покупками и продажами входит в общий итог один раз. Даты указаны по UTC.':notes[id]
+    const note=id==='L02'?'В серию входят дни подряд с подтверждёнными сделками. День с покупками и продажами учитываем один раз по UTC.':notes[id]
     const common={id,detail:note?{title:'Как считали',body:<p>{note}</p>}:undefined}
     switch(s.id){
       case 'L01':return {id,manual:true,timed:!!first,intro:first&&data.year===2026?coverDuration:undefined,render:t=>{
@@ -159,7 +159,8 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
           const exported=project({edition:'export',state:'READY',period:raw.period,scenes:[body]},'export',true,images)
           const item=exported?.scenes[0]
           if(!exported||exported.start!==data.start||exported.end!==data.end||!item||item.id!==id)return
-          if('award' in s&&(!('award' in item)||item.award.render!==s.award.render||item.award.name!==s.award.name))return
+          if('award' in s&&(!('award' in item)||item.award.render!==s.award.render||item.award.name!==s.award.name||
+            item.award.range!==s.award.range||item.award.price!==s.award.price))return
           const projection={year:exported.year,period:exported.period,days:item.id==='L09'?item.days:undefined,
             support:item.id==='L09'&&item.support}
           const award='award' in item?item.award:undefined
@@ -170,11 +171,12 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
           <h2>{s.support?'Мои дни в Y.CS':'Ваш '+data.year+'‑й на память'}</h2>
           <p>{s.days} {dayWord(s.days)} {s.support?'вместе с Y.CS':'торгов'}</p><Button kind="accent" onClick={()=>preview(t.show)}>Создать открытку</Button></div>}
         const sale=id==='L16'
-        return {...common,timed:true,replay:true,lights:ms=>Math.min(1,ms/900),
+        const detail=s.award.range?{title:'Как считали',body:<p>Сравнили цены отдельных предметов по подтверждённым {sale?'продажам':'покупкам'} с известной ценой.</p>}:common.detail
+        return {...common,detail,timed:true,replay:true,lights:ms=>Math.min(1,ms/900),
           cues:[purchaseStage.reveal,purchaseStage.caption,purchaseStage.price+400,3950],
           render:t=><Award time={t} award={s.award} long={false} preview={()=>preview(t.show)}
-            intro={viewed.current.buy?'У этого года есть ещё один победитель':'Ваша самая крупная продажа'}
-            recognition={sale&&viewed.current.buy&&s.sameInstance} seen={()=>{viewed.current[sale?'sale':'buy']=true}}/>}
+            intro={s.award.range?'Среди продаж с известной ценой…':viewed.current.buy?'У этого года есть ещё один победитель':'Ваша самая крупная продажа'}
+            recognition={sale&&!s.award.range&&viewed.current.buy&&s.sameInstance} seen={()=>{viewed.current[sale?'sale':'buy']=true}}/>}
       }
       case 'L02':return {...common,settle:2320,timed:true,render:t=>data.year===2026&&data.end<=Date.UTC(2027,0,1)?
         <YearActivity start={data.start} end={data.end} dates={s.dates} streak={s.streak} ms={t.ms}/>:<Activity start={data.start} end={data.end} dates={s.dates} streak={s.streak}/>}
@@ -196,8 +198,8 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
       case 'L08e':return journeySlide(s.path,memory)
       case 'L05':case 'L06':{
         const leader=answers.L04?.linked?.includes(id)
-        const award=s.loss.buy&&viewed.current.buy?'А покупка года себя оправдала':
-          s.loss.sale&&viewed.current.sale?'Помните вашу продажу года?':undefined
+        const award=s.loss.buy&&viewed.current.buy?'А эта покупка себя оправдала':
+          s.loss.sale&&viewed.current.sale?'Помните эту продажу?':undefined
         return familySlide(s.loss,memory,leader,award)
       }
       case 'L07':return podiumSlide(s.podium,memory)
@@ -220,7 +222,7 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
           </div>}
         }
         return {...common,quiz:true,manual:!result,response:{value:result?.value,save:respond},
-          render:t=><Quiz personal double={viewed.current.sale&&result?.double} sales={id==='L08f'} reduced={t.reduced} choice={result?.value} answer={t.answer}
+          render:t=><Quiz personal double={viewed.current.sale&&result?.double&&!data.scenes.some(x=>x.id==='L16'&&x.award.range)} sales={id==='L08f'} reduced={t.reduced} choice={result?.value} answer={t.answer}
             options={s.slots.map((item,i)=>({skin:candidateSkin(item),count:result?.counts[i],note:result?.first===i&&first?.key===item.id?'А с него всё начиналось!':undefined}))}/>}
       }
     }

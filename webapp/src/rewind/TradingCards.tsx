@@ -22,7 +22,7 @@ export function Totals({data}:{data:Edition}){
     rows={data.sides.map(side=>({side,units:data.trading[side].total,price:data.prices[side]?data.money[side].total:undefined,items:data.examples[side]}))}/>
 }
 
-export type TradeRow={side:Side;units:number;price?:number;items?:string[]}
+export type TradeRow={side:Side;units:number;price?:number;subtotal?:{units:number;usd:number};items?:string[]}
 export function TradeTotals({rows,days,continuation}:{rows:TradeRow[];days?:number;continuation:boolean}){
   const sides=rows.map(r=>r.side)
   const root=useRef<HTMLDivElement>(null)
@@ -47,14 +47,17 @@ export function TradeTotals({rows,days,continuation}:{rows:TradeRow[];days?:numb
       <h2>{!continuation?'Ваши сделки за год':sides.length>1?'И за это время вы успели…':'За это время вы успели…'}</h2>
     </div>
     {sides.map((s,index)=>{
-      const {price,units,items=[]}=rows[index],buy=s==='buy'
+      const {price,units,subtotal,items=[]}=rows[index],buy=s==='buy'
       const start=index*1800
-      const priced=price!==undefined
+      const amount=price??subtotal?.usd
       const noun=unit(units,'предмет','предмета','предметов')
       return <div key={s} className="rw-trade" data-side={s}>
         <div>
-          <p data-quantity={!priced}>{buy?'Купить':index?'И продать':'Продать'} <b>{units<10?units:<Counter items value={units} start={start} duration={1150}/>} {noun}</b>{priced&&' на'}</p>
-          {priced?<div className="rw-price"><Counter value={price} fixed start={start+820} duration={720}/></div>:null}
+          <p data-quantity={amount===undefined}>{buy?'Купить':index?'И продать':'Продать'} <b>{units<10?units:<Counter items value={units} start={start} duration={1150}/>} {noun}</b>{price!==undefined&&' на'}</p>
+          {amount!==undefined&&<div className="rw-price">
+            {subtotal&&<small>Сумма за {number(subtotal.units)} из {number(units)}<br/></small>}
+            <Counter value={amount} fixed start={start+820} duration={720}/>
+          </div>}
         </div>
         {items.length>0&&<div className="rw-flight" aria-hidden="true">
           {items.slice(0,3).map((key,i)=>{
@@ -120,7 +123,7 @@ export function Peak({data,time,initial}:Props<PeakData>){
       <strong data-side={side} ref={heading}>
         <Counter items value={count} start={start} duration={1780}/> <span>{buy?purchaseWord(count):unit(count,'продажа','продажи','продаж')}</span>
       </strong>
-      <p>{tied?'Один из ваших самых активных дней':'За одни сутки. Ваш рекорд года.'}</p>
+      <p>{tied?'Один из ваших самых активных дней':'Больше всего за день по данным Y.CS'}</p>
       {comparison&&<small>В {comparison} {unit(comparison,'раз','раза','раз')} больше, чем в среднем за день с {buy?'покупками':'продажами'}</small>}
     </div>
     {items.length>0&&<Pile items={items} offset={start}/>}
@@ -205,7 +208,7 @@ export function Favourites({data,answered}:{data:Pick<Edition,'collection'|'cham
       {families&&families>1?<><h2>{together?'Одним любимчиком дело не ограничилось':'За это время вы купили…'}</h2>
         {together&&<p>За год вы купили</p>}
         <strong><Counter items value={families} start={0} duration={620}/> <span>{unit(families,'разный предмет','разных предмета','разных предметов')}</span></strong>
-      </>:<h2>{families===1?'Все покупки — одно семейство':'Ваш выбор оружия'}</h2>}
+      </>:<h2>{families===1?'Одно семейство в коллекции':'Ваш выбор оружия'}</h2>}
     </div>
     {leaders&&<div ref={art} className="rw-model">
       {single&&single.finishes.length>0&&<div className="rw-finishes" data-fade={single.finishes.length>1}>

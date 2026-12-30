@@ -31,7 +31,7 @@ export function Quiz({busy,outside,sales,double,range,title,subtitle,personal,re
       !choice?'Угадаете свой бестселлер?':double?'Дважды победитель!':
       choice==='skip'?options.length===2?'Ваш бестселлер':range?'Знакомьтесь, ваш бестселлер!':'Знакомьтесь, ваш бестселлер года!':
       correct?'Своих бестселлеров вы знаете!':'А вот и нет!'
-    description=solo?<><b>{leader.skin.name}</b><br/>{number(max)} {label} из {number(max)}</>:
+    description=solo?<><b>{leader.skin.name}</b><br/>{number(max)} {label}</>:
       tied?<>По <b>{number(max)}</b> {unit(max,'продаже','продажи','продаж')} у каждого лидера</>:
       !choice?<>Какой из этих скинов вы продали чаще всего?</>:
       double?<>Самая крупная продажа и ваш бестселлер {range?'за этот период':'года'}</>:

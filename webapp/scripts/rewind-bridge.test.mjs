@@ -25,6 +25,40 @@ test('check28 · route follows projection and unit count does not imply dollars'
   const scene={type:'L03',sell:{units:1,totalUsd:'0.00'},buy:null}
   assert.equal(project({...open,scenes:[{type:'L99'},scene]},'february',true).scenes[0].rows[0].price,0)
 })
+test('priced subtotal never replaces the full volume',()=>{
+  const row=sell=>project({...open,scenes:[{type:'L03',sell}]},open.edition,true).scenes[0].rows[0]
+  const partial={units:4,totalUsd:null,priced:3,knownUsd:'127.002'}
+  assert.deepEqual(row(partial),{side:'sell',units:4,price:undefined,subtotal:{units:3,usd:127.002}})
+  assert.equal(row({...partial,knownUsd:'0'}).subtotal.usd,0)
+  for(const invalid of [{priced:0},{priced:4},{priced:5},{priced:1.5},{knownUsd:'-1'},{knownUsd:null},{totalUsd:'130.00'}]){
+    assert.equal(row({...partial,...invalid}).subtotal,undefined)
+  }
+})
+test('verified peak, Steam subscription, postcard and aggregate coexist without a portrait',()=>{
+  const scenes=[
+    {type:'L08',sell:{units:3,dates:['2026-02-02'],comparison:[6,4]}},
+    {type:'L08a',count:10,showAggregate:true,example:null,fullSaving:false,signedUsd:null},
+    {type:'L08g',basis:'SERVICE',accounts:2,longestFullDays:10},
+    {type:'L09',activeDays:3,supportDays:13,sharedDays:2,togetherDays:14},
+  ]
+  const result=project({...open,scenes},open.edition,true).scenes
+  assert.deepEqual(result.map(s=>s.id),['L08','L08d','L08g','L09'])
+  assert.equal(result[0].data.peaks.sell.count,3)
+  assert.equal(result[1].deal.count,10)
+  assert.equal(result[1].deal.sum,undefined)
+  assert.equal(result[2].paid,10)
+  assert.equal(result[3].days,14)
+  assert.equal(project({...open,scenes:[{...scenes[1],showAggregate:false}]},open.edition,true),undefined)
+})
+test('record among priced items keeps its scope on open and export',()=>{
+  for(const type of ['L12','L16']){
+    const scene={type,name:item.name,render:item.render,priceUsd:'10.22',currency:'USD',date:'2026-02-15',tied:1}
+    const read=observedOnly=>project({...open,scenes:[{...scene,observedOnly}]},open.edition,true)?.scenes[0].award
+    assert.equal(read(true).range,'Среди сделок с известной ценой')
+    assert.equal(read(undefined).range,undefined)
+    assert.equal(read('false'),undefined)
+  }
+})
 test('L09 uses unique days and rejects inconsistent modern data without legacy fallback',()=>{
   const card=fields=>project({...open,scenes:[{type:'L09',...fields}]},open.edition,true)?.scenes[0]
   const both={activeDays:2,supportDays:2,sharedDays:1,togetherDays:3}
