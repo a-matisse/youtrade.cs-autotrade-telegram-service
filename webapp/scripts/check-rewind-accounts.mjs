@@ -167,7 +167,7 @@ const html=`<html lang="ru"><head><meta charset="utf-8"></head><body><main></mai
     const guest=mode.startsWith('guest')
     const options=['AWP | Year','P250 | Test','AK-47 | Tree'].map(name=>({name,render:'neutral'}))
     const scenes=guest?[{type:'G01',mode:'QUIZ',quiz:true,options}]:[
-      {type:'L01',neutral:false},
+      {type:'L01',neutral:['denied','withheld','generation'].includes(mode)},
       {type:'L04',mode:'SINGLE',quiz:false,options:options.slice(0,1)},
       {type:'L14',familyCount:17}]
     const api={edition:open.edition,ready:async()=>{
@@ -180,6 +180,7 @@ const html=`<html lang="ru"><head><meta charset="utf-8"></head><body><main></mai
       return {body:{...open,period,scenes,generation:1,kind:guest?'guest':'private'},view:'active'}
     },action:async(view,type,choice)=>{
       counts.action++
+      if(type==='L01'&&mode==='probe')return {type,name:'AWP | Year',render:'neutral',side:'BUY',date:'2026-02-14'}
       if(type==='L01')return new Promise((resolve,reject)=>{window.endFirst=()=>reject(new ApiError(503,'late'))})
       if(mode==='denied')throw new ApiError(403,'denied')
       if(mode==='withheld')return {state:'WITHHELD'}
@@ -331,6 +332,7 @@ try{
   for(const modern of [false,true]){
     await page.evaluate(v=>window.full(v),modern)
     await scene('L01')
+    assert.equal(await page.locator('.rw-nav').count(),0)
     assert.equal(await page.locator('.rw-progress i').count(),modern?17:15)
     await button('Смотреть итоги').click()
     await scene('L02')

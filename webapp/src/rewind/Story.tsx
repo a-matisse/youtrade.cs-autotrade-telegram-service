@@ -159,6 +159,7 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
   const [answers,save]=useState<Record<string,Answer>>({})
   const [memory]=useState<Memory>({})
   const busy=useRef<number>()
+  const [opening,setOpening]=useState(false)
   const [failed,fail]=useState<{id:string;choice:number|null}>()
   const active=useRef(0)
   const viewed=useRef({buy:false,sale:false})
@@ -167,6 +168,7 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
     const revision=active.current
     if(busy.current===revision||!permitted())return
     busy.current=revision
+    if(id==='L01')setOpening(true)
     fail(undefined)
     try{
       const result=await action(id,choice)
@@ -175,7 +177,12 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
       if(revision===active.current&&permitted())applyResult(result,images)
     }catch{
       if(revision===active.current&&permitted())fail({id,choice})
-    }finally{if(busy.current===revision)busy.current=undefined}
+    }finally{
+      if(busy.current===revision){
+        busy.current=undefined
+        if(id==='L01')setOpening(false)
+      }
+    }
   }
   const [scenes,release]=useState(data.scenes)
   const ranking=scenes.find(s=>s.id==='L07')?.podium
@@ -192,11 +199,11 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
     const note=id==='L02'?'В серию входят дни подряд с подтверждёнными сделками. День с покупками и продажами учитываем один раз по UTC.':notes[id]
     const common={id,detail:note?{title:'Как считали',body:<p>{note}</p>}:undefined}
     switch(s.id){
-      case 'L01':return {id,manual:true,timed:!!first,intro:first&&data.year===2026?coverDuration:undefined,render:t=>{
+      case 'L01':return {id,invitation:!first,manual:true,timed:!!first,intro:first&&data.year===2026?coverDuration:undefined,render:t=>{
         if(s.neutral)return <NeutralCover editionYear={data.year} next={t.next}/>
         return <>
           <div className="rw-copy"><small>Итоги торговли</small><h2>Ваш {data.year}<br/><em>на перемотке</em></h2>
-            {!first&&<Button kind="accent" onClick={()=>explicit(id,null,(value,images)=>{
+            {!first&&<Button kind="accent" disabled={opening} onClick={()=>explicit(id,null,(value,images)=>{
               const item=value as {type:string;render:string;name:string;side:string;date:string;observedOnly?:boolean}
               if(typeof item?.date!=='string'||typeof item.name!=='string')throw Error()
               const ref=storyPortrait(item.render,item.name,images),stamp=utcDate(item.date)
@@ -205,8 +212,8 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
                 setFirst({key:ref.id,skin:candidateSkin(ref),stamp,caption:date,label:(item.side==='BUY'?'Первая покупка':'Первая продажа')+(item.observedOnly||s.observedOnly?' в истории':'')})
                 t.repeat()
               }else throw Error()
-            })}>{failed?.id===id?'Повторить загрузку сделки':s.observedOnly?'Первая сделка в истории':'С чего всё началось?'}</Button>}
-            <Button onClick={t.next}>Смотреть итоги</Button>
+            })}>{opening?'Открываем первую сделку…':failed?.id===id?'Повторить загрузку сделки':'Смотреть итоги'}</Button>}
+            {!first&&(opening||failed?.id===id)&&<Button onClick={t.next}>{opening?'Пропустить загрузку':'Продолжить просмотр'}</Button>}
           </div>
           {first&&data.year===2026&&first.stamp<Date.UTC(2027,0,1)?
             <FirstTrade skin={first.skin} day={(first.stamp-january)/day} last={(data.end-january)/day-1}
@@ -278,5 +285,5 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
   })
   if(gift&&data.year===2026)slides.push(gift)
   return <Player postcards={firstCard&&postcards(firstCard)} community={community} title={'Мой '+data.year} label="Мой год" period={data.period} slides={slides}
-    index={Math.min(index,slides.length-1)} go={i=>{active.current++;fail(undefined);go(i)}} close={()=>{active.current++;close()}} decoration={<Lights/>}/>
+    index={Math.min(index,slides.length-1)} go={i=>{active.current++;setOpening(false);fail(undefined);go(i)}} close={()=>{active.current++;close()}} decoration={<Lights/>}/>
 }

@@ -17,7 +17,7 @@ export type Playback={
   choice?:string; answer:(value:string)=>void
 }
 export type Slide={
-  id:string; cues?:number[]; lights?:(ms:number)=>number; endAt?:number; intro?:number; settle?:number; detail?:Detail; manual?:boolean; timed?:boolean; quiz?:boolean; pendingRoute?:boolean
+  id:string; invitation?:boolean; cues?:number[]; lights?:(ms:number)=>number; endAt?:number; intro?:number; settle?:number; detail?:Detail; manual?:boolean; timed?:boolean; quiz?:boolean; pendingRoute?:boolean
   response?:{value?:string;save:(v:string)=>void}; replay?:boolean; replayAfter?:number; render:(state:Playback)=>ReactNode
 }
 type Props={
@@ -130,6 +130,7 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
   }
   function step(delta:number){
     if(delta>0&&performance.now()-lastIntroAction.current<300)return
+    if(delta>0&&slide.invitation)lastIntroAction.current=performance.now()
     if(delta>0&&slide.intro){
       lastIntroAction.current=performance.now()
       if(!reduced&&!inspectStill&&clock.current<limit){
@@ -220,7 +221,7 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
 
   return <div className="rw-stage" data-previous={previous.current} ref={stage} data-scene={id} data-paused={stopped} data-still={reduced||inspectStill}
     onKeyDown={e=>{
-      if(detail||e.defaultPrevented)return
+      if(detail||slide.invitation||e.defaultPrevented)return
       if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();if(e.repeat)return;step(e.key==='ArrowRight'?1:-1)}
       if(!reduced&&canPause&&!finished&&e.code==='Space'&&e.target===focus.current){e.preventDefault();resume()}
     }}>
@@ -244,7 +245,7 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
       onPointerLeave={()=>hover(false)}
       onTouchCancel={()=>{start.current=undefined}}
       onTouchStart={e=>{
-        start.current=e.touches.length===1&&!(e.target as Element).closest('button,[data-interactive]')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:undefined
+        start.current=!slide.invitation&&e.touches.length===1&&!(e.target as Element).closest('button,[data-interactive]')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:undefined
       }} onTouchEnd={e=>{
         if(!start.current)return
         const dx=e.changedTouches[0].clientX-start.current.x
@@ -263,11 +264,11 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
       <Button slot="details" label={slide.detail?.title} disabled={!slide.detail||id==='L09'&&!transfer} onClick={()=>{if(id!=='L09'||transfer?.allowed())show(slide.detail)}}><svg aria-hidden="true"><use href={icons+'#info'}/></svg><span>{slide.detail?.title}</span></Button>
       <Button slot="replay" disabled={!canReplay} label="Повторить" onClick={repeat}><svg aria-hidden="true"><use href={icons+'#replay'}/></svg><span>Повторить</span></Button>
       <small>{id==='L09'?transfer?.period??period:period}</small>
-      <div className="rw-nav">
+      {!slide.invitation&&<div className="rw-nav">
         <Button slot="back" icon="chevron-down" label="Назад" disabled={!index} onClick={()=>step(-1)}/>
         <Button slot="pause" disabled={reduced||!canPause||finished} icon={paused?'play':'pause'} label={paused?'Продолжить':'Пауза'} onClick={resume}/>
         {last&&(!slide.quiz||choice)?<><Button slot="close" onClick={close}>Завершить</Button>{community&&<Button kind="solid" onClick={community}>Год в Y.CS</Button>}</>:<Button slot="next" icon="chevron-down" label="Далее" onClick={()=>step(1)}/>}
-      </div>
+      </div>}
     </footer>
     {detail&&<Modal label={detail.title} detail close={()=>show(undefined)}>
       <article><header><h2>{detail.title}</h2><Button icon="close" label="Закрыть детали" onClick={()=>show(undefined)}/></header>
