@@ -39,7 +39,7 @@ type Scene=
   |{id:'L08c'|'L18';seconds:number;skin?:{key:string;name:string;skin?:import('./model').Skin};record:boolean;tied:boolean}
   |{id:'L03';rows:TradeRow[]}
   |{id:'L17';held:NonNullable<ReturnType<typeof holdingProjection>>}
-  |{id:'L04'|'L08f';quiz:boolean;slots:(PortraitRef&{render:string})[]}
+  |{id:'L04'|'L08f';quiz:boolean;images?:unknown;imageAlternatives?:unknown;slots:(PortraitRef&{render:string})[]}
 
 const markets:Record<string,string>={CSFLOAT:'CSFloat',MARKET_CSGO:'Market.CS'}
 const market=(v:unknown)=>typeof v==='string'&&Object.hasOwn(markets,v)?markets[v]:undefined
@@ -73,9 +73,9 @@ export const lossFor=familyFor
 export function illustrations(v:Dict,max:number,pictures?:Pictures){
   if(!Array.isArray(v.items)||v.items.length>max)return []
   return v.items.flatMap(item=>{
-    if(!object(item)||typeof item.name!=='string'||item.render==='neutral')return []
+    if(!object(item)||typeof item.name!=='string')return []
     const ref=storyPortrait(item.render,item.name,pictures)
-    return ref?[ref]:[]
+    return ref&&!ref.skin?.url.startsWith('data:image/svg')?[ref]:[]
   })
 }
 
@@ -328,10 +328,11 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
         if(!valid)break
         const slots=s.options.flatMap((x,i)=>{
           if(!object(x)||(Object.hasOwn(x,'slot')&&x.slot!==i)||typeof x.render!=='string'||typeof x.name!=='string'||!x.name.trim()||x.name.length>200)return []
-          const ref=n>3&&x.render!=='neutral'&&/^[a-zA-Z0-9_-]{1,128}$/.test(x.render)?{id:x.render,name:x.name}:storyPortrait(x.render,x.name,pictures)
+          const ref=n>3&&x.render!=='neutral'&&/^[a-zA-Z0-9_-]{1,128}$/.test(x.render)?{id:x.render+'-'+x.name,name:x.name}:storyPortrait(x.render,x.name,pictures)
           return ref?[{...ref,render:x.render}]:[]
         })
-        if(slots.length===s.options.length&&new Set(slots.map(s=>s.name)).size===slots.length&&new Set(slots.map(s=>s.id)).size===slots.length)scenes.push({id:s.type,slots,quiz:s.quiz===true})
+        if(slots.length===s.options.length&&new Set(slots.map(s=>s.name)).size===slots.length&&new Set(slots.map(s=>s.id)).size===slots.length)scenes.push({id:s.type,slots,quiz:s.quiz===true,
+          ...(n>3?{images:value.images,imageAlternatives:value.imageAlternatives}:{})})
       }
     }
   }

@@ -1,3 +1,4 @@
+import type {Skin} from './model'
 import {amount,type PodiumData} from './outcomes'
 import {drawBrand,loadMark} from './Brand'
 import {drawAward,silhouette} from './outline'
@@ -15,12 +16,12 @@ export type Artwork={qr?:boolean;five?:PodiumData;prices?:boolean;projection?:{y
 // Only the visible canvas is downloadable. Do asynchronous work before painting.
 export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boolean){
   const {projection,style,award,record,trading,service,calendar}=art
-  const skin=award?featured(award,art.long):record==='favourite'?skins[art.champion!]:undefined
+  const original=award?featured(award,art.long):record==='favourite'?skins[art.champion!]:undefined
+  const skin=original?.print??original
   const [mark,shape]=await Promise.all([loadMark(),skin&&!skin.url.startsWith('https://')?silhouette(skin).catch(()=>undefined):undefined,document.fonts.ready])
   const five=art.five?.rows
   // Ranking thumbnails only need the existing crop. Reserve contour tracing for awards.
-  const images=five&&await Promise.all(five.map(async row=>{
-    const skin=row.skin??skins[row.key]
+  async function bitmap(skin:Skin){
     if(skin.url.startsWith('https:'))return
     const source=new Image()
     source.src=skin.url
@@ -28,7 +29,9 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
     const [width,height]=skin.box??[source.naturalWidth,source.naturalHeight]
     const [,,left,top]=skin.image??[width,height,0,0]
     return {source,width,height,left,top}
-  }))
+  }
+  const images=five&&await Promise.all(five.map(row=>bitmap(row.skin?.print??row.skin??skins[row.key])))
+  const plain=award&&skin&&!shape?await bitmap(skin):undefined
   if(!valid())return
   const c=target.getContext('2d')!
   c.imageSmoothingQuality='high'
@@ -125,8 +128,13 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
     const scope=projection&&award.range
     text(scope??(award.tied?'Совместный рекорд':label),498,58,sale?'ice':'ribbon')
     glow(540,920,530,sale?'sale':'buy',.48)
-    if(shape){
-      drawAward(c,shape)
+    if(shape||plain){
+      if(shape)drawAward(c,shape)
+      else if(plain){
+        const {width,height,left,top,source}=plain
+        const ratio=Math.min(970/width,670/height)
+        c.drawImage(source,left,top,width,height,540-width*ratio/2,920-height*ratio/2,width*ratio,height*ratio)
+      }
       text(skin.name,1390,80)
     }else{
       // A display-only CDN image must never taint the downloadable canvas.

@@ -10,6 +10,7 @@
 .rw-stage .rw-gift {
   --parcel: min(41cqw,29cqh);
   overflow-x: clip;
+  min-width: 0;
   grid-template-columns: minmax(0,1fr);
   grid-template-rows: minmax(0,1fr) var(--parcel) minmax(0,1.83fr);
   justify-items: center;
@@ -17,6 +18,10 @@
   row-gap: 2cqh;
   width: 100%;
   position: relative;
+}
+
+.rw-gift>p[role=status] {
+  grid-area: 1/1/-1/-1;
 }
 
 .rw-gift header {
@@ -36,6 +41,7 @@
 
 .rw-gift-text {
   align-self: start;
+  text-wrap: balance;
   outline: none;
   max-width: 100%;
 }
@@ -138,52 +144,34 @@
 .rw-gift[data-open=true] .rw-box>span {
   transition: none;
   translate: 0 279%;
-  transform: translateX(55%) rotate(12deg) scale(.76);
+  transform: translateX(47%) rotate(10deg) scale(.68);
 }
 
 .rw-gift[data-open=true] .rw-box b {
-  top: 1%;
+  top: 6%;
   opacity: 1;
   font-size: calc(var(--parcel) * .38);
   letter-spacing: -.07em;
   text-shadow: 0 6px 10px var(--rw-shadow);
 }
 
-.rw-stage:has(.rw-gift[data-animated=true]) .rw-frame {
-  animation: rw-parcel-light calc(4 * var(--site-spin-duration)) ease-in-out both;
-}
-
-@keyframes rw-parcel-light {
-  from, to {
-    filter: brightness(1);
-  }
-
-  12%, 30% {
-    filter: brightness(.76);
-  }
-
-  62% {
-    filter: brightness(1.09);
-  }
-}
-
 .rw-gift[data-animated=true] .rw-box>span {
-  --flight: calc(2 * var(--site-spin-duration));
+  --flight: var(--site-wait-duration);
   translate: 0 -13%;
-  animation: rw-lid-lift var(--flight) var(--site-theme-duration) both,
-    rw-lid-drift var(--flight) var(--site-theme-duration) cubic-bezier(.32,0,.44,1) both;
+  animation: rw-lid-lift var(--flight) var(--site-control-duration) both,
+    rw-lid-drift var(--flight) var(--site-control-duration) cubic-bezier(.32,0,.44,1) both;
 }
 
 .rw-gift[data-animated=true] .rw-box b {
-  animation: rw-gift-card var(--site-wait-duration) var(--site-wait-duration) cubic-bezier(.22,.79,.27,1) both;
+  animation: rw-gift-card var(--site-spin-duration) var(--site-spin-duration) cubic-bezier(.22,.79,.27,1) both;
 }
 
 .rw-gift[data-animated=true] header {
-  animation: rw-present var(--site-season-duration) calc(var(--site-spin-duration) * 2) both;
+  animation: rw-present var(--site-season-duration) var(--site-spin-duration) both;
 }
 
 .rw-gift[data-animated=true] .rw-gift-text {
-  animation: rw-present var(--site-season-duration) calc(var(--site-wait-duration) * 2 + var(--site-fade-duration)) both;
+  animation: rw-present var(--site-season-duration) var(--site-wait-duration) both;
 }
 
 .rw-gift-text summary {
@@ -205,19 +193,19 @@
 }
 
 .rw-gift[data-animated=true] .rw-box em {
-  animation: rw-paper calc(var(--site-wait-duration) / 2) calc(var(--site-wait-duration) + var(--site-preview-arrive-duration)) both;
+  animation: rw-paper calc(var(--site-wait-duration) / 2) var(--site-wait-duration) both;
 }
 
 .rw-stage:has(.rw-gift[data-animated=true]) .rw-lights i {
-  animation: rw-wave calc(var(--site-copy-dismiss-duration) * 2) calc(var(--site-wait-duration) + var(--site-preview-arrive-duration)) both;
+  animation: rw-wave calc(var(--site-copy-dismiss-duration) * 2) var(--site-wait-duration) both;
 }
 
 .rw-stage:has(.rw-gift[data-animated=true]) .rw-lights i:is(:nth-child(-n+4),:nth-last-child(-n+4)) {
-  animation-delay: calc(var(--site-wait-duration) + var(--site-spin-duration));
+  animation-delay: calc(var(--site-wait-duration) + var(--site-fade-duration));
 }
 
 .rw-stage:has(.rw-gift[data-animated=true]) .rw-lights i:is(:nth-child(-n+2),:nth-last-child(-n+2)) {
-  animation-delay: calc(var(--site-wait-duration) + 3 * var(--site-theme-duration));
+  animation-delay: calc(var(--site-wait-duration) + var(--site-tile-duration));
 }
 
 
@@ -228,7 +216,7 @@
   }
 
   34% {
-    translate: 0 -118%;
+    translate: 0 -92%;
     animation-timing-function: cubic-bezier(.42,0,.62,1);
   }
 
@@ -244,7 +232,7 @@
   }
 
   to {
-    transform: translateX(55%) rotate(12deg) scale(.76);
+    transform: translateX(47%) rotate(10deg) scale(.68);
   }
 }
 
@@ -289,8 +277,8 @@
 
 @container (height < 560px) and (aspect-ratio >= 1/1) {
   .rw-stage .rw-gift {
-    --parcel: min(28cqw,44cqh);
-    grid-template-columns: 36% 64%;
+    --parcel: min(23cqw,41cqh);
+    grid-template-columns: 36% minmax(0,1fr);
     grid-template-rows: auto auto;
     gap: var(--site-space-4);
     align-content: center;
@@ -298,6 +286,7 @@
 
   .rw-gift .rw-wrap {
     grid-area: 1/1/3/2;
+    translate: -7% 0;
   }
 
   .rw-gift header,.rw-gift-text {
@@ -312,7 +301,7 @@
 
   100% {
     opacity: 0;
-    transform: translateY(-1450%) rotate(145deg);
+    transform: translateY(-1450%) rotate(125deg);
   }
 }
 

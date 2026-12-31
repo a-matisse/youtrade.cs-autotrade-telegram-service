@@ -1,4 +1,5 @@
 // Standalone Playwright check. The real Reader receives a synthetic private response.
+import {checkPortraits} from './check-portraits.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
@@ -13,7 +14,7 @@ const server=await createServer({root,appType:'custom',configFile:false,envFile:
   server:{host:'127.0.0.1',port:0,hmr:false,fs:{allow:[root,root+'../shared']}}})
 const html=`<html lang="ru"><head><meta charset="utf-8"></head><body><main></main>
 <script type="module">
-  import {createElement} from 'react'
+  import {createElement,useState} from 'react'
   import {createRoot} from 'react-dom/client'
   import {MemoryRouter} from 'react-router-dom'
   import {Reader} from '/src/rewind/Reader'
@@ -31,12 +32,22 @@ const html=`<html lang="ru"><head><meta charset="utf-8"></head><body><main></mai
   import '/src/rewind/rewind.css'
   const root=createRoot(document.querySelector('main'))
   window.gift=state=>{
-    const grant={state,deadline:'2027-01-11T00:00:00Z',code:'TEST',pct:'100'}
+    let grant={state,deadline:'2027-01-11T00:00:00Z',code:'TEST',pct:'100'}
+    window.claims=0
     const api={refresh:()=>new Promise(resolve=>{window.finishRefresh=()=>resolve({grant})}),
-      estimate:async()=>undefined,submit:async current=>current.state==='AVAILABLE'?
-        {grant:{...grant,state:'ISSUED'},firstIssue:true}:{grant:{...grant,state:'ACTIVE'}}}
-    const slides=[{id:'L10',manual:true,render:()=>createElement(Box,{api,now:()=>Date.UTC(2026,11,31)})}]
-    root.render(createElement(MemoryRouter,null,createElement(Player,{slides,index:0,key:state,title:'Test',close:()=>{}})))
+      estimate:async()=>undefined,submit:async current=>{
+        const firstIssue=current.state==='AVAILABLE'
+        if(firstIssue)window.claims++
+        grant={...grant,state:firstIssue?'ISSUED':'ACTIVE'}
+        return {grant,firstIssue}
+      }}
+    const slides=[{id:'L09',manual:true,render:()=>'Postcard'},
+      {id:'L10',manual:true,render:()=>createElement(Box,{api,now:()=>Date.UTC(2026,11,31)})}]
+    function GiftPlayer(){
+      const [index,go]=useState(1)
+      return createElement(Player,{slides,index,go,title:'Test',close:()=>{}})
+    }
+    root.render(createElement(MemoryRouter,null,createElement(GiftPlayer,{key:state})))
   }
   window.full=async modern=>{
     const url='https://community.akamai.steamstatic.com/economy/image/test'
@@ -128,6 +139,14 @@ const html=`<html lang="ru"><head><meta charset="utf-8"></head><body><main></mai
       open:async()=>({body:{...open,scenes},view:'test'})}
     root.render(createElement(MemoryRouter,null,createElement(Reader,{api,key:'personal'})))
   }
+  window.tie=(type,edition)=>{
+    const options=Array.from({length:500},(_,i)=>({name:'AWP | Variant '+i,render:'neutral'}))
+    const scenes=[{type,mode:'TIE',quiz:false,options}]
+    const api={edition:open.edition,ready:async()=>({state:'READY',private:true}),
+      open:async()=>({body:{...open,scenes},view:edition}),
+      action:async()=>({type,choice:null,options:options.map(o=>({...o,units:4,leader:true}))})}
+    root.render(createElement(MemoryRouter,null,createElement(Reader,{api,key:edition})))
+  }
   window.show=(accounts,basis)=>{
     const avatarUrls=accounts===12?['a','b'].map(x=>'https://avatars.steamstatic.com/'+x.repeat(40)+'_full.jpg'):[]
     const scenes=[{type:'L08g',accounts,basis,avatarUrls,longestFullDays:7,avatar:'https://invalid.test/photo'},{type:'L09',activeDays:2}]
@@ -174,6 +193,7 @@ try{
   await page.evaluate(()=>{document.documentElement.dataset.siteTheme='dark'})
   await page.setViewportSize({width:320,height:480})
   await page.emulateMedia({reducedMotion:'reduce'})
+  await checkPortraits(page)
   await show(1)
   await show(8)
   assert.equal(await rail.evaluate(el=>el.scrollLeft),0)
@@ -311,17 +331,44 @@ try{
     await page.getByText('Проверяем подарок…').waitFor()
     assert.equal(await page.locator('.rw-box').count(),0)
     await page.evaluate(()=>window.finishRefresh())
-    if(state==='AVAILABLE')await button('Открыть подарок').click()
+    if(state==='AVAILABLE'){
+      await button('Пауза').click()
+      await button('Открыть подарок').click()
+      const lid=page.locator('.rw-gift[data-animated=true] .rw-box>span')
+      await lid.waitFor()
+      const paused=await lid.evaluate(el=>el.getAnimations().map(a=>a.playState))
+      assert.deepEqual(paused,['paused','paused'])
+      await button('Продолжить').click()
+    }
     await page.waitForSelector('.rw-gift[data-open=true][data-animated='+String(state==='AVAILABLE')+']')
     await button('Активировать подарок').waitFor()
     const lid=page.locator('.rw-box>span')
     await lid.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
-    const before=await lid.boundingBox()
+    if(state==='AVAILABLE'){
+      await page.emulateMedia({reducedMotion:'reduce'})
+      await page.waitForSelector('.rw-gift[data-animated=false]')
+      await page.emulateMedia({reducedMotion:'no-preference'})
+      await page.waitForSelector('.rw-stage[data-still=false]')
+      assert.equal(await lid.evaluate(el=>el.getAnimations().length),0)
+      await page.setViewportSize({width:640,height:350})
+      const box=await lid.boundingBox()
+      const content=await page.locator('.rw-gift-text').boundingBox()
+      assert.ok(box.x+box.width<content.x)
+    }
+    const settled=await lid.boundingBox()
     await button('Активировать подарок').click()
     await page.getByText('Подарок активирован').waitFor()
     const after=await lid.boundingBox()
-    assert.ok(Math.abs(before.y-after.y)<1)
+    assert.ok(Math.abs(settled.y-after.y)<1)
     await shot('gift'+state)
+    await button('Назад').click()
+    await page.getByText('Postcard').waitFor()
+    await button('Далее').click()
+    await page.getByText('Проверяем подарок…').waitFor()
+    await page.evaluate(()=>window.finishRefresh())
+    await page.locator('.rw-gift[data-animated=false]').getByText('Подарок активирован').waitFor()
+    assert.equal(await page.evaluate(()=>window.claims),state==='AVAILABLE'?1:0)
+    assert.equal(await lid.evaluate(el=>el.getAnimations().length),0)
   }
   assert.deepEqual(errors,[])
   console.log('Steam avatars, calendar, favourite, private comparisons and ranking plus four PNG formats passed')

@@ -60,6 +60,6 @@ export function CommonStory({data,action,close,alternate,owner}:{owner?:Owner;al
   if(data.inventory)slides.push(bagSlide(data.inventory,owner?.matchedCategories))
   if(data.result)slides.push(resultSlide(data.result))
   if(slides.length)slides.push(epilogueSlide())
-  return <Player title="Rewind 2026" label="Год в Y.CS" period={data.period} decoration={<Lights/>}
+  return <Player title="Итоги всех" label="Год в Y.CS" period={data.period} decoration={<Lights/>}
     {...{index,go,slides,close,alternate}}/>
 }

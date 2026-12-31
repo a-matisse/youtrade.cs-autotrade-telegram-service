@@ -59,3 +59,23 @@
   height: 1px;
   overflow: hidden;
 }
+
+.rw-tie-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--site-space-8);
+}
+
+.rw-tie-pages button:first-child svg {
+  rotate: 90deg;
+}
+
+.rw-tie-pages button:last-child svg {
+  rotate: -90deg;
+}
+
+.rw-quiz[aria-busy] .rw-answer {
+  align-items: center;
+  overflow-wrap: anywhere;
+}

@@ -1,7 +1,7 @@
 import type {Skin} from './model'
 
 type Point=[number,number]
-const cache=new Map<string,Promise<Shape>>()
+const cache=new WeakMap<Skin,Promise<Shape>>()
 export type Shape=ReturnType<typeof extract>
 
 // Keep directed edges between foreground and background. Each closed ring, including
@@ -118,16 +118,15 @@ function extract(image:HTMLImageElement){
 }
 
 export function silhouette(skin:Skin){
-  let pending=cache.get(skin.url)
+  let pending=cache.get(skin)
   if(!pending){
     const img=new Image()
     img.src=skin.url
     pending=img.decode().then(()=>extract(img)).catch(error=>{
-      cache.delete(skin.url)
+      cache.delete(skin)
       throw error
     })
-    if(cache.size>=10)cache.delete(cache.keys().next().value!)
-    cache.set(skin.url,pending)
+    cache.set(skin,pending)
   }
   return pending
 }

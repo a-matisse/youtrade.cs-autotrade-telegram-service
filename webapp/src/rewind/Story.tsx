@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {Player,type Slide} from './Player'
 import {InventoryTime,Speed} from './SaleStories'
 import {useMotion} from './motion'
@@ -21,7 +21,7 @@ import {Service} from './Scenes'
 import {Postcards,PostcardShelf,type Format} from './Postcards'
 import {purchaseStage} from './sequence'
 import {readPortfolioPrivacy} from '../components/portfolio/portfolioPrivacy'
-import {Button,Portrait,Switch} from './Parts'
+import {Button,Portrait,Render,Switch} from './Parts'
 import './story.css'
 
 const month=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',month:'long',year:'numeric'})
@@ -115,7 +115,44 @@ function Activity({start,end,dates,streak}:{start:number;end:number;dates:string
 }
 
 const permitted=()=>!readPortfolioPrivacy()
-type Answer={items?:import('./catalog').PortraitRef[];linked?:string[];value:string;counts:number[];model?:unknown;first?:number;double?:boolean}
+type TiedScene=Extract<Projection['scenes'][number],{slots:unknown}>
+type Sources={images?:unknown;imageAlternatives?:unknown}
+
+// Decode only the visible page of a tie. Some editions contain hundreds of winners.
+function TiedLeaders({scene,answer,pictures}:{scene:TiedScene;answer:Answer;pictures?:Pictures}){
+  const [page,pick]=useState(0)
+  const [loaded,set]=useState<{page:number;images:Pictures}>()
+  const pages=Math.ceil(scene.slots.length/3),high=answer.counts[0]
+  const start=page*3,items=scene.slots.slice(start,start+3)
+  useEffect(()=>{
+    let live=true
+    const options=scene.slots.slice(start,start+3)
+    const body={type:scene.id,options,images:answer.images??scene.images,imageAlternatives:answer.imageAlternatives??scene.imageAlternatives}
+    void readPictures(body,pictures,scene.id).then(images=>{if(live)set({page,images})})
+    return ()=>{live=false}
+  },[answer,page,pictures,scene,start])
+  const ready=loaded?.page===page
+  return <>
+    <div className="rw-copy" data-interactive>
+      <small>{scene.id==='L04'?'Ваши покупки':'Ваши продажи'}</small>
+      <h2>Первое место разделили {scene.slots.length} {unit(scene.slots.length,'скин','скина','скинов')}</h2>
+      <p>У каждого по {high} {scene.id==='L04'?unit(high,'покупке','покупки','покупок'):unit(high,'продаже','продажи','продаж')}</p>
+      <div className="rw-tie-pages"><Button onClick={()=>pick((page+pages-1)%pages)} label="Предыдущие лидеры" icon="chevron-down"/>
+      <span aria-live="polite">{page+1} / {pages}</span>
+      <Button onClick={()=>pick((page+1)%pages)} label="Следующие лидеры" icon="chevron-down"/></div>
+    </div>
+    <div className="rw-quiz" aria-busy={!ready} data-size={items.length} data-personal>
+      {items.map(({render,name})=>{
+        const ref=ready&&storyPortrait(render,name,loaded.images)
+        return <div key={name} className="rw-option"><div className="rw-answer">
+          {ref?<Render skin={candidateSkin(ref)}/>:<span/>}
+          <strong>{name}</strong>
+        </div></div>
+      })}
+    </div>
+  </>
+}
+type Answer=Sources&{items?:import('./catalog').PortraitRef[];linked?:string[];value:string;counts:number[];model?:unknown;first?:number;double?:boolean}
 export function Story({data,close,action,gift,community,pictures}:{pictures?:Pictures;gift?:Slide;community?:()=>void;data:Projection;close:()=>void;action:(kind:string,choice:number|null)=>Promise<unknown>}){
   const [index,go]=useState(0)
   const [answers,save]=useState<Record<string,Answer>>({})
@@ -219,21 +256,13 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
         const respond=(value:string)=>explicit(id,value==='skip'?null:s.slots.findIndex(o=>o.id===value),(response,images)=>{
           const body=response as Record<string,unknown>
           release(previous=>revealOutcomes(previous,body.outcomes,images))
-          const {counts,linked,model,first,double}=response as Answer
-          save(a=>({...a,[id]:{counts,linked,model,first,double,value,items:illustrations(body,8,images)}}))
+          const {counts,linked,model,first,double,images:sources,imageAlternatives}=response as Answer
+          save(a=>({...a,[id]:{counts,linked,model,first,double,value,images:sources,imageAlternatives,items:illustrations(body,8,images)}}))
         })
         if(!s.quiz&&!result)return {id,manual:true,quiz:true,response:{save:respond},render:()=>
           <div className="rw-copy"><h2>{id==='L04'?'Ваши покупки':'Ваши продажи'}</h2>
             <Button kind="accent" onClick={()=>respond('skip')}>Показать итог</Button></div>}
-        if(result&&s.slots.length>3){
-          const high=Math.max(...result.counts)
-          const leaders=s.slots.filter((_,i)=>result.counts[i]===high)
-          return {...common,render:()=><div className="rw-copy">
-            <small>{id==='L04'?'Ваши покупки':'Ваши продажи'}</small>
-            <h2>Первое место разделили {leaders.length} {unit(leaders.length,'скин','скина','скинов')}</h2>
-            <p>У каждого по {high} {id==='L04'?unit(high,'покупке','покупки','покупок'):unit(high,'продаже','продажи','продаж')}</p>
-          </div>}
-        }
+        if(result&&s.slots.length>3)return {...common,manual:true,render:()=><TiedLeaders scene={s} answer={result} pictures={pictures}/>}
         return {...common,quiz:true,timed:!!result,replay:!!result,manual:!result,response:{value:result?.value,save:respond},
           render:t=><Quiz personal double={viewed.current.sale&&result?.double&&!data.scenes.some(x=>x.id==='L16'&&x.award.range)} sales={id==='L08f'} reduced={t.reduced} choice={result?.value} answer={t.answer}
             options={s.slots.map((item,i)=>({skin:candidateSkin(item),count:result?.counts[i],note:result?.first===i&&first?.key===item.id?'А с него всё начиналось!':undefined}))}/>}
@@ -241,6 +270,6 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
     }
   })
   if(gift&&data.year===2026)slides.push(gift)
-  return <Player postcards={firstCard&&postcards(firstCard)} community={community} title={'Rewind '+data.year} label="Мой год" period={data.period} slides={slides}
+  return <Player postcards={firstCard&&postcards(firstCard)} community={community} title={'Мой '+data.year} label="Мой год" period={data.period} slides={slides}
     index={Math.min(index,slides.length-1)} go={i=>{active.current++;go(i)}} close={()=>{active.current++;close()}} decoration={<Lights/>}/>
 }

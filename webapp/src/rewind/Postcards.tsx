@@ -50,6 +50,7 @@ export function PostcardShelf({data,card,ranking,permitted,select}:Pick<Props,'d
     const canvas=target.current!
     let live=true
     const valid=()=>live&&canvas.isConnected&&permitted()
+    canvas.width=1080
     canvas.ariaBusy='true'
     fail(false)
     void paint(canvas,current.art,valid).then(()=>{if(valid())canvas.ariaBusy='false'},()=>{if(valid())fail(true)})

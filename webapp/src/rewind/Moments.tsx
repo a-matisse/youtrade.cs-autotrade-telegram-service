@@ -34,7 +34,12 @@ export function GiftScene({open,waiting,request,retry,animated,percent='100',chi
 }){
   const reduced=useReduced()
   const invite=!!request&&!open
-  const play=animated&&open&&!reduced
+  const [skipped,skip]=useState(false)
+  useLayoutEffect(()=>{
+    if(!open)skip(false)
+    else if(reduced)skip(true)
+  },[open,reduced])
+  const play=animated&&open&&!reduced&&!skipped
   const box=useRef<HTMLButtonElement>(null)
   const result=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{

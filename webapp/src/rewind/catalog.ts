@@ -41,13 +41,17 @@ const cdn=/^https:\/\/(?:community[.]akamai[.]steamstatic[.]com|cdn[.]steamstati
 type Row=Record<string,unknown>
 const row=(v:unknown):v is Row=>!!v&&typeof v==='object'&&!Array.isArray(v)
 
-async function decode(id:string,name:string,url:unknown,verified:()=>void):Promise<Skin|undefined>{
+function allowed(url:unknown):url is string{
+  return typeof url==='string'&&cdn.test(url)&&!url.includes('..')&&url.trim()===url
+}
+
+async function verifiedSource(id:string,url:unknown){
   if(typeof url!=='string')return
   try{
     const remote=url.startsWith('https://')
     let bytes:Uint8Array<ArrayBuffer>
     if(remote){
-      if(!cdn.test(url)||url.includes('..')||url.trim()!==url)return
+      if(!allowed(url))return
       bytes=new TextEncoder().encode(url)
     }else{
       if(!url.startsWith(prefix))return
@@ -57,10 +61,16 @@ async function decode(id:string,name:string,url:unknown,verified:()=>void):Promi
     }
     const hash=await crypto.subtle.digest('SHA-256',bytes)
     if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==id)return
-    verified()
+    return url
+  }catch{return}
+}
+
+async function decode(id:string,name:string,url:string,signal:AbortSignal):Promise<Skin|undefined>{
+  try{
+    const remote=url.startsWith('https://')
     const image=new Image()
+    if(signal.aborted)return
     if(remote){
-      const signal=AbortSignal.timeout(6500)
       let response:Response
       try{
         response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal})
@@ -68,7 +78,7 @@ async function decode(id:string,name:string,url:unknown,verified:()=>void):Promi
         // Steam may allow display but deny CORS pixel access. Keep the verified
         // original frame without reading it into a canvas or exporting its pixels.
         if(!(error instanceof TypeError)||signal.aborted||
-          !/^https:\/\/community\.akamai\.steamstatic\.com\/economy\/image\/[\w-]+$/.test(url))return
+          !/^https:\/\/(?:community\.akamai\.steamstatic\.com\/economy\/image\/[\w-]+(?:\/\d{1,4}f?x\d{1,4}f?)?|cdn\.steamstatic\.com\/.+|raw\.githubusercontent\.com\/.+\.(?:png|webp|jpe?g|avif))$/i.test(url))return
         image.referrerPolicy='no-referrer'
         const cancel=()=>image.removeAttribute('src')
         signal.addEventListener('abort',cancel,{once:true})
@@ -122,7 +132,8 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
   const pictures=new Map<string,Skin>()
   if(!row(body))return pictures
   const images=row(body.images)?body.images:{}
-  const names=new Map<string,string>()
+  const alternatives=row(body.imageAlternatives)?body.imageAlternatives:{}
+  const names=new Map<string,Set<string>>()
   const fallback=new Set<string>()
   function include(list:unknown,allowNeutral=false){
     if(!Array.isArray(list))return
@@ -130,11 +141,10 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
       if(!row(item)||typeof item.render!=='string'||!digest.test(item.render))continue
       const {render,name}=item
       if(allowNeutral)fallback.add(render)
-      const bound=known?.get(render)?.name
-      if(bound&&bound!==name)continue
-      const valid=typeof name==='string'&&name.length<=200&&name.trim()
-      const conflict=names.has(render)&&names.get(render)!==name
-      names.set(render,valid&&!conflict?name:'')
+      if(typeof name!=='string'||name.length>200||!name.trim())continue
+      const group=names.get(render)??new Set<string>()
+      group.add(name)
+      names.set(render,group)
     }
   }
   const action=body.type==='G01'||!!kind&&body.type===kind
@@ -159,17 +169,38 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
     if(s.type==='G06'&&Array.isArray(s.items)&&s.items.length<=5)include(s.items,true)
     if(!hidden&&s.type==='G05'&&row(s.months))Object.values(s.months).forEach(list=>include(list,true))
   }
-  await Promise.all([...names].map(async ([id,name])=>{
-    if(!name)return
+  await Promise.allSettled([...names].map(async ([id,group])=>{
+    const [first]=group
     const cached=known?.get(id)
-    let verified=false
-    const skin=cached&&(images[id]===undefined||cached.url===images[id]||typeof images[id]==='string'&&images[id].startsWith('https://'))?cached:await decode(id,name,images[id],()=>{verified=true})
-    if(skin)pictures.set(id,skin)
-    else if(verified&&fallback.has(id)){
-      // Retain the server's item key and name when only the pixels were lost.
-      // No failed source URL or bytes ever reach the renderer.
-      const placeholder=storyPortrait('neutral',name)?.skin
-      if(placeholder)pictures.set(id,{...placeholder,id})
+    const source=images[id]===undefined&&cached?undefined:await verifiedSource(id,images[id])
+    if(!source&&(!cached||images[id]!==undefined))return
+    const more=alternatives[id]
+    const backups=Array.isArray(more)?[...new Set(more.slice(0,3).filter(allowed))].filter(url=>url!==source):[]
+    const signal=AbortSignal.timeout(6500)
+    const current=!source&&more===undefined&&[...group].every(name=>known?.get(id+'-'+name)?.name===name||cached?.name===name)
+    let skin=cached&&!cached.url.startsWith('data:image/svg')&&
+      (!cached.backup||backups.includes(cached.backup)||current)?cached:undefined
+    if(skin?.print&&!current)skin={...skin,print:undefined}
+    if(!skin&&source)skin=await decode(id,first,source,backups.length?AbortSignal.timeout(3200):signal)
+    // A display-only Steam image works on a slide but cannot be drawn into a PNG.
+    if((!skin||skin.url.startsWith('https:')&&!skin.print)&&backups.length){
+      for(const url of backups){
+        const next=await decode(id,first,url,signal)
+        if(!next)continue
+        if(!skin)skin={...next,backup:url}
+        else if(!next.url.startsWith('https:'))skin={...skin,print:next}
+        if(!skin.url.startsWith('https:')||skin.print)break
+      }
+    }
+    // One image may represent several finishes or editions. Keep the exact names
+    // declared in this step and distinct voting identities, sharing only pixels.
+    for(const name of group){
+      const key=(cached?.name??first)===name?id:id+'-'+name
+      const bitmap=skin??(fallback.has(id)?parcel(name):undefined)
+      if(!bitmap)continue
+      const item=bitmap.name===name&&bitmap.id===key?bitmap:{...bitmap,name,id:key}
+      pictures.set(key,item)
+      if(!pictures.has(id))pictures.set(id,item)
     }
   }))
   return pictures
@@ -182,15 +213,27 @@ export function pictureFor(item:Row,pictures?:Pictures){
 }
 
 export function storyPortrait(render:unknown,name:string,pictures?:Pictures):PortraitRef|undefined{
-  if(render==='neutral'&&name.trim()&&name.length<=200){
-    const id='neutral-'+name
-    // A generic wrapped parcel keeps the layout and reveal without suggesting a different item.
-    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">'+
-      '<path fill="#d9a954" d="M48 65h144v105H48z"/><path fill="#ffe5a7" d="M38 48h164v35H38z"/>'+
-      '<path fill="none" stroke="#bf4147" stroke-width="13" d="M120 170V48C55 48 75-29 120 48C165-29 185 48 120 48Z"/></svg>'
-    return {id,name,skin:{id,name,url:'data:image/svg+xml,'+encodeURIComponent(svg),box:[240,180],image:[240,180,0,0]}}
+  const ref=portrait(render,name,pictures)
+  if(render==='neutral'||ref?.skin?.url.startsWith('data:image/svg')){
+    for(const code of Object.keys(stock)){
+      const local=asset(code,name)
+      if(local)return {id:ref?.id??'neutral-'+name,name,local}
+    }
   }
-  return portrait(render,name,pictures)
+  if(render==='neutral'&&name.trim()&&name.length<=200){
+    const skin=parcel(name)
+    return {id:skin.id,name,skin}
+  }
+  return ref
+}
+
+function parcel(name:string):Skin{
+  const id='neutral-'+name
+  // A generic wrapped parcel keeps the layout and reveal without suggesting a different item.
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">'+
+    '<path fill="#d9a954" d="M48 65h144v105H48z"/><path fill="#ffe5a7" d="M38 48h164v35H38z"/>'+
+    '<path fill="none" stroke="#bf4147" stroke-width="13" d="M120 170V48C55 48 75-29 120 48C165-29 185 48 120 48Z"/></svg>'
+  return {id,name,url:'data:image/svg+xml,'+encodeURIComponent(svg),box:[240,180],image:[240,180,0,0]}
 }
 
 export function portrait(render:unknown,name:string,pictures?:Pictures):PortraitRef|undefined{
@@ -200,6 +243,6 @@ export function portrait(render:unknown,name:string,pictures?:Pictures):Portrait
     if(/StatTrak™|Souvenir | \(/.test(name))return {id:local+'-'+name,local,name}
     return {id:local,name}
   }
-  const skin=typeof render==='string'?pictures?.get(render):undefined
+  const skin=typeof render==='string'&&digest.test(render)?pictures?.get(render+'-'+name)??pictures?.get(render):undefined
   if(skin?.name===name)return {id:skin.id,name,skin}
 }

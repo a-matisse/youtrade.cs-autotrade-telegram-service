@@ -53,7 +53,7 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
   const [hidden,hide]=useState(document.hidden)
   const [answers,answer]=useState<Record<string,string|undefined>>({})
   const reduced=useReduced()||!!still
-  const stopped=paused||held||touching||((hovered||focused)&&elapsed>=settle&&!slide.endAt&&!slide.intro)||!!detail||hidden
+  const stopped=paused||held||touching||(id!=='L10'&&(hovered||focused)&&elapsed>=settle&&!slide.endAt&&!slide.intro)||!!detail||hidden
   const last=index===slides.length-1
   const choice=slide.response?.value??answers[id]
   const start=useRef<{x:number;y:number}>()
@@ -65,7 +65,7 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
   const [timeline]=useState(()=>new Timeline())
   const auto=!last&&!slide.manual&&!reduced
   const finish=last&&!!community
-  const canPause=id==='G06'||!!slide.endAt||!slide.manual||!!slide.intro
+  const canPause=id==='L10'||id==='G06'||!!slide.endAt||!slide.manual||!!slide.intro
   const finished=!!(slide.intro||slide.endAt)&&(elapsed>=(slide.endAt??slide.intro!)||inspectStill)
   const resume=()=>{if(paused&&inspectStill){freeze(false);clock.current=Math.min(limit-1,5000)}pause(v=>!v)}
   const [extra,extendTo]=useState(0)
@@ -127,7 +127,7 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
     reset()
     const target=slides[index+delta]
     // The account rail is interactive throughout the scene, including a return from postcards.
-    const settled=target.id!=='L08g'&&(delta<0||paused&&!target.endAt)
+    const settled=target.id!=='L08g'&&target.id!=='L10'&&(delta<0||paused&&!target.endAt)
     if(settled)timeline.ms=duration
     freeze(settled)
     go(index+delta)

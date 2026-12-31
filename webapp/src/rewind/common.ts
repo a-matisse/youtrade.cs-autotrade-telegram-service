@@ -251,7 +251,8 @@ export function inventory(s:Row,pictures?:Pictures):Inventory|undefined{
       const label=typeof name==='string'&&name.trim()?name:categoryLabels[category]
       const ref=storyPortrait(render,label)
       const id='category-'+category
-      if(ref?.skin)items.push({...ref,id,skin:{...ref.skin,id},category})
+      if(ref?.local)items.push({...ref,id,category})
+      else if(ref?.skin)items.push({...ref,id,skin:{...ref.skin,id},category})
       continue
     }
     if(typeof name!=='string'||entries.some(o=>o!==group[0]&&(o.render===render||o.name===name)))continue

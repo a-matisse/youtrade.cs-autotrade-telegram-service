@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {answerCounts,holdingProjection,project} from '../src/rewind/projection.ts'
-import {readPictures} from '../src/rewind/catalog.ts'
+import {readPictures,storyPortrait} from '../src/rewind/catalog.ts'
 import {presentHolding} from '../src/rewind/saleTime.ts'
 
 const {open}=JSON.parse(readFileSync(new URL('../src/rewind/browser.json',import.meta.url)))
@@ -165,4 +165,34 @@ test('reveal binds question, slots, render and choice',()=>{
     assert.equal(answerCounts({...body,options:options.slice().reverse()},type,null,slots),undefined)
     assert.equal(answerCounts({...body,options:slots},type,null,slots),undefined)
   }
+})
+
+test('aliases, missing CDN and changed alternatives remain bound to the current projection',async t=>{
+  const main='https://cdn.steamstatic.com/first'
+  const spare='https://cdn.steamstatic.com/second'
+  const render=createHash('sha256').update(main).digest('hex')
+  const names=['Test | Variant','StatTrak™ Test | Variant']
+  const options=names.map(name=>({name,render}))
+  const body={images:{[render]:main},scenes:[{type:'L08f',options}],
+    imageAlternatives:{[render]:['https://invalid.test/other',spare]}}
+  globalThis.Image=class {
+    naturalWidth=64
+    naturalHeight=32
+    async decode(){if(this.src!==spare)throw Error('missing')}
+  }
+  t.after(()=>{delete globalThis.Image})
+  const attempts=[]
+  t.mock.method(globalThis,'fetch',async url=>{attempts.push(url);throw new TypeError('CORS')})
+  const pictures=await readPictures(body)
+  const aliases=names.map(name=>storyPortrait(render,name,pictures))
+  assert.deepEqual(attempts,[main,spare])
+  assert.deepEqual(aliases.map(ref=>ref.skin.url),[spare,spare])
+  assert.notEqual(aliases[0].id,aliases[1].id)
+  assert.equal(storyPortrait(render,'undeclared',pictures),undefined)
+  const next=await readPictures({...body,imageAlternatives:{}},pictures)
+  assert.match(next.get(render).url,/^data:image\/svg/)
+  assert.deepEqual(attempts,[main,spare,main])
+  assert.equal((await readPictures({...body,images:{[render]:spare}},pictures)).size,0)
+  assert.equal(storyPortrait('neutral','Souvenir AWP | Redline (Field-Tested)').local,'line')
+  assert.equal(storyPortrait('neutral','AWP | Redline 2').local,undefined)
 })
