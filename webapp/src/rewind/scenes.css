@@ -1064,6 +1064,8 @@
 }
 
 .rw-total {
+  --rw-wheel-size: 8cqw;
+  --rw-wheel-mobile: 14cqw;
   position: relative;
   font-variant-numeric: tabular-nums;
 }
@@ -1087,13 +1089,24 @@
   align-items: center;
   color: var(--tint);
   line-height: 1.04;
-  font-size: min(8cqw,13cqh);
+  font-size: min(8cqw,13cqh,var(--rw-wheel-size));
   letter-spacing: -.045em;
 }
 
 .rw-total .rw-amount span {
   display: grid;
   width: .61em;
+  perspective: 4em;
+  overflow: hidden;
+}
+
+.rw-total .rw-amount small {
+  align-self: flex-end;
+  padding-bottom: .24em;
+  margin-left: .38em;
+  font-size: .42em;
+  color: inherit;
+  letter-spacing: normal;
 }
 
 .rw-total .rw-amount [data-gap=true] {
@@ -1140,7 +1153,7 @@
   width: 88%;
 }
 
-.rw-volume figure:last-child {
+.rw-volume figure:last-child:not(:first-child) {
   top: 73%;
   width: 78%;
   left: 15%;
@@ -1228,11 +1241,16 @@
   }
 
   .rw-volume .rw-total .rw-amount {
-    font-size: min(14cqw,10cqh);
+    font-size: min(14cqw,10cqh,var(--rw-wheel-mobile));
   }
 
+  .rw-volume:has(aside[data-side=sell] figure) .rw-total:last-of-type,
   .rw-volume p {
     margin-bottom: 10cqh;
+  }
+
+  .rw-volume:has(p) .rw-total:last-of-type {
+    margin-bottom: 0;
   }
 
   [data-scene=G01] .rw-quiz {

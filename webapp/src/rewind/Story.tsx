@@ -10,7 +10,7 @@ import {FirstTrade,coverDuration,NeutralCover,TradeCalendar} from './Opening'
 import {Peak,Months,Favourites,TradeTotals} from './TradingCards'
 import {Lights} from './Winter'
 import {Quiz} from './Quiz'
-import {candidateSkin,notes,skins} from './fixtures'
+import {candidateSkin,notes} from './fixtures'
 import {date,unit,dayWord} from './daily'
 import type {Projection} from './projection'
 import {illustrations,modelFor,revealOutcomes} from './projection'
@@ -252,7 +252,7 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
       }
       case 'L08c':case 'L18':return {...common,timed:true,replay:true,cues:[id==='L18'?1540:1300],
         detail:{title:'Как считали',body:<p>Время от первого успешного выставления до продажи. Повторное размещение не обнуляет срок.</p>},
-        render:t=><Speed time={t} usual={id==='L18'} long={false} projected={s.skin?s.skin.skin??{...skins[s.skin.key],name:s.skin.name}:undefined}
+        render:t=><Speed time={t} usual={id==='L18'} projected={s.skin?candidateSkin({id:s.skin.key,name:s.skin.name,skin:s.skin.skin}):null}
           pace={{fastest:s.seconds,median:s.seconds,tied:s.tied,included:s.record?undefined:1}}/>}
       case 'L08e':return journeySlide(s.path,memory)
       case 'L05':case 'L06':{

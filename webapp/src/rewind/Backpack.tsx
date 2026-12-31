@@ -21,6 +21,19 @@ const symbols:Record<string,string>={
   KNIFE:'M2 16q13 1 20-12L8 11l-3-2 4 8-4-2-3 3Z',
 }
 
+// The 6×6 patterns use two long pieces, two medium pieces and optionally a square.
+// Catalog crops can change independently of a category's place on the board.
+function layout(items:(Skin&{kind:Category})[]){
+  if(items.length<4)return arrange(items)
+  const priority:Record<Category,number>={SNIPER:0,RIFLE:1,KNIFE:2,PISTOL:3,GLOVES:4}
+  const order=items.map(s=>s.kind).sort((a,b)=>priority[a]-priority[b])
+  return arrange(items.map(({id,kind})=>{
+    const rank=order.indexOf(kind)
+    const box:[number,number]=rank<2?[3,1]:rank<4?[3,2]:[2,2]
+    return {id,box}
+  }))
+}
+
 function matchLine(count:number,total:number){
   if(!count)return 'У вас получился свой набор'
   if(count===1)return 'А один из них вы тоже покупали'
@@ -29,7 +42,7 @@ function matchLine(count:number,total:number){
 }
 
 export function Backpack({items,matches,detail,hold,pricedOnly,classifiedOnly,delay}:{classifiedOnly?:boolean;pricedOnly:boolean;delay:number;items:(Skin&{kind:Category})[];matches?:string[];detail:(s:Skin)=>void;hold:(v:boolean)=>void}){
-  const [list,setList]=useState(()=>arrange(items))
+  const [list,setList]=useState(()=>layout(items))
   const [marks,mark]=useState<Pattern>({})
   const [burst,flash]=useState(0)
   const hint=useRef<HTMLDivElement>(null)
@@ -49,7 +62,7 @@ export function Backpack({items,matches,detail,hold,pricedOnly,classifiedOnly,de
     if(list.some((v,i)=>v.x!==next[i].x||v.y!==next[i].y||v.w!==next[i].w)){
       const state=sequence(marks,next)
       if(state!==marks&&state.effect)flash(v=>v+1)
-      mark(state)
+      mark(state===marks&&marks.effect?{...marks,effect:undefined}:state)
     }
   }
   const [selected,select]=useState(list[0].id)
@@ -101,7 +114,7 @@ export function Backpack({items,matches,detail,hold,pricedOnly,classifiedOnly,de
     if(x<0||x>=size||y<0||y>=size)return {...p,x:-1,y:-1}
     return {...p,x:Math.round(x-g.dx*p.w),y:Math.round(y-g.dy*p.h)}
   }
-  return <section className="rw-bag" data-interactive onKeyDown={e=>{
+  return <section className="rw-bag" onTouchStart={e=>e.stopPropagation()} onKeyDown={e=>{
     if(e.metaKey||e.ctrlKey||e.altKey)return
     if(e.code==='KeyQ'||e.code==='KeyE')rotate(e.code==='KeyQ'?-1:1)
     else if(preview&&e.key==='Escape'){cancel();say('Перенос отменён')}
@@ -160,7 +173,7 @@ export function Backpack({items,matches,detail,hold,pricedOnly,classifiedOnly,de
         </button>
       })}
       {preview&&<span className="rw-target" aria-hidden="true" style={rect(preview)} data-valid={fits(list,preview)}><span style={sprite(preview)}><Render skin={item}/></span></span>}
-      {marks.effect&&<b key={burst} role="status" className="rw-shape">{marks.effect==='bell'?'Динь!':marks.effect}</b>}
+      {marks.effect&&<b key={burst} role="status" className="rw-shape" onAnimationEnd={()=>mark(current=>({...current,effect:undefined}))}>{marks.effect==='bell'?'Динь!':marks.effect}</b>}
     </div>
     <div className="rw-bag-caption">
     <div ref={hint} className="rw-bag-hint" hidden={!!preview||!!message}>
@@ -180,7 +193,7 @@ export function Backpack({items,matches,detail,hold,pricedOnly,classifiedOnly,de
         <Button onClick={()=>{if(preview)cancel();else{hold(true);setPreview(active)}}}>{preview?'Отменить':'Переместить'}</Button>
         <Button onClick={()=>rotate(-1)}>Поворот влево<span> · Q</span></Button>
         <Button onClick={()=>rotate(1)}>Поворот вправо<span> · E</span></Button>
-        <Button onClick={()=>{cancel();mark({});select(items[0].id);setHover(undefined);setList(arrange(items));say('Исходная раскладка')}}>Разложить заново</Button>
+        <Button onClick={()=>{cancel();mark({});select(items[0].id);setHover(undefined);setList(layout(items));say('Исходная раскладка')}}>Разложить заново</Button>
       </div>
     </div>
   </section>

@@ -1,8 +1,8 @@
 import {useLayoutEffect,useRef,useState,type CSSProperties,type KeyboardEvent} from 'react'
 import {saving,type MonthLead,type Negotiation,type Share} from './common'
 import {unit} from './daily'
-import {candidateSkin,illustrations,months,skins} from './fixtures'
-import {number} from './model'
+import {candidateSkin,months} from './fixtures'
+import {number,type Skin} from './model'
 import {useMotion} from './motion'
 import {Counter,Render,Success} from './Parts'
 import type {Playback} from './Player'
@@ -131,7 +131,8 @@ export function Winners({list,vote,time}:{list:MonthLead[];vote?:string;time:Pla
   </section>
 }
 
-export function BargainYear({data,time,example}:{data:Negotiation;time:Playback;example:boolean}){
+export function BargainYear({data,time,example,items}:{data:Negotiation;time:Playback;example:boolean;items?:Skin[]}){
+  const tickets=items??[]
   const {shares,saved,purchases,reductions}=data
   const chart=!!shares.length
   const start=chart?3150:0
@@ -141,14 +142,14 @@ export function BargainYear({data,time,example}:{data:Negotiation;time:Playback;
   const count=reductions||purchases
   const ribbons=useRef<{element:HTMLElement;dx:number;dy:number}[]>([])
   useLayoutEffect(()=>{
-    if(!chart||!count||time.reduced)return
+    if(!chart||!count||time.reduced||!tickets.length)return
     const stack=stage.current!.querySelector('.rw-tag-stack')!.getBoundingClientRect()
     const elements=Array.from(stage.current!.querySelectorAll<HTMLElement>('.rw-strip-flight'))
     ribbons.current=elements.map(element=>{
       const bar=element.parentElement!.getBoundingClientRect()
       return {element,dx:stack.left+stack.width/2-bar.left-bar.width/2,dy:stack.top+stack.height/2-bar.bottom}
     })
-  },[chart,count,time.reduced])
+  },[chart,count,time.reduced,tickets.length])
   const [raised,raise]=useState<string>()
   const growing=chart&&shares.at(-1)!.ratio>shares[0].ratio
   const final=!!saved&&time.ms>=start+4370
@@ -156,7 +157,7 @@ export function BargainYear({data,time,example}:{data:Negotiation;time:Playback;
     const el=stage.current!
     const t=ms-start
     const enter=smooth(ramp(t,0,630))
-    if(t<=1250)el.querySelectorAll<HTMLElement>('.rw-ticket').forEach((ticket,i)=>{
+    el.querySelectorAll<HTMLElement>('.rw-ticket').forEach((ticket,i)=>{
       const p=ramp(t,i*135,760)
       ticket.style.setProperty('--stack',String(smooth(p)+Math.sin(Math.PI*ramp(p,.58,.42))*.12))
       ticket.style.opacity=String(Math.min(1,p*5))
@@ -193,21 +194,14 @@ export function BargainYear({data,time,example}:{data:Negotiation;time:Playback;
   return <section ref={stage} className="rw-year rw-negotiated" data-chart={chart} data-only={!count} style={{'--strike':start+820+'ms'} as CSSProperties}>
     <h2 className="rw-month-title">{growing?'В этом году мы стали чаще торговаться':'Покупки с торгом'}</h2>
     {chart&&<><Scale list={shares} chart/><p>Доля покупок через Bargain</p></>}
-    {count&&<div className="rw-tags">
-      <div className="rw-tag-stack" data-interactive onPointerLeave={()=>raise(undefined)}>{example?illustrations.map((id,i)=>
-        <button key={id} type="button" className="rw-ticket site-control site-control--glyph" disabled={time.ms<start+2450}
-          aria-label={'Иллюстрация торга · '+skins[id].name} aria-pressed={raised===id}
-          onBlur={()=>raise(undefined)} onClick={()=>raise(raised===id?undefined:id)} data-ticket={id} style={{'--index':i-1} as CSSProperties}>
-          <Render skin={skins[id]}/>
-          {example&&i===2?<span><del>$125</del> <b>$100</b></span>:<span>Y.CS <b>Bargain</b></span>}
-        </button>):['Предложение','Торг','Покупка'].map((label,i)=>
-          <div className="rw-ticket rw-receipt" aria-hidden="true" key={label} style={{'--index':i-1} as CSSProperties}>
-            <svg viewBox="0 0 80 60" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-              <path d="M16 22V8H65V52H16V22ZM25 18H45M25 26H54M25 34H38M25 42H33"/>
-              <path d="M45 40L51 46L64 31"/>
-            </svg>
-            <span>Y.CS <b>{label}</b></span>
-          </div>)}</div>
+    {count&&<div className="rw-tags" data-art={tickets.length>0}>
+      <div className="rw-tag-stack" data-interactive onPointerLeave={()=>raise(undefined)}>{tickets.map((skin,i)=>
+        <button key={skin.id} type="button" className="rw-ticket site-control site-control--glyph" disabled={time.ms<start+(saved?2450:1910)}
+          aria-label={'Иллюстрация · '+skin.name} title={skin.name} aria-pressed={raised===skin.id}
+          onBlur={()=>raise(undefined)} onClick={()=>raise(raised===skin.id?undefined:skin.id)} data-ticket={skin.id} style={{'--index':i-(tickets.length-1)/2} as CSSProperties}>
+          <Render skin={skin}/>
+          {example&&i===2?<span><del>$125</del> <b>$100</b></span>:<span className="rw-ticket-name">{skin.name}</span>}
+        </button>)}</div>
       <div className="rw-discount" data-final={final} data-length={sum&&String(sum).length>7?'long':'short'}>
         <div aria-hidden={!!saved&&time.ms>=start+2450}>{reductions?<><p>{chart?'И продавцы':'Продавцы'} уступили нам</p><strong><Counter items value={count} start={start} duration={1450}/> {unit(count,'раз','раза','раз')}</strong></>:
           <><strong><Counter items value={count} start={start} duration={1450}/> {unit(count,'скин','скина','скинов')}</strong><p>купили с торгом</p></>}</div>

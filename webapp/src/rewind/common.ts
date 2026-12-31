@@ -286,7 +286,12 @@ export function commonProjection(body:unknown,pictures?:Pictures):Common|undefin
       for(const side of ['buy','sell'] as const){
         const a=s[side]
         if(!row(a)||!positive(a.units))continue
-        const usd=typeof a.totalUsd==='string'&&/^\d{1,12}(?:\.\d+)?$/.test(a.totalUsd)?Math.round(Number(a.totalUsd)):undefined
+        let usd:number|undefined
+        if(typeof a.totalUsd==='string'&&/^\d{1,24}(?:\.\d{1,15})?$/.test(a.totalUsd)){
+          const [whole,part='']=a.totalUsd.split('.')
+          const rounded=Number(whole)+Number(part[0]>='5')
+          if(Number.isSafeInteger(rounded))usd=rounded
+        }
         amounts[side]={units:a.units,usd}
       }
       if(amounts.buy||amounts.sell)data.amounts=amounts

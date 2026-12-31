@@ -1,10 +1,55 @@
 // Standalone Playwright check. The real Reader receives a synthetic private response.
+import {checkBackpack} from './check-backpack.mjs'
 import {checkReader} from './check-reader.mjs'
 import {checkPortraits} from './check-portraits.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 import {createServer} from 'vite'
+
+async function checkPublic(page){
+  const next=()=>page.getByRole('button',{name:'Далее',exact:true}).click()
+  const scene=id=>page.waitForSelector('[data-scene="'+id+'"]',{timeout:6000})
+  for(const reduced of [false,true]){
+    await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'})
+    await page.setViewportSize(reduced?{width:320,height:480}:{width:1280,height:800})
+    await page.evaluate(n=>window.publicCase(n),reduced?4:5)
+    await scene('G04')
+    if(!reduced)await page.waitForFunction(()=>[...document.querySelectorAll('.rw-amount[data-kind=units] b:first-child')]
+      .some(b=>!['rotateX(0deg)','rotateX(-90deg)',''].includes(b.style.transform)),null,{timeout:4000})
+    await page.waitForFunction(()=>[...document.querySelectorAll('.rw-amount')].every(el=>
+      [...el.querySelectorAll('b:first-child')].map(e=>e.textContent).join('')===el.dataset.value),null,{timeout:5500})
+    assert.deepEqual(await page.locator('.rw-amount').evaluateAll(list=>list.map(el=>[el.dataset.kind,el.dataset.value])),
+      [['units','1234567'],['usd','42103']])
+    await next()
+    await scene('G08a')
+    const expected=['Desert Eagle | Code Red','AK-47 | Inheritance','AWP | Graphite']
+    const names=selector=>page.locator(selector).evaluateAll(list=>list.map(el=>el.getAttribute('aria-label')))
+    await page.waitForSelector('.rw-ticket:enabled',{timeout:5500})
+    assert.deepEqual(await names('.rw-frame .rw-ticket .rw-render'),expected)
+    assert.ok(await page.locator('.rw-frame .rw-ticket img').evaluateAll(imgs=>imgs.length===3&&imgs.every(img=>img.naturalWidth&&img.getBoundingClientRect().width>0)))
+    await next()
+    await scene('G09')
+    if(!reduced)await page.waitForSelector('.rw-ticket[data-flight]',{state:'attached',timeout:1000})
+    assert.deepEqual(await names('.rw-frame .rw-ledge .rw-render'),expected)
+    assert.doesNotMatch(await page.locator('.rw-duration-copy').textContent(),/42 дня|две недели/)
+    if(reduced){
+      const total=page.locator('.rw-duration-copy strong')
+      await total.waitFor({timeout:1500})
+      assert.match(await total.textContent(),/^14 дней/)
+    }
+    await next()
+    await scene('G06')
+  }
+  await page.evaluate(()=>window.publicCase(0))
+  await scene('G04')
+  await next()
+  await scene('G08a')
+  assert.equal(await page.locator('.rw-ticket .rw-render').count(),0)
+  await next()
+  await scene('G09')
+  assert.equal(await page.locator('.rw-ledge .rw-render').count(),0)
+}
 
 const require=createRequire(import.meta.url)
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright')
@@ -109,6 +154,23 @@ const html=`<html lang="ru"><head><meta charset="utf-8"></head><body><main></mai
         return {...scenes.find(s=>s.type===kind),period,projection:3,tradeDates:['2026-01-01','2026-01-02']}
       }}
     root.render(createElement(MemoryRouter,null,createElement(Reader,{api,key:'cards',community:()=>{}})))
+  }
+  window.publicCase=(n,onlyBag=false)=>{
+    const items=[
+      ['PISTOL','desert-eagle-code-red','Desert Eagle | Code Red'],
+      ['RIFLE','ak-47-inheritance','AK-47 | Inheritance'],
+      ['SNIPER','awp-graphite','AWP | Graphite'],
+      ['KNIFE','talon-knife-slaughter','★ Talon Knife | Slaughter'],
+      ['GLOVES','neutral','★ Sport Gloves | Vice'],
+    ].slice(0,n).map(([category,render,name])=>({category,render,name}))
+    const scenes=onlyBag?[]:[
+      {type:'G04',buy:{units:1234567,totalUsd:null},sell:{units:789,totalUsd:'42103.00'}},
+      {type:'G08',purchases:3850},
+      {type:'G09',linked:17,totalNs:'1209600000000000'}]
+    if(n)scenes.push({type:'G06',items,pricedOnly:false})
+    const api={edition:open.edition,ready:async()=>({state:'READY',scope:'guest'}),
+      open:async()=>({body:{...open,scenes,generation:4},view:'public'})}
+    root.render(createElement(MemoryRouter,null,createElement(Reader,{api,guest:true,key:'public-'+n+onlyBag})))
   }
   window.comparison=(generation,guest)=>{
     const items=[
@@ -236,6 +298,9 @@ try{
   await page.evaluate(()=>{document.documentElement.dataset.siteTheme='dark'})
   await page.setViewportSize({width:320,height:480})
   await page.emulateMedia({reducedMotion:'reduce'})
+  await checkPublic(page)
+  await checkBackpack(page)
+  await page.setViewportSize({width:320,height:480})
   await checkReader(page)
   await checkPortraits(page)
   await show(1)
@@ -420,7 +485,7 @@ try{
     assert.equal(await lid.evaluate(el=>el.getAnimations().length),0)
   }
   assert.deepEqual(errors,[])
-  console.log('Steam avatars, calendar, favourite, private comparisons and ranking plus four PNG formats passed')
+  console.log('Public G04 wheels, G08a to G09, G06 shapes, Steam avatars, calendar, favourite, private comparisons and ranking plus four PNG formats passed')
 }finally{
   await browser?.close()
   await server.close()

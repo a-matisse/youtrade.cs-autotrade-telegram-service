@@ -22,7 +22,10 @@ function duration(seconds:number,median:boolean){
   }).join(' ')
 }
 
-export function Speed({pace,time,usual,long,projected}:{projected?:Skin;pace:Partial<Pace>;time:Playback;usual:boolean;long:boolean}){
+type SpeedProps={pace:Partial<Pace>;time:Playback;usual:boolean}&(
+  {projected:Skin|null;long?:never}|{long:boolean;projected?:never}
+)
+export function Speed({pace,time,usual,long,projected}:SpeedProps){
   const root=useRef<HTMLElement>(null)
   const hand=useRef<SVGGElement>(null)
   const face=useRef<SVGSVGElement>(null)
@@ -34,7 +37,7 @@ export function Speed({pace,time,usual,long,projected}:{projected?:Skin;pace:Par
   const note=usual?'Половина ваших скинов продалась за это время или быстрее.':
     first?'От первого выставления до продажи':amount<60?'':amount<3600?'Кажется, кто-то ждал именно этот скин':
       amount<86400?'Даже суток не прошло!':pace.tied?'Одна из самых быстрых продаж года':'Ваша самая быстрая продажа этого года'
-  const skin=projected??(long?{...skins.asi,name:'StatTrak™ AWP ∣ Asiimov (После полевых испытаний)'}:skins.asi)
+  const skin=long===undefined?projected:long?{...skins.asi,name:'StatTrak™ AWP ∣ Asiimov (После полевых испытаний)'}:skins.asi
   const ready=time.ms>=(usual?1540:1300)
   const last=useRef({angle:0,usual,source:0})
   useMotion(2060,t=>{
@@ -65,7 +68,7 @@ export function Speed({pace,time,usual,long,projected}:{projected?:Skin;pace:Par
     <div className="rw-copy">
       <small>{usual?'Скорость продаж':first?'Ваша продажа':'От первого выставления'}</small>
       <h2>{title}</h2>
-      {!usual&&<figure><Render skin={skin}/><figcaption>{skin.name}</figcaption></figure>}
+      {!usual&&skin&&<figure><Render skin={skin}/><figcaption>{skin.name}</figcaption></figure>}
     </div>
     <div className="rw-watch">
       <svg viewBox="0 0 300 300" ref={face} aria-hidden="true">

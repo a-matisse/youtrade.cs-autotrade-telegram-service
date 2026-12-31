@@ -43,6 +43,8 @@ export async function checkReader(page){
     assert.deepEqual(await counts(),{ready:mode==='generation'?2:1,open:1,action:1})
   }
   await open('withdraw')
+  // The previous generation denial has the same caption. Wait for this reader's probe.
+  await page.waitForFunction(()=>window.attempts.ready===1)
   await page.getByText('Личные итоги пока недоступны').waitFor()
   assert.deepEqual(await counts(),{ready:1,open:0,action:0})
   await open('guest')

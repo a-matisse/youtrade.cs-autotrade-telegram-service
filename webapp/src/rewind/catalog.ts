@@ -21,12 +21,9 @@ const aliases:Record<string,string>={
   'demo-redline':'awp-redline','demo-kill-confirmed':'usp-s-kill-confirmed','demo-bloodsport':'ak-47-bloodsport',
   'demo-code-red':'desert-eagle-code-red','demo-asiimov':'awp-asiimov','demo-talon':'talon-knife-blue-steel','demo-lore':'m9-bayonet-lore',
 }
-// Legacy synthetic publications have placeholder names, never used as production aliases.
-const synthetic:Record<string,string>={'demo-0':'kill','demo-a':'asi','demo-b':'blood','demo-c':'kill',image0:'line',imagea:'asi',imageb:'blood',imagec:'kill'}
 export const displayName=(name:string)=>name.replace('∣','|')
 export function asset(render:unknown,name:unknown){
   if(typeof render!=='string'||typeof name!=='string'||!name.trim()||[...name].length>200)return
-  if(Object.hasOwn(synthetic,render)&&/^(?:Test \| )?(?:Item|Finish) [0abc]$/.test(name))return synthetic[render]
   const code=Object.hasOwn(aliases,render)?aliases[render]:render
   if(!Object.hasOwn(stock,code))return
   const [key,title]=stock[code]
@@ -218,6 +215,10 @@ export function pictureFor(item:Row,pictures?:Pictures){
 }
 
 export function storyPortrait(render:unknown,name:string,pictures?:Pictures):PortraitRef|undefined{
+  // Legacy test responses have no associated finish. Preserve their slots without borrowing a skin.
+  if(typeof render==='string'&&/^(?:demo-|image)[0abc]$/.test(render)&&/^(?:Test \| )?(?:Item|Finish) [0abc]$/.test(name)){
+    return {id:render,name,skin:winterArt(name,render)}
+  }
   const ref=portrait(render,name,pictures)
   if(render==='neutral'||ref?.skin?.illustration){
     for(const code of Object.keys(stock)){

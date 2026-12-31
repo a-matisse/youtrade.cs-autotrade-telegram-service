@@ -4,13 +4,14 @@ import {number,type Skin} from './model'
 import {unit} from './daily'
 import {durationLabel,hourLabel,type PeakHour,type Holding} from './common'
 import {drawWatches,metal} from './dial'
-import {illustrations,skins} from './fixtures'
 import {Render} from './Parts'
 import {useMotion,useTimeline} from './motion'
 import {ramp,smooth} from './sequence'
 import './showcase.css'
 
-function Cabinet({peak,transfer=false,delay=0}:{peak?:ReturnType<typeof peakMotion>;transfer?:boolean;delay?:number}){
+const positions=[0,1,2]
+
+function Cabinet({peak,transfer=false,delay=0,portraits=[]}:{portraits?:Skin[];peak?:ReturnType<typeof peakMotion>;transfer?:boolean;delay?:number}){
   const surface=useRef<HTMLCanvasElement>(null)
   const paint=useRef<ReturnType<typeof metal>>()
   const timeline=useTimeline()
@@ -29,16 +30,6 @@ function Cabinet({peak,transfer=false,delay=0}:{peak?:ReturnType<typeof peakMoti
       drawWatches(canvas,peak&&!transfer?Math.max(1150,ms):ms,palette,peak?.(ms))
       if(ms>6140)canvas.dataset.set='true'
     }
-    if(peak)return
-    const labels=parent.querySelectorAll<HTMLElement>('.rw-example-days')
-    const progress=smooth(ramp(ms,4360,1760))
-    const join=smooth(ramp(ms,6480,820))
-    for(const label of labels){
-      const text=Math.round(14*progress)+' дн.'
-      if(label.textContent!==text)label.textContent=text
-    }
-    css.setProperty('--days',String(smooth(ramp(ms,4300,360))*(1-smooth(ramp(ms,6980,350)))))
-    css.setProperty('--join',String(join))
   }
   useMotion(peak?runEnd+1250:delay+8100,draw)
   useLayoutEffect(()=>{
@@ -50,10 +41,10 @@ function Cabinet({peak,transfer=false,delay=0}:{peak?:ReturnType<typeof peakMoti
   function ledges(items:boolean){
     if(peak&&!transfer)return null
     return <div className="rw-displays">
-      {illustrations.map((id,i)=><div key={id} className="rw-ledge" data-rank={i}>
-        {items?<Render skin={skins[id]}/>:<>
+      {positions.map(i=><div key={i} className="rw-ledge" data-rank={i}>
+        {items?(portraits[i]&&<Render skin={portraits[i]}/>):<>
           <div className="rw-plinth"/>
-          <div className="rw-shadow" style={{maskImage:'url("'+skins[id].url+'")'}}/>
+          {portraits[i]&&<div className="rw-shadow" style={{maskImage:'url("'+portraits[i].url+'")'}}/>}
         </>}
       </div>)}
     </div>
@@ -62,11 +53,10 @@ function Cabinet({peak,transfer=false,delay=0}:{peak?:ReturnType<typeof peakMoti
     {ledges(false)}
     <canvas ref={surface}/>
     {ledges(true)}
-    {!peak&&illustrations.map((id,i)=><b className="rw-example-days" key={id} data-rank={i}/>)}
   </div>
 }
 
-export function InventorySum({data,delay}:{data:Holding;delay:number}){
+export function InventorySum({data,delay,items}:{data:Holding;delay:number;items?:Skin[]}){
   const root=useRef<HTMLDivElement>(null)
   const total=durationLabel(data.totalNs)
   useMotion(delay+12300,t=>{
@@ -84,15 +74,15 @@ export function InventorySum({data,delay}:{data:Holding;delay:number}){
     })
   })
   return <>
-    <Cabinet delay={delay}/>
+    <Cabinet delay={delay} portraits={items}/>
     <div className="rw-duration-copy" ref={root}>
       <p>А теперь давайте сложим время</p>
       <h2>У каждого скина<br/>своё <em>время.</em></h2>
-      <p>Представьте</p>
-      <p><small>Пример</small>Три скина лежат в инвентаре две недели</p>
-      <p className="rw-example-caption">По календарю — 14 дней</p>
-      <p className="rw-example-total">На троих — <em>42 дня</em></p>
-      <p>А теперь представьте, сколько времени прошло у всех наших скинов</p>
+      <p>От покупки…</p>
+      <p>…до продажи</p>
+      <p className="rw-example-caption">{data.medianNs?'Медиана за сделку':'Сделок с известным сроком'}</p>
+      <p className="rw-example-total"><em>{data.medianNs?durationLabel(data.medianNs,true):number(data.linked)}</em></p>
+      <p>А если сложить все эти сроки?</p>
       <strong style={{fontSize:total.length>12?'min(8cqw,12cqh)':undefined}}>{total}<small>За весь период · {number(data.linked)} {unit(data.linked,'сделка','сделки','сделок')}</small></strong>
     </div>
   </>
@@ -139,7 +129,7 @@ export function Peak({data,until,transfer,items}:{data:PeakHour;until:number;tra
     })
   })
   return <div className="rw-hourly" ref={root} data-transfer={transfer} data-wide={interval.length>30}>
-    <Cabinet peak={motion} transfer={transfer}/>
+    <Cabinet peak={motion} transfer={transfer} portraits={items}/>
     <h2 data-part="intro">А теперь — всего <em>один час</em></h2>
     <div className="rw-hourly-items" aria-hidden="true">
       {items.map(s=><div key={s.id} className="rw-orbit-item"><Render skin={s}/></div>)}

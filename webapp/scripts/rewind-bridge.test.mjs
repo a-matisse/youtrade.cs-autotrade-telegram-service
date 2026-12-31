@@ -6,6 +6,13 @@ import {answerCounts,holdingProjection,project} from '../src/rewind/projection.t
 import {readPictures,storyPortrait} from '../src/rewind/catalog.ts'
 import {presentHolding} from '../src/rewind/saleTime.ts'
 
+test('Placeholder images cannot identify real trades',()=>{
+  for(const ref of [storyPortrait('demo-a','Test | Item a'),storyPortrait('imageb','Finish b')]){
+    assert.equal(ref.local,undefined)
+    assert.equal(ref.skin.illustration,true)
+  }
+})
+
 const {open}=JSON.parse(readFileSync(new URL('../src/rewind/browser.json',import.meta.url)))
 const item={type:'L17',name:'USP-S | Kill Confirmed',render:'demo-kill-confirmed',acquiredDate:'2026-09-07',soldDate:'2026-09-15',
   fullDays:7,pairs:2,total:2,tied:false}

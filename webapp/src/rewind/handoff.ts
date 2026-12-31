@@ -50,7 +50,7 @@ export function depart(stage:HTMLElement,from:string,back:boolean):Departure{
       let box=node.getBoundingClientRect()
       const copy=document.createElement('div')
       if(from==='G08a'){
-        if(Number(stage.dataset.clock)<5600&&stage.dataset.still!=='true')continue
+        if(node.matches(':disabled'))continue
         const ticket=node.cloneNode(true) as HTMLElement
         ticket.removeAttribute('aria-pressed')
         const w=node.offsetWidth,h=node.offsetHeight
@@ -364,7 +364,8 @@ export function arrive(stage:HTMLElement,to:string,d:Departure,time:Timeline){
     case 'G08a>G09':{
       for(const [i,tag] of d.items.entries()){
         const id=tag.copy.firstElementChild?.getAttribute('data-ticket')
-        const target=query('.rw-frame .rw-ledge [data-item="'+id+'"]')
+        if(!id)continue
+        const target=query('.rw-frame .rw-ledge [data-item="'+CSS.escape(id)+'"]')
         if(!target)continue
         const dest=target.getBoundingClientRect(),box=tag.box
         const dx=dest.x+dest.width/2-box.x-box.width/2,dy=dest.y+dest.height/2-box.y-box.height/2

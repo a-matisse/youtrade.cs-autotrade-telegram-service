@@ -277,9 +277,13 @@
   transform: translate(calc(var(--index)*15%),calc(var(--index)*7% + (var(--stack) - 1)*48%)) rotate(calc((var(--index)*11deg - 4deg)*var(--stack)));
 }
 
-.rw-receipt svg {
-  width: 100%;
-  height: 100%;
+.rw-tags[data-art=false] {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+.rw-tags[data-art=false] .rw-tag-stack {
+  display: none;
 }
 
 .rw-year .rw-ticket:first-child {
@@ -319,6 +323,13 @@
   font-size: min(2cqw,2.85cqh);
   font-weight: 780;
   letter-spacing: -.035em;
+}
+
+.rw-ticket .rw-ticket-name:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(.75rem,1.65cqw,1.1rem);
 }
 
 .rw-ticket del {

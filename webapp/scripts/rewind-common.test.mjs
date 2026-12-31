@@ -40,6 +40,8 @@ test('G04 · independent totals, price absent is distinct from zero, no hidden r
   const amounts=project({type:'G04',buy:{units:60,totalUsd:'600.5'},sell:{units:2,totalUsd:null},result:800}).amounts
   assert.deepEqual(amounts,{buy:{units:60,usd:601},sell:{units:2,usd:undefined}})
   assert.equal(project({type:'G04',sell:{units:3,totalUsd:'0.00'}}).amounts.sell.usd,0)
+  assert.equal(project({type:'G04',buy:{units:1,totalUsd:'1000000000000.499999'}}).amounts.buy.usd,1000000000000)
+  assert.equal(project({type:'G04',buy:{units:1,totalUsd:'99999999999999999'}}).amounts.buy.usd,undefined)
   assert.equal(project({type:'G04'}),undefined)
 })
 

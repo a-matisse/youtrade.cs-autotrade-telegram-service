@@ -13,14 +13,18 @@ import {number,type Side} from './model'
 function Total({side,value,seed,delay}:{side:Side;value:NonNullable<Amounts[Side]>;seed:number;delay:number}){
   const {units:count,usd}=value
   const priced=usd!==undefined
-  const dollars=usd??0
-  const digits=String(dollars)
+  // Some public sides disclose only volume. Animate that count on the same
+  // wheels without suggesting a zero dollar value or inventing an amount.
+  const total=usd??count
+  const digits=String(total)
+  const width=.61*digits.length+.18*Math.floor((digits.length-1)/3)+(priced ? .8 : 1.35)
+  const duration=2700+(digits.length-1)*45
   const line=useRef<HTMLDivElement>(null)
   const units=useRef<HTMLSpanElement>(null)
   const wheels=useRef<(HTMLElement|null)[]>([])
   const label=(n:number)=>number(n)+' '+unit(n,'предмет','предмета','предметов')
   const verb=side==='buy'?'Купили':'Продали'
-  useMotion(delay+3000,ms=>{
+  useMotion(delay+duration,ms=>{
     const t=ms-delay
     const progress=1-(1-ramp(t,0,2700))**3
     const n=seed+Math.floor((count-seed)*progress)
@@ -31,9 +35,11 @@ function Total({side,value,seed,delay}:{side:Side;value:NonNullable<Amounts[Side
     wheels.current.forEach((el,i)=>{
       if(!el)return
       const scale=10**(digits.length-i-1)
-      const target=Math.floor(dollars/scale)
-      const steps=target<20?target:10+target%10
-      const phase=steps*(1-(1-ramp(t,80,2620+i*45))**2)
+      const initial=priced?0:Math.floor(seed/scale)
+      const target=Math.floor(total/scale)
+      const distance=target-initial
+      const steps=distance<20?distance:10+distance%10
+      const phase=initial%10+steps*(1-(1-ramp(t,80,2620+i*45))**2)
       const digit=Math.floor(phase)%10
       const turn=smooth(ramp(phase%1,.25,.75))
       const front=el.children[0] as HTMLElement
@@ -44,20 +50,21 @@ function Total({side,value,seed,delay}:{side:Side;value:NonNullable<Amounts[Side
       }
       front.style.transform='rotateX('+(-90*turn)+'deg)'
       next.style.transform='rotateX('+(90*(1-turn))+'deg)'
-      el.style.opacity=dollars>0&&i===0&&phase<1?String(turn):'1'
+      el.style.opacity=target>0&&!initial&&phase<1?String(turn):'1'
       const sweep=seed?Math.sin(Math.PI*ramp(t,i*56,315)):0
       const pulse=scale===1000000?Math.sin(Math.PI*turn):0
       if(seed||scale===1000000)el.style.textShadow='0 0 '+(.32*Math.max(sweep,pulse))+'em currentColor'
     })
   })
   return <div ref={line} data-side={side} className="rw-total" role="group"
-    aria-label={verb+' '+label(count)+(priced?' на $'+number(dollars):'')}>
-    <span aria-hidden="true">{verb} <span ref={units}>{label(count)}</span>{priced&&' на'}</span>
-    {priced&&<strong aria-hidden="true" className="rw-amount">{'$'}{
+    style={{'--rw-wheel-size':54/width+'cqw','--rw-wheel-mobile':86/width+'cqw'} as React.CSSProperties}
+    aria-label={verb+' '+label(count)+(priced?' на $'+number(total):'')}>
+    <span aria-hidden="true">{verb}{priced&&<> <span ref={units}>{label(count)}</span> на</>}</span>
+    <strong aria-hidden="true" className="rw-amount" data-value={total} data-kind={priced?'usd':'units'}>{priced&&'$'}{
       Array.from(digits,(d,i)=><span key={i} ref={el=>{wheels.current[i]=el}} data-gap={i>0&&(digits.length-i)%3===0}>
         <b>{d}</b><b/>
       </span>)
-    }</strong>}
+    }{!priced&&<small>шт.</small>}</strong>
   </div>
 }
 

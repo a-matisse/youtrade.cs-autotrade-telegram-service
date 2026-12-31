@@ -49,17 +49,18 @@ export function monthSlide(list:MonthLead[],vote?:string):Slide{
 }
 
 
-export function bargainSlide(data:Negotiation,example=false):Slide{
+export function bargainSlide(data:Negotiation,example=false,items?:Skin[]):Slide{
   const {saved,comparable,purchases,reductions}=data
   const start=data.shares.length?3150:0
   const end=start+(saved?6000:purchases?1910:0)
   return {id:'G08a',timed:true,settle:end,cues:[start+2450,start+4370,end],replay:true,replayAfter:end,
     detail:{title:'Как считали',body:<>
+      {!!items?.length&&<p>На карточках — скины из общих итогов покупок. Способ покупки отдельного предмета здесь не указан.</p>}
       {!!data.shares.length&&<p>Доля покупок через Bargain среди всех подтверждённых покупок за те же даты месяца UTC с известным способом покупки.</p>}
       {purchases&&<p>Купили с торгом — {number(purchases)}. Повторные предложения не считаем.</p>}
       {comparable&&<p>Сопоставили цены по {number(comparable)} {unit(comparable,'сделке','сделкам','сделкам')}. Снижений цены — {number(reductions!)}.</p>}
       {saved&&<p>Из исходной цены продавца вычли цену покупки того же лота. Сложили разницы до округления. Точная сумма — <b>{saving(saved).exact}</b>.</p>}
-    </>},render:t=><BargainYear data={data} time={t} example={example}/>}
+    </>},render:t=><BargainYear data={data} time={t} example={example} items={items}/>}
 }
 
 export function peakSlide(data:PeakHour,until:number,items:Skin[]=[]):Slide{
@@ -68,14 +69,14 @@ export function peakSlide(data:PeakHour,until:number,items:Skin[]=[]):Slide{
     render:t=><Peak data={data} until={until} transfer={t.previous==='G09'&&!t.reduced} items={items}/>}
 }
 
-export function timeSlide(data:Holding,period:string):Slide{
+export function timeSlide(data:Holding,period:string,items?:Skin[]):Slide{
   return {id:'G09',timed:true,endAt:16800,settle:13600,replay:true,
     detail:{title:'Как считали',body:<>
       <p>{period}. Закрытых позиций с известным сроком — {number(data.linked)}.</p>
       <p>Сложили сроки от покупки до продажи для позиций, проданных за этот период. Покупка могла быть раньше. Каждый срок учли один раз. Итог округлили после сложения. В году 365 суток.</p>
       {data.medianNs&&<p>Медиана времени от покупки до продажи — {durationLabel(data.medianNs,true)}.</p>}
-      <p>Три скина по 14 дней — пример сложения, их изображения иллюстративны.</p>
-    </>},render:t=><InventorySum data={data} delay={!t.reduced&&t.previous==='G08a'?1100:0}/>}
+      {!!items?.length&&<p>На иллюстрациях — предметы из общих итогов покупок. Сроки рассчитаны по всем подтверждённым закрытиям с известной датой покупки.</p>}
+    </>},render:t=><InventorySum data={data} items={items} delay={!t.reduced&&t.previous==='G08a'?1100:0}/>}
 }
 
 export function bagSlide(data:Inventory,personal?:readonly string[]):Slide{

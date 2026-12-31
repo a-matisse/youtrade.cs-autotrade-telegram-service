@@ -10,7 +10,7 @@ import {epilogueSlide,calendarSlide,nightSlide,monthSlide,bargainSlide,timeSlide
 import {Favourites,Months,Peak,Totals} from './TradingCards'
 import {Gift} from './Moments'
 import {coverDuration,Opening,TradeCalendar} from './Opening'
-import {period,notes,skins,type Scene} from './fixtures'
+import {period,notes,skins,illustrations,type Scene} from './fixtures'
 import {number,type Scenario} from './model'
 import {Speed,InventoryTime} from './SaleStories'
 import {PublicAddress} from './Poster'
@@ -44,11 +44,11 @@ export function edition(ids:readonly Scene[],scenario:Scenario,data:Edition,acti
       const vote=session.vote
       return monthSlide(months!,vote&&vote!==winner?.id&&!buyers.includes(vote)?vote:undefined)
     }
-    if(id==='G08a')return bargainSlide(data.community.bargain!,!scenario.publicVariant)
+    if(id==='G08a')return bargainSlide(data.community.bargain!,!scenario.publicVariant,illustrations.map(key=>skins[key]))
     if(id==='G06')return bagSlide(data.community.inventory!,data.matches)
     if(id==='G19')return resultSlide(data.community.result!)
     if(id==='G12')return peakSlide(data.community.peak!,Date.UTC(2026,11,28),[skins.kill,skins.talon,skins.asi,skins.blood])
-    if(id==='G09')return timeSlide(data.community.holding!,period)
+    if(id==='G09')return timeSlide(data.community.holding!,period,illustrations.map(key=>skins[key]))
     if(id==='G13')return calendarSlide(data.community.map!)
     if(id==='G07')return nightSlide(data.community.night!)
     if(id==='L08e')return journeySlide(scenario.variant==='cycle'?{...fullPath,sameAsL17:true}:

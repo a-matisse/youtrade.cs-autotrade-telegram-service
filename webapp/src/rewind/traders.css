@@ -211,6 +211,15 @@
   animation: rw-shape calc(2 * var(--site-spin-duration)) both;
 }
 
+.rw-stage[data-still=true] .rw-bag .rw-grid .rw-shape {
+  inset: auto auto 0 50%;
+  translate: -50% 0;
+  font-size: min(6cqw,5cqh);
+  padding-inline: var(--site-space-12);
+  background: var(--site-paper);
+  border-radius: var(--site-menu-radius);
+}
+
 @keyframes rw-shape {
   0%,100% {
     opacity: 0;
