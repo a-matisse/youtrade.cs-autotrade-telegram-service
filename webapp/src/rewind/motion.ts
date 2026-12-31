@@ -14,6 +14,8 @@ export function useReduced(){
 // One active-time clock per reader. A listener retires once its own animation ends.
 export class Timeline{
   ms=0
+  private readonly failed:()=>void
+  constructor(failed:()=>void){this.failed=failed}
   private listeners=new Set<(ms:number)=>void>()
   render(ms:number){
     this.ms=ms
@@ -21,7 +23,13 @@ export class Timeline{
   }
   subscribe(draw:(ms:number)=>void,end:number){
     const update=(ms:number)=>{
-      draw(ms)
+      // A frame callback runs outside React's error boundary. Retire it before
+      // showing the retry screen so it cannot poison the next scene.
+      try{draw(ms)}catch{
+        this.listeners.delete(update)
+        this.failed()
+        return
+      }
       if(ms>=end)this.listeners.delete(update)
     }
     this.listeners.add(update)

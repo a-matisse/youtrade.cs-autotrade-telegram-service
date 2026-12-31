@@ -1,7 +1,8 @@
 import {arrive,depart,type Departure} from './handoff'
 import icons from '../../../shared/site/icons.svg?no-inline'
 import {logo} from './Brand'
-import {useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
+import {useNotifications} from '../components/ui/notifications'
+import {Component,useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {SiteNotifications} from '../components/ui/SiteNotifications'
 import {Button,Modal} from './Parts'
 import {ExportContext,SceneTime,Timeline,useReduced,type Transfer} from './motion'
@@ -25,6 +26,27 @@ type Props={
 }
 const duration=14500
 
+export function SceneRetry({retry,next}:{retry:()=>void;next:()=>void}){
+  const {error}=useNotifications()
+  useEffect(()=>error('Можно попробовать ещё раз или продолжить просмотр','Не удалось загрузить экран'),[error])
+  return <div className="rw-copy" data-interactive>
+    <h2>Этот экран пока недоступен</h2>
+    <Button kind="accent" onClick={retry}>Попробовать ещё раз</Button>
+    <Button onClick={next}>Продолжить просмотр</Button>
+  </div>
+}
+
+class SceneBoundary extends Component<{children:ReactNode;failed:()=>void}>{
+  state={failed:false}
+  static getDerivedStateFromError(){return {failed:true}}
+  componentDidCatch(){this.props.failed()}
+  render(){return this.state.failed?null:this.props.children}
+}
+
+function Scene({render,time}:{render:Slide['render'];time:Playback}){
+  return render(time)
+}
+
 export function Player(props:Props){
   if(!props.slides.length)return null
   const index=props.slides[props.index]?props.index:0
@@ -34,8 +56,10 @@ export function Player(props:Props){
 }
 
 function Reader({community,slides,index,go,close,title,label,period,example,decoration,alternate,still,postcards}:Props){
-  const slide=slides[index]
-  const {id}=slide
+  const {id}=slides[index]
+  const [broken,fail]=useState(false)
+  const slide:Slide=broken?{id,manual:true,render:t=><SceneRetry retry={()=>{fail(false);t.repeat()}} next={t.next}/>}
+    :slides[index]
   const previous=useRef<string>()
   const departure=useRef<Departure>()
   const [paused,pause]=useState(false)
@@ -62,7 +86,7 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
   const progress=useRef<HTMLElement>(null)
   const clock=useRef(0)
   const stage=useRef<HTMLDivElement>(null)
-  const [timeline]=useState(()=>new Timeline())
+  const [timeline]=useState(()=>new Timeline(()=>fail(true)))
   const auto=!last&&!slide.manual&&!reduced
   const finish=last&&!!community
   const canPause=id==='L10'||id==='G06'||!!slide.endAt||!slide.manual||!!slide.intro
@@ -124,6 +148,7 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
     if(index+delta<0)return
     departure.current=!reduced&&stage.current?depart(stage.current,id,delta<0):undefined
     previous.current=id
+    fail(false)
     reset()
     const target=slides[index+delta]
     // The account rail is interactive throughout the scene, including a return from postcards.
@@ -228,7 +253,9 @@ function Reader({community,slides,index,go,close,title,label,period,example,deco
         start.current=undefined
       }}>
       <div ref={focus} key={play} className="rw-scene" tabIndex={-1} aria-label={label}>
-        <ExportContext.Provider value={register}><SceneTime.Provider key={['L08c','L18'].includes(id)?'speed':id} value={timeline}>{slide.render({previous:previous.current,extend:addTime,paused:paused||hidden||held,ms:reduced||inspectStill?duration:elapsed,repeat,reduced:reduced||inspectStill,show,hold,next:()=>step(1),choice,answer:respond})}</SceneTime.Provider></ExportContext.Provider>
+        <ExportContext.Provider value={register}><SceneTime.Provider key={['L08c','L18'].includes(id)?'speed':id} value={timeline}>
+          <SceneBoundary key={broken?1:0} failed={()=>fail(true)}><Scene render={slide.render} time={{previous:previous.current,extend:addTime,paused:paused||hidden||held,ms:reduced||inspectStill?duration:elapsed,repeat,reduced:reduced||inspectStill,show,hold,next:()=>step(1),choice,answer:respond}}/></SceneBoundary>
+        </SceneTime.Provider></ExportContext.Provider>
       </div>
     </div>
     <footer className="rw-footer" data-finish={finish}>

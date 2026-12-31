@@ -1,6 +1,6 @@
 import {useEffect,useLayoutEffect,useState} from 'react'
 import {useNavigate} from 'react-router-dom'
-import {apiRequest} from '../api/client'
+import {ApiError,apiRequest} from '../api/client'
 import {useAuth} from '../auth/authState'
 import {SessionLoading} from '../components/ui/States'
 import type {HeaderExtras} from '../components/layout/SiteHeader'
@@ -8,7 +8,7 @@ import {DashboardPage} from '../pages/DashboardPage'
 import {useBefore,type useWinter} from './useWinter'
 import {SiteLink} from '../components/layout/SiteLink'
 import {usePortfolioPrivacy} from '../components/portfolio/portfolioPrivacy'
-import {httpStories,storyReady,type Stories} from './bridge'
+import {httpStories,storyReady,temporary,type Stories} from './bridge'
 import {campaignApi,type Snapshot} from './promo'
 import {Box} from './Box'
 import {Reader} from './Reader'
@@ -56,11 +56,13 @@ function Cabinet({guest,winter,setHeaderExtras}:{guest:Stories;winter:ReturnType
   const [common,allowCommon]=useState(false)
   const [mine,allowMine]=useState<boolean>()
   const [starting,start]=useState(true)
+  const [retry,setRetry]=useState<()=>void>()
   useEffect(()=>{
     let active=true
     const reset=()=>{
       active=false
       campaign?.clear()
+      setRetry(undefined)
       setGrant(undefined)
       allowMine(false)
       allowCommon(false)
@@ -68,17 +70,36 @@ function Cabinet({guest,winter,setHeaderExtras}:{guest:Stories;winter:ReturnType
     // Compose the first frame together, but never hold up the cabinet on a slow campaign.
     const finish=()=>{if(active)start(false)}
     const timer=window.setTimeout(finish,500)
+    const pending=new Set<Stories>()
+    const retryFailed=()=>{
+      if(!active)return
+      setRetry(undefined)
+      const failed=[...pending]
+      pending.clear()
+      for(const api of failed)void probe(api)
+    }
+    async function probe(api:Stories){
+      try{
+        const ok=await storyReady(api,api===guest,()=>active)
+        if(active)(api===guest?allowCommon:allowMine)(ok)
+      }catch(error){
+        if(!active||error instanceof ApiError&&!temporary(error.status))return
+        pending.add(api)
+        setRetry(()=>retryFailed)
+      }
+    }
     void Promise.allSettled([
-      storyReady(guest,true).then(ok=>{if(active)allowCommon(ok)}),
-      storyReady(personal,false).catch(()=>false).then(ok=>{if(active)allowMine(ok)}),
+      probe(guest),probe(personal),
       campaign?.refresh().then(({grant})=>{if(active)setGrant(grant)}),
     ]).then(finish)
+    window.addEventListener('youtrade:owner-change',reset)
     window.addEventListener('pagehide',reset)
     window.addEventListener('youtrade:logout',reset)
     return ()=>{
       clearTimeout(timer)
       active=false
       campaign?.clear()
+      window.removeEventListener('youtrade:owner-change',reset)
       window.removeEventListener('pagehide',reset)
       window.removeEventListener('youtrade:logout',reset)
     }
@@ -99,7 +120,7 @@ function Cabinet({guest,winter,setHeaderExtras}:{guest:Stories;winter:ReturnType
     return ()=>setHeaderExtras(undefined)
   },[starting,showYear,setHeaderExtras])
   if(starting)return <SessionLoading/>
-  return <Entries {...{guest,personal,common,winter,inSeason,gift}} mine={mine===true} statusOnly={!receiving}/>
+  return <Entries {...{guest,personal,common,winter,inSeason,gift,retry}} mine={mine===true} statusOnly={!receiving}/>
 }
 
 function YearLink(){
@@ -107,8 +128,8 @@ function YearLink(){
   return hidden?null:<SiteLink className="site-control site-control--quiet" href="/rewind">Год в Y.CS</SiteLink>
 }
 
-function Entries({guest,personal,mine,common,winter,inSeason,gift,statusOnly}:{
-  guest:Stories;
+function Entries({guest,personal,mine,common,winter,inSeason,gift,retry,statusOnly}:{
+  guest:Stories;retry?:()=>void;
   personal:Stories;mine:boolean;common:boolean;winter:ReturnType<typeof useWinter>
   inSeason:boolean;gift?:Slide;statusOnly:boolean
 }){
@@ -124,6 +145,7 @@ function Entries({guest,personal,mine,common,winter,inSeason,gift,statusOnly}:{
   return <>
     {inSeason&&ready&&<Stripe personal={own} berry winter={winter} open={open}/>}
     <DashboardPage>
+      {retry&&<Button onClick={retry}>Повторить проверку итогов</Button>}
       {!inSeason&&ready&&<Button onClick={()=>show('archive')}>Мои истории</Button>}
       {gift&&<Button onClick={()=>show('gift')}>{statusOnly?'Статус бонуса':'Подарок'}</Button>}
     </DashboardPage>

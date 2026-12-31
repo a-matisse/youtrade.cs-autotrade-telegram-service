@@ -1,6 +1,6 @@
 import {useRef,useState} from 'react'
 import {readPictures} from './catalog'
-import {Player,type Slide} from './Player'
+import {Player,SceneRetry,type Slide} from './Player'
 import {PublicQuiz} from './Quiz'
 import {epilogueSlide,calendarSlide,nightSlide,monthSlide,bargainSlide,timeSlide,peakSlide,bagSlide,resultSlide} from './Community'
 import {candidateSkin} from './fixtures'
@@ -14,13 +14,14 @@ export function CommonStory({data,action,close,alternate,owner}:{owner?:Owner;al
   const [answer,set]=useState<{value:string;ranking:Ranking;months?:Common['months']}>()
   const request=useRef(false)
   const [busy,wait]=useState(false)
-  const [failure,fail]=useState(false)
+  const [failure,fail]=useState<string>()
   const q=answer?.ranking??data.ranking
   async function choose(value:string){
     if(!q?.quiz||request.current||answer)return
     const choice=value==='skip'?null:q.options.findIndex(o=>o.id===value)
     if(choice===-1)return
     request.current=true
+    fail(undefined)
     wait(true)
     try{
       const reply=await action('G01',choice)
@@ -28,11 +29,13 @@ export function CommonStory({data,action,close,alternate,owner}:{owner?:Owner;al
       const ranking=revealRanking(reply,q,choice,pictures)
       if(!ranking)throw new Error()
       set({value,ranking,months:revealedMonths(reply,data.window,pictures)})
-    }catch{fail(true)}
+    }catch{fail(value)}
     finally{wait(false);request.current=false}
   }
   const slides:Slide[]=[]
-  if(q&&!failure)slides.push({
+  if(failure)slides.push({id:'G01',manual:true,render:t=>
+    <SceneRetry retry={()=>void choose(failure)} next={t.next}/>})
+  else if(q)slides.push({
     id:'G01',quiz:data.ranking!.quiz,manual:q.quiz,pendingRoute:q.quiz,
     response:{value:answer?.value??(q.quiz?undefined:'skip'),save:choose},
     render:t=><PublicQuiz candidates={q.options} reach={q.reach} choice={t.choice} answer={t.answer}

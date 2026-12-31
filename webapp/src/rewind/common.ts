@@ -277,7 +277,7 @@ export function commonProjection(body:unknown,pictures?:Pictures):Common|undefin
   const start=Date.parse(from),stop=Date.parse(until)
   if(!(start>=epoch&&stop>start&&stop<=epoch+365*day))return
   const format=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
-  const data:Common={pictures,window:{start,stop},period:format.formatRange(start,stop-day)+' · UTC'}
+  const data:Common={pictures,window:{start,stop},period:(format.formatRange?.(start,stop-day)??format.format(start)+' – '+format.format(stop-day))+' · UTC'}
   for(const s of body.scenes){
     if(!row(s))continue
     if(s.type==='G01')data.ranking=ranking(s,pictures)

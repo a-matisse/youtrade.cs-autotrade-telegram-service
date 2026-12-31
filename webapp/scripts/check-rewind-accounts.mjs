@@ -1,4 +1,5 @@
 // Standalone Playwright check. The real Reader receives a synthetic private response.
+import {checkReader} from './check-reader.mjs'
 import {checkPortraits} from './check-portraits.mjs'
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
@@ -17,6 +18,8 @@ const html=`<html lang="ru"><head><meta charset="utf-8"></head><body><main></mai
   import {createElement,useState} from 'react'
   import {createRoot} from 'react-dom/client'
   import {MemoryRouter} from 'react-router-dom'
+  import {useMotion} from '/src/rewind/motion'
+  import {ApiError} from '/src/api/client'
   import {Reader} from '/src/rewind/Reader'
   import {Box} from '/src/rewind/Box'
   import {Player} from '/src/rewind/Player'
@@ -147,6 +150,45 @@ const html=`<html lang="ru"><head><meta charset="utf-8"></head><body><main></mai
       action:async()=>({type,choice:null,options:options.map(o=>({...o,units:4,leader:true}))})}
     root.render(createElement(MemoryRouter,null,createElement(Reader,{api,key:edition})))
   }
+  function BrokenAnimation(){
+    useMotion(100,()=>{throw Error('synthetic frame failure')})
+    return null
+  }
+  function FrameTest(){
+    const [index,go]=useState(0)
+    return createElement(Player,{slides:[{id:'L01',manual:true,render:()=>createElement(BrokenAnimation)},
+      {id:'L14',manual:true,render:()=>createElement('p',null,'Recovered after frame failure')}],
+      index,go,title:'Frame test',close:()=>{}})
+  }
+  window.frameFailure=()=>root.render(createElement(MemoryRouter,null,createElement(FrameTest)))
+  window.readerCase=mode=>{
+    window.attempts={ready:0,open:0,action:0}
+    const counts=window.attempts
+    const guest=mode.startsWith('guest')
+    const options=['AWP | Year','P250 | Test','AK-47 | Tree'].map(name=>({name,render:'neutral'}))
+    const scenes=guest?[{type:'G01',mode:'QUIZ',quiz:true,options}]:[
+      {type:'L01',neutral:false},
+      {type:'L04',mode:'SINGLE',quiz:false,options:options.slice(0,1)},
+      {type:'L14',familyCount:17}]
+    const api={edition:open.edition,ready:async()=>{
+      if(++counts.ready===1&&mode==='probe')throw new ApiError(503,'probe')
+      if(mode==='withdraw'||(counts.open&&mode==='generation'))return {state:'WITHHELD'}
+      return guest?{state:'READY',scope:'guest'}:{state:'READY',private:true}
+    },open:async()=>{
+      if(++counts.open===1&&mode==='timeout')throw new ApiError(408,'timeout')
+      const period={...open.period,from:'2026-02-01T00:00:00.000Z'}
+      return {body:{...open,period,scenes,generation:1,kind:guest?'guest':'private'},view:'active'}
+    },action:async(view,type,choice)=>{
+      counts.action++
+      if(type==='L01')return new Promise((resolve,reject)=>{window.endFirst=()=>reject(new ApiError(503,'late'))})
+      if(mode==='denied')throw new ApiError(403,'denied')
+      if(mode==='withheld')return {state:'WITHHELD'}
+      if(mode==='generation')return {generation:2}
+      if(counts.action===(mode==='timeout'?2:1))throw new ApiError(503,'once')
+      return {type,choice,options:options.slice(0,guest?3:1).map((o,i)=>({...o,units:9-i,leader:i===0}))}
+    }}
+    root.render(createElement(MemoryRouter,null,createElement(Reader,{api,key:mode,guest,close:()=>{}})))
+  }
   window.show=(accounts,basis)=>{
     const avatarUrls=accounts===12?['a','b'].map(x=>'https://avatars.steamstatic.com/'+x.repeat(40)+'_full.jpg'):[]
     const scenes=[{type:'L08g',accounts,basis,avatarUrls,longestFullDays:7,avatar:'https://invalid.test/photo'},{type:'L09',activeDays:2}]
@@ -193,6 +235,7 @@ try{
   await page.evaluate(()=>{document.documentElement.dataset.siteTheme='dark'})
   await page.setViewportSize({width:320,height:480})
   await page.emulateMedia({reducedMotion:'reduce'})
+  await checkReader(page)
   await checkPortraits(page)
   await show(1)
   await show(8)

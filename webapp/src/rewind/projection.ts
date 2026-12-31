@@ -198,7 +198,7 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
   if(!allowed||!object(value)||value.edition!==edition||value.state!=='READY'||!Array.isArray(value.scenes)||value.scenes.length>64||
     !object(value.period)||value.period.zone!=='UTC')return
   const {from,until}=value.period
-  if(typeof from!=='string'||typeof until!=='string'||!from.endsWith('T00:00:00Z')||!until.endsWith('T00:00:00Z'))return
+  if(typeof from!=='string'||typeof until!=='string'||![from,until].every(v=>/T00:00:00(?:\.0{1,9})?Z$/.test(v)))return
   const start=utcDate(from),end=utcDate(until)
   if(!(end>start&&end-start<=366*day))return
   const scenes:Scene[]=[]
@@ -338,7 +338,7 @@ export function project(value:unknown,edition:string,allowed:boolean,pictures?:P
   }
   if(!scenes.length)return
   const format=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'})
-  return {year:new Date(start).getUTCFullYear(),period:format.formatRange(start,end-day)+' · UTC',scenes,start,end}
+  return {year:new Date(start).getUTCFullYear(),period:(format.formatRange?.(start,end-day)??format.format(start)+' – '+format.format(end-day))+' · UTC',scenes,start,end}
 }
 export type Projection=NonNullable<ReturnType<typeof project>>
 

@@ -1,11 +1,12 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {ApiError} from '../api/client'
-import {Button} from './Parts'
+import {Lights} from './Winter'
+import {Button,Modal} from './Parts'
 import {answerCounts} from './projection'
 import {Story} from './Story'
 import type {Slide} from './Player'
 import {CommonStory} from './CommonStory'
-import {readCommon,readStory,type Owner,type Stories} from './bridge'
+import {readCommon,readStory,temporary,type Owner,type Stories} from './bridge'
 
 export function Reader({api,close,login,guest=false,gift,community,alternate,commonApi,owner}:{
   commonApi?:Stories;owner?:Owner
@@ -20,7 +21,7 @@ export function Reader({api,close,login,guest=false,gift,community,alternate,com
     set(undefined)
     fail(0)
     try{
-      const result=await (guest?readCommon:readStory)(api)
+      const result=await (guest?readCommon:readStory)(api,()=>request===version.current)
       if(request===version.current)set(result)
     }catch(e){
       if(request!==version.current)return
@@ -33,22 +34,29 @@ export function Reader({api,close,login,guest=false,gift,community,alternate,com
     void open()
     const reset=()=>{version.current++;set(undefined);fail(401)}
     window.addEventListener('youtrade:session-change',reset)
+    window.addEventListener('youtrade:owner-change',reset)
     window.addEventListener('pagehide',reset)
     window.addEventListener('youtrade:logout',reset)
     const cancel=()=>{version.current++}
     return ()=>{
       cancel()
       window.removeEventListener('youtrade:session-change',reset)
+      window.removeEventListener('youtrade:owner-change',reset)
       window.removeEventListener('pagehide',reset)
       window.removeEventListener('youtrade:logout',reset)
     }
   },[open])
+  const request=version.current
   async function action(kind:string,choice:number|null){
-    const request=version.current
+    if(request!==version.current||!current)throw new Error()
     try{
-      const body=await api.action(current!.view,kind,choice)
+      const body=await api.action(current.view,kind,choice)
       if(request!==version.current)throw new Error()
-      if(!current||'community' in current)return body
+      const reply=body as {state?:unknown;edition?:unknown;generation?:unknown}
+      if(reply?.state!==undefined&&reply.state!=='READY')throw new ApiError(403,'Выпуск недоступен')
+      if(reply?.edition!==undefined&&reply.edition!==api.edition||
+        reply?.generation!==undefined&&reply.generation!==current.generation)throw new ApiError(409,'Просмотр устарел')
+      if('community' in current)return body
       const s=current.data.scenes.find(x=>x.id===kind)
       if(s?.id==='L04'||s?.id==='L08f'){
         const counts=answerCounts(body,kind,choice,s.slots)
@@ -60,6 +68,9 @@ export function Reader({api,close,login,guest=false,gift,community,alternate,com
     }catch(e){
       if(request===version.current){
         const code=e instanceof ApiError?e.status:503
+        // Transport failures belong to this action. Denials invalidate every pending action.
+        if(temporary(code))throw e
+        version.current++
         set(undefined)
         if(code===409&&!retried.current){retried.current=true;void open()}
         else fail(code)
@@ -76,9 +87,17 @@ export function Reader({api,close,login,guest=false,gift,community,alternate,com
   // Only this in-cabinet transition pairs the two views. The public route never receives the owner.
   const localComparison=commonApi&&community&&current?.owner
   if(comparing&&localComparison)return <Reader guest api={commonApi} owner={localComparison} login={login} close={close}/>
-  return current?<Story pictures={current.pictures} gift={gift} community={localComparison?()=>compare(true):community} data={current.data} action={action} close={close}/>:<main className="rw-guest" role="status">
-    <p>{!status?'Открываем итоги…':status===401?'Войдите, чтобы посмотреть итоги':status===409?'Просмотр устарел':'История пока недоступна'}</p>
-    {status===401?<Button onClick={login}>Войти</Button>:status>=500||status===408?<Button onClick={open}>Повторить</Button>:null}
-    <Button onClick={close}>Закрыть</Button>
-  </main>
+  const title=guest?'Итоги всех':'Мой год'
+  return current?<Story pictures={current.pictures} gift={gift} community={localComparison?()=>compare(true):community} data={current.data} action={action} close={close}/>:<Modal label={title} detail close={close}>
+    <article className="rw-reader-state">
+      <Lights/>
+      <header><h2>{title}</h2><Button icon="close" label="Закрыть" onClick={close}/></header>
+      <p role="status">{!status?'Открываем итоги…':status===401?'Войдите, чтобы посмотреть итоги':
+        status===409?'Просмотр устарел':status===408?'Сервер не ответил вовремя':
+        temporary(status)?'Не удалось загрузить итоги':guest?'Общие итоги пока недоступны':'Личные итоги пока недоступны'}</p>
+      {status===401?<Button onClick={login}>Войти</Button>:temporary(status)||status===409?
+        <Button kind="solid" onClick={()=>{retried.current=false;void open()}}>Повторить</Button>:null}
+      {!!status&&status!==401&&!guest&&community&&<Button onClick={community}>Год в Y.CS</Button>}
+    </article>
+  </Modal>
 }

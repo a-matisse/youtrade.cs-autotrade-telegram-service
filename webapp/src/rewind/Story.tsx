@@ -1,6 +1,6 @@
 import {winterArt} from './winterArt'
 import {useEffect,useRef,useState} from 'react'
-import {Player,type Slide} from './Player'
+import {Player,SceneRetry,type Slide} from './Player'
 import {InventoryTime,Speed} from './SaleStories'
 import {useMotion} from './motion'
 import {DayGrid} from './Charts'
@@ -158,20 +158,24 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
   const [index,go]=useState(0)
   const [answers,save]=useState<Record<string,Answer>>({})
   const [memory]=useState<Memory>({})
-  const busy=useRef(false)
+  const busy=useRef<number>()
+  const [failed,fail]=useState<{id:string;choice:number|null}>()
   const active=useRef(0)
   const viewed=useRef({buy:false,sale:false})
   const [first,setFirst]=useState<{key:string;skin:import('./model').Skin;caption:string;stamp:number;label:string}>()
   async function explicit(id:string,choice:number|null,applyResult:(body:unknown,images:Pictures)=>void){
-    if(busy.current||!permitted())return
-    busy.current=true
     const revision=active.current
+    if(busy.current===revision||!permitted())return
+    busy.current=revision
+    fail(undefined)
     try{
       const result=await action(id,choice)
+      if(revision!==active.current||!permitted())return
       const images=await readPictures(result,pictures,id)
       if(revision===active.current&&permitted())applyResult(result,images)
-    }catch{/* The reader clears stale state and handles transport failures. */}
-    finally{busy.current=false}
+    }catch{
+      if(revision===active.current&&permitted())fail({id,choice})
+    }finally{if(busy.current===revision)busy.current=undefined}
   }
   const [scenes,release]=useState(data.scenes)
   const ranking=scenes.find(s=>s.id==='L07')?.podium
@@ -194,14 +198,14 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
           <div className="rw-copy"><small>Итоги торговли</small><h2>Ваш {data.year}<br/><em>на перемотке</em></h2>
             {!first&&<Button kind="accent" onClick={()=>explicit(id,null,(value,images)=>{
               const item=value as {type:string;render:string;name:string;side:string;date:string;observedOnly?:boolean}
-              if(typeof item?.date!=='string'||typeof item.name!=='string')return
+              if(typeof item?.date!=='string'||typeof item.name!=='string')throw Error()
               const ref=storyPortrait(item.render,item.name,images),stamp=utcDate(item.date)
               if(item.type==='L01'&&ref&&item.date.length===10&&['BUY','SELL'].includes(item.side)&&stamp>=data.start&&stamp<data.end){
                 const date=new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',day:'numeric',month:'long'}).format(stamp)
                 setFirst({key:ref.id,skin:candidateSkin(ref),stamp,caption:date,label:(item.side==='BUY'?'Первая покупка':'Первая продажа')+(item.observedOnly||s.observedOnly?' в истории':'')})
                 t.repeat()
-              }
-            })}>{s.observedOnly?'Первая сделка в истории':'С чего всё началось?'}</Button>}
+              }else throw Error()
+            })}>{failed?.id===id?'Повторить загрузку сделки':s.observedOnly?'Первая сделка в истории':'С чего всё началось?'}</Button>}
             <Button onClick={t.next}>Смотреть итоги</Button>
           </div>
           {first&&data.year===2026&&first.stamp<Date.UTC(2027,0,1)?
@@ -260,6 +264,8 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
           const {counts,linked,model,first,double,images:sources,imageAlternatives}=response as Answer
           save(a=>({...a,[id]:{counts,linked,model,first,double,value,images:sources,imageAlternatives,items:illustrations(body,8,images)}}))
         })
+        if(failed?.id===id)return {id,manual:true,render:t=>
+          <SceneRetry retry={()=>respond(failed.choice===null?'skip':s.slots[failed.choice].id)} next={t.next}/>}
         if(!s.quiz&&!result)return {id,manual:true,quiz:true,response:{save:respond},render:()=>
           <div className="rw-copy"><h2>{id==='L04'?'Ваши покупки':'Ваши продажи'}</h2>
             <Button kind="accent" onClick={()=>respond('skip')}>Показать итог</Button></div>}
@@ -272,5 +278,5 @@ export function Story({data,close,action,gift,community,pictures}:{pictures?:Pic
   })
   if(gift&&data.year===2026)slides.push(gift)
   return <Player postcards={firstCard&&postcards(firstCard)} community={community} title={'Мой '+data.year} label="Мой год" period={data.period} slides={slides}
-    index={Math.min(index,slides.length-1)} go={i=>{active.current++;go(i)}} close={()=>{active.current++;close()}} decoration={<Lights/>}/>
+    index={Math.min(index,slides.length-1)} go={i=>{active.current++;fail(undefined);go(i)}} close={()=>{active.current++;close()}} decoration={<Lights/>}/>
 }
