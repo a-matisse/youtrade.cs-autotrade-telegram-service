@@ -1,4 +1,6 @@
-import {useLayoutEffect, useRef, type ReactNode} from 'react'
+import {winterArt} from './winterArt'
+import {localPortrait} from './fixtures'
+import {useLayoutEffect, useState, useRef, type ReactNode} from 'react'
 import {useMotion} from './motion'
 import icons from '../../../shared/site/icons.svg?no-inline'
 import {OperationImage} from '../components/auth/AuthOperationCard'
@@ -28,7 +30,9 @@ export function SideSwitch({sides,value,choose}:{sides:Side[];value:Side;choose:
     options={sides.map(s=>[s,s==='buy'?'Покупки':'Продажи'])}/>
 }
 
-export function Render({skin}:{skin:Skin}){
+export function Render({skin:original}:{skin:Skin}){
+  const [failed,setFailed]=useState<{url:string;again:boolean}>()
+  const skin=failed?.url!==original.url?original:failed.again?winterArt(original.name,original.id):localPortrait(original)
   const [bw,bh]=skin.box??[1,1]
   const [w,h,x,y]=skin.image??[bw,bh,0,0]
   const size=(n:number)=>'min('+92*n/bw+'cqw,'+92*n/bh+'cqh)'
@@ -36,7 +40,7 @@ export function Render({skin}:{skin:Skin}){
     '--bitmap-width':size(w),'--bitmap-height':size(h),
     '--bitmap-centre':50*(w-bw-2*x)/w+'% '+50*(h-bh-2*y)/h+'%',
   } as React.CSSProperties
-  return <span className="rw-render" style={style} data-item={skin.id} role="img" aria-label={skin.name}>
+  return <span className="rw-render" onErrorCapture={()=>{if(!skin.illustration)setFailed({url:original.url,again:skin!==original})}} style={style} data-item={skin.id} role="img" aria-label={skin.name}>
     <OperationImage key={skin.url} url={skin.url}/>
     <span className="rw-missing">Изображение недоступно</span>
   </span>

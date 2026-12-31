@@ -18,7 +18,7 @@ function Prize({skin,sale,recognition}:{skin:Skin;sale:boolean;recognition:boole
   const bitmap=useRef<HTMLDivElement>(null)
   const id=useId().replaceAll(':','')
   // The catalog keeps an HTTPS URL only when the CDN permits display but not pixel reads.
-  const displayOnly=skin.url.startsWith('https:')
+  const displayOnly=skin.illustration||skin.url.startsWith('https:')
   useEffect(()=>{
     if(displayOnly)return
     let alive=true

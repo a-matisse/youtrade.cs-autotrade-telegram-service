@@ -1,5 +1,5 @@
 export type Side = 'buy'|'sell'
-export type Skin = {id:string;name:string;url:string;print?:Skin;backup?:string;category?:string;box?:[number,number];image?:[number,number,number,number]}
+export type Skin = {id:string;name:string;url:string;print?:Skin;illustration?:boolean;backup?:string;category?:string;box?:[number,number];image?:[number,number,number,number]}
 export type Profile = 'guest'|'both'|'buy'|'sell'|'empty'|'service'
 export type GiftMode = 'none'|'ready'|'slow'|'error'|'issued'|'active'|'used'|'expired'
 export type Scenario = {

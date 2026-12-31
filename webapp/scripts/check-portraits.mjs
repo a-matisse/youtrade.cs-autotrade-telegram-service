@@ -41,6 +41,46 @@ export async function checkPortraits(page){
   },{original,backup})
   const pixel=[248,0,248,255]
   assert.deepEqual(report,{distinct:true,source:original,awardPixel:pixel,rowPixel:pixel})
+  const fallback=await page.evaluate(async original=>{
+    const {winterArt}=await import('/src/rewind/winterArt.ts')
+    const {paint}=await import('/src/rewind/artwork.ts')
+    const models=['AWP','AK-47','Glock-18','★ Bayonet','★ Hand Wraps','MP7','Nova','Revolution Case','Sticker']
+    const canvas=document.createElement('canvas')
+    canvas.className='rw'
+    canvas.width=1080
+    canvas.height=1920
+    document.body.append(canvas)
+    const c=canvas.getContext('2d')
+    const data=await Promise.all(models.map(async model=>{
+      const skin=winterArt(model+' | Test')
+      const image=new Image()
+      image.src=skin.url
+      await image.decode()
+      c.clearRect(0,0,180,180)
+      c.drawImage(image,0,0,180,180)
+      return c.getImageData(90,90,1,1).data[3]
+    }))
+    const name='AWP | Test'
+    const skin={name,id:'x',url:original}
+    const award={title:'Award',price:1,day:1,side:'buy',skin,name}
+    await paint(canvas,{style:'skin',award},()=>true)
+    const awardPixel=c.getImageData(540,920,1,1).data[0]
+    await paint(canvas,{style:'five',five:{rows:[{rank:1,skin,name}]}},()=>true)
+    const rowPixel=c.getImageData(326,1166,1,1).data[0]
+    const {skins}=await import('/src/rewind/fixtures.ts')
+    skins.test={...skin,url:'data:image/png;base64,AA=='}
+    try{
+      await paint(canvas,{style:'skin',record:'favourite',champion:'test',wins:3},()=>true)
+    }finally{
+      delete skins.test
+    }
+    const favouritePixel=c.getImageData(540,920,1,1).data[0]
+    const png=canvas.toDataURL().startsWith('data:image/png')
+    canvas.remove()
+    return {data,awardPixel,rowPixel,png,favouritePixel}
+  },original)
+  assert.deepEqual(fallback.data,Array(9).fill(255))
+  assert.ok(fallback.awardPixel>150&&fallback.rowPixel>150&&fallback.favouritePixel>150&&fallback.png)
   await page.unroute(original)
   await page.unroute(backup)
   for(const type of ['L04','L08f']){

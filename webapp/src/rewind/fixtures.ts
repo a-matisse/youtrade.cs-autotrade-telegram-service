@@ -11,7 +11,8 @@ import talon from './images/talon.png'
 import red from './images/red.png'
 import line from '../assets/skins/hero/awp/awp-redline.png'
 import lore from '../assets/skins/hero/knife/m9-bayonet-lore.png'
-import type {PortraitRef} from './catalog'
+import {storyPortrait,type PortraitRef} from './catalog'
+import {winterArt} from './winterArt'
 import type {Skin} from './model'
 
 export const period = '1 января — 27 декабря 2026 · UTC'
@@ -43,6 +44,12 @@ export function featured(award:NonNullable<import('./access').Edition['award']>&
 }
 // Fixed visual illustration of simultaneous holding, independent of real trades.
 export const illustrations=['blood','kill','dragon']
+// Use only an exact local match. Otherwise the holiday ornament denotes the class.
+export function localPortrait(skin:Skin):Skin{
+  const key=storyPortrait('neutral',skin.name)?.local
+  if(key&&skins[key].url!==skin.url)return {...skins[key],id:skin.id,name:skin.name}
+  return winterArt(skin.name,skin.id)
+}
 export function candidateSkin({id,name,local,skin}:PortraitRef):Skin{
   return skin??{...skins[local??id],id,name}
 }

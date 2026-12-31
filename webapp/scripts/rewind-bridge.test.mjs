@@ -104,7 +104,7 @@ test('Private WebP references are bound to their view, name and action',async()=
   for(const type of ['L12','L16','L05','L06','L17','L08e','L08c','L18']){
     const dto={type,name,render}
     assert.equal((await readPictures({scenes:[dto]},known)).get(render),skin)
-    assert.equal((await readPictures({...dto,images:{[render]:'invalid'}},known,type)).size,0)
+    assert.equal((await readPictures({...dto,images:{[render]:'invalid'}},known,type)).get(render).illustration,true)
   }
 })
 
@@ -122,7 +122,7 @@ test('Steam display fallback requires a verified economy image and successful de
   t.after(()=>{delete globalThis.Image})
   const request=t.mock.method(globalThis,'fetch',async()=>{throw new TypeError('CORS')})
   assert.deepEqual((await read(url)).get(hash(url)).box,[120,80])
-  assert.equal((await read(url+'x',hash(url))).size,0)
+  assert.equal((await read(url+'x',hash(url))).get(hash(url)).illustration,true)
   assert.match((await read(url+'x')).get(hash(url+'x')).url,/^data:image\/svg/)
   const other=url.replace('economy','other')
   assert.match((await read(other)).get(hash(other)).url,/^data:image\/svg/)
@@ -133,7 +133,7 @@ test('Steam display fallback requires a verified economy image and successful de
   const broken=await readPictures({scenes:[record],images:{[record.render]:url}})
   assert.match(broken.get(record.render).url,/^data:image\/svg/)
   assert.equal(broken.get(record.render).name,record.name)
-  assert.equal((await readPictures({scenes:[record],images:{[record.render]:url+'x'}})).size,0)
+  assert.equal((await readPictures({scenes:[record],images:{[record.render]:url+'x'}})).get(record.render).illustration,true)
 })
 
 test('7 days 2 hours across 8 calendar days, ISO timestamps remain exact',()=>{
@@ -192,7 +192,25 @@ test('aliases, missing CDN and changed alternatives remain bound to the current 
   const next=await readPictures({...body,imageAlternatives:{}},pictures)
   assert.match(next.get(render).url,/^data:image\/svg/)
   assert.deepEqual(attempts,[main,spare,main])
-  assert.equal((await readPictures({...body,images:{[render]:spare}},pictures)).size,0)
+  assert.equal((await readPictures({...body,images:{[render]:spare}},pictures)).get(render).illustration,true)
   assert.equal(storyPortrait('neutral','Souvenir AWP | Redline (Field-Tested)').local,'line')
   assert.equal(storyPortrait('neutral','AWP | Redline 2').local,undefined)
+})
+
+test('L03, L08 and L14 keep individual fallback ornaments without leaking unverified alternatives',async t=>{
+  const render='c'.repeat(64)
+  const items=['AWP | Winter','★ Hand Wraps | Snow','Knife | Ice'].map(name=>({render,name}))
+  const scenes=[{type:'L03',buy:{units:5,items}},{type:'L14',familyCount:9,items},
+    {type:'L08',sell:{units:5,dates:['2026-02-15'],items}}]
+  const response={...open,scenes,imageAlternatives:{[render]:['https://cdn.steamstatic.com/unused']}}
+  const request=t.mock.method(globalThis,'fetch',async()=>{throw Error('unverified')})
+  const pictures=await readPictures(response)
+  const [totals,collection,peak]=project(response,open.edition,true,pictures).scenes
+  for(const refs of [totals.rows[0].items,collection.items,peak.data.peakItems.sell]){
+    assert.deepEqual(refs.map(v=>v.name),items.map(v=>v.name))
+    assert.equal(new Set(refs.map(v=>v.skin.url)).size,3)
+    assert.ok(refs.every(o=>o.skin.illustration))
+  }
+  await readPictures(response,pictures)
+  assert.equal(request.mock.callCount(),0)
 })

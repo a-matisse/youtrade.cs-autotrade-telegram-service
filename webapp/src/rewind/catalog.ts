@@ -1,3 +1,4 @@
+import {winterArt} from './winterArt.ts'
 import type {Skin} from './model'
 
 // Public render keys are opaque. Only the image map can supply a CDN reference.
@@ -134,13 +135,11 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
   const images=row(body.images)?body.images:{}
   const alternatives=row(body.imageAlternatives)?body.imageAlternatives:{}
   const names=new Map<string,Set<string>>()
-  const fallback=new Set<string>()
-  function include(list:unknown,allowNeutral=false){
+  function include(list:unknown){
     if(!Array.isArray(list))return
     for(const item of list){
       if(!row(item)||typeof item.render!=='string'||!digest.test(item.render))continue
       const {render,name}=item
-      if(allowNeutral)fallback.add(render)
       if(typeof name!=='string'||name.length>200||!name.trim())continue
       const group=names.get(render)??new Set<string>()
       group.add(name)
@@ -153,8 +152,8 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
   for(const s of scenes){
     if(!row(s))continue
     if(s.type==='G01'||s.type==='L04'||s.type==='L08f'){
-      if(Array.isArray(s.options)&&s.options.length<=3)include(s.options,true)
-      if(s.type==='G01'&&!hidden)include(s.reach,true)
+      if(Array.isArray(s.options)&&s.options.length<=3)include(s.options)
+      if(s.type==='G01'&&!hidden)include(s.reach)
     }
     if(s.type==='L03'||s.type==='L08'){
       for(const side of [s.buy,s.sell]){
@@ -162,23 +161,38 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
       }
     }
     if((s.type==='L14'||s.type==='L04'&&action)&&Array.isArray(s.items)&&s.items.length<=8)include(s.items)
-    if(s.type==='L08a')include([s.example],true)
-    if(s.type==='L07'&&Array.isArray(s.rows)&&s.rows.length<=5)include(s.rows,true)
-    if(s.type==='L01'&&action&&kind==='L01')include([s],true)
-    if(typeof s.type==='string'&&['L12','L16','L17','L08c','L18','L08e','L05','L06'].includes(s.type))include([s],true)
-    if(s.type==='G06'&&Array.isArray(s.items)&&s.items.length<=5)include(s.items,true)
-    if(!hidden&&s.type==='G05'&&row(s.months))Object.values(s.months).forEach(list=>include(list,true))
+    if(s.type==='L08a')include([s.example])
+    if(s.type==='L07'&&Array.isArray(s.rows)&&s.rows.length<=5)include(s.rows)
+    if(s.type==='L01'&&action&&kind==='L01')include([s])
+    if(typeof s.type==='string'&&['L12','L16','L17','L08c','L18','L08e','L05','L06'].includes(s.type))include([s])
+    if(s.type==='G06'&&Array.isArray(s.items)&&s.items.length<=5)include(s.items)
+    if(!hidden&&s.type==='G05'&&row(s.months))Object.values(s.months).forEach(list=>include(list))
   }
   await Promise.allSettled([...names].map(async ([id,group])=>{
     const [first]=group
     const cached=known?.get(id)
+    function bind(skin?:Skin){
+      // One image may represent several finishes or editions. Keep the exact names
+      // declared in this step and distinct voting identities, sharing only pixels.
+      for(const name of group){
+        const key=(cached?.name??first)===name?id:id+'-'+name
+        const bitmap=skin??winterArt(name,key)
+        const item=bitmap.name===name&&bitmap.id===key?bitmap:{...bitmap,name,id:key}
+        if(item!==bitmap&&item.print)item.print={...item.print,name,id:key}
+        pictures.set(key,item)
+        if(name===first)pictures.set(id,item)
+      }
+    }
+    // Even a failed hash check, unavailable Web Crypto or a decoder exception
+    // may use the declared name, never the rejected URL or its alternatives.
+    bind()
     const source=images[id]===undefined&&cached?undefined:await verifiedSource(id,images[id])
-    if(!source&&(!cached||images[id]!==undefined))return
+    if(!source&&images[id]!==undefined)return
     const more=alternatives[id]
-    const backups=Array.isArray(more)?[...new Set(more.slice(0,3).filter(allowed))].filter(url=>url!==source):[]
+    const backups=(source||cached&&!cached.illustration)&&Array.isArray(more)?[...new Set(more.slice(0,3).filter(allowed))].filter(url=>url!==source):[]
     const signal=AbortSignal.timeout(6500)
     const current=!source&&more===undefined&&[...group].every(name=>known?.get(id+'-'+name)?.name===name||cached?.name===name)
-    let skin=cached&&!cached.url.startsWith('data:image/svg')&&
+    let skin=cached&&!cached.illustration&&
       (!cached.backup||backups.includes(cached.backup)||current)?cached:undefined
     if(skin?.print&&!current)skin={...skin,print:undefined}
     if(!skin&&source)skin=await decode(id,first,source,backups.length?AbortSignal.timeout(3200):signal)
@@ -192,16 +206,7 @@ export async function readPictures(body:unknown,known?:Pictures,kind?:string):Pr
         if(!skin.url.startsWith('https:')||skin.print)break
       }
     }
-    // One image may represent several finishes or editions. Keep the exact names
-    // declared in this step and distinct voting identities, sharing only pixels.
-    for(const name of group){
-      const key=(cached?.name??first)===name?id:id+'-'+name
-      const bitmap=skin??(fallback.has(id)?parcel(name):undefined)
-      if(!bitmap)continue
-      const item=bitmap.name===name&&bitmap.id===key?bitmap:{...bitmap,name,id:key}
-      pictures.set(key,item)
-      if(!pictures.has(id))pictures.set(id,item)
-    }
+    if(skin)bind(skin)
   }))
   return pictures
 }
@@ -214,26 +219,17 @@ export function pictureFor(item:Row,pictures?:Pictures){
 
 export function storyPortrait(render:unknown,name:string,pictures?:Pictures):PortraitRef|undefined{
   const ref=portrait(render,name,pictures)
-  if(render==='neutral'||ref?.skin?.url.startsWith('data:image/svg')){
+  if(render==='neutral'||ref?.skin?.illustration){
     for(const code of Object.keys(stock)){
       const local=asset(code,name)
       if(local)return {id:ref?.id??'neutral-'+name,name,local}
     }
   }
   if(render==='neutral'&&name.trim()&&name.length<=200){
-    const skin=parcel(name)
+    const skin=winterArt(name)
     return {id:skin.id,name,skin}
   }
   return ref
-}
-
-function parcel(name:string):Skin{
-  const id='neutral-'+name
-  // A generic wrapped parcel keeps the layout and reveal without suggesting a different item.
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">'+
-    '<path fill="#d9a954" d="M48 65h144v105H48z"/><path fill="#ffe5a7" d="M38 48h164v35H38z"/>'+
-    '<path fill="none" stroke="#bf4147" stroke-width="13" d="M120 170V48C55 48 75-29 120 48C165-29 185 48 120 48Z"/></svg>'
-  return {id,name,url:'data:image/svg+xml,'+encodeURIComponent(svg),box:[240,180],image:[240,180,0,0]}
 }
 
 export function portrait(render:unknown,name:string,pictures?:Pictures):PortraitRef|undefined{

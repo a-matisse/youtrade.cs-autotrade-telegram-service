@@ -267,7 +267,7 @@ try{
   await Promise.all([page.waitForEvent('download'),button('Сохранить PNG').click()])
   await page.evaluate(()=>window.favourite())
   await button('Показать итог').click()
-  await page.waitForFunction(()=>document.querySelector('.rw-quiz img')?.naturalWidth===240)
+  await page.waitForFunction(()=>document.querySelector('.rw-quiz img')?.naturalWidth===720)
   await button('Далее').click()
   await page.getByText('Одним любимчиком дело не ограничилось').waitFor()
   for(const [generation,guest] of [[3,false],[4,false],[3,true]]){
@@ -314,7 +314,11 @@ try{
       await scene(id)
       if(id==='L14'&&modern)assert.equal(await page.locator('.rw-model img').count(),3)
       if(id==='L08b')assert.doesNotMatch(await page.locator('.rw-scene').innerText(),/авто/i)
-      if(id==='L08d')assert.equal(await page.locator('figcaption').innerText(),'Test | Rose')
+      if(id==='L08d'){
+        await page.locator('figure .rw-render img').dispatchEvent('error')
+        await page.waitForFunction(()=>document.querySelector('figure .rw-render img')?.naturalWidth===720)
+        assert.equal(await page.locator('figcaption').innerText(),'Test | Rose')
+      }
       if(id==='L07')assert.equal(await page.locator('.rw-podium img').count(),5)
     }
     await page.waitForSelector('.rw-scene canvas.rw-poster[aria-busy=false]')

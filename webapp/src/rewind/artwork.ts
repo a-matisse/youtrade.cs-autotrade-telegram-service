@@ -1,9 +1,10 @@
+import {winterArt} from './winterArt'
 import type {Skin} from './model'
 import {amount,type PodiumData} from './outcomes'
 import {drawBrand,loadMark} from './Brand'
 import {drawAward,silhouette} from './outline'
 import {stamp} from './publicLink'
-import {period,featured,skins,volumes,year} from './fixtures'
+import {localPortrait,period,featured,skins,volumes,year} from './fixtures'
 import {number,money} from './model'
 import {date,dayWord,unit,type Trading,type demoSteam} from './daily'
 
@@ -17,23 +18,37 @@ export type Artwork={qr?:boolean;five?:PodiumData;prices?:boolean;projection?:{y
 export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boolean){
   const {projection,style,award,record,trading,service,calendar}=art
   const original=award?featured(award,art.long):record==='favourite'?skins[art.champion!]:undefined
-  const skin=original?.print??original
-  const [mark,shape]=await Promise.all([loadMark(),skin&&!skin.url.startsWith('https://')?silhouette(skin).catch(()=>undefined):undefined,document.fonts.ready])
+  function printable(source:Skin){
+    return source.print??(source.url.startsWith('https:')?localPortrait(source):source)
+  }
+  const skin=original&&printable(original)
+  const [mark,shape]=await Promise.all([loadMark(),skin&&!skin.illustration?silhouette(skin).catch(()=>undefined):undefined,document.fonts.ready])
   const five=art.five?.rows
   // Ranking thumbnails only need the existing crop. Reserve contour tracing for awards.
-  async function bitmap(skin:Skin){
+  async function bitmap(skin:Skin):Promise<{source:HTMLImageElement;width:number;height:number;left:number;top:number}|undefined>{
     if(skin.url.startsWith('https:'))return
     const source=new Image()
     source.src=skin.url
-    try{await source.decode()}catch{return}
+    try{await source.decode()}catch{
+      if(!skin.illustration)return bitmap(winterArt(skin.name,skin.id))
+      return
+    }
     const [width,height]=skin.box??[source.naturalWidth,source.naturalHeight]
     const [,,left,top]=skin.image??[width,height,0,0]
     return {source,width,height,left,top}
   }
-  const images=five&&await Promise.all(five.map(row=>bitmap(row.skin?.print??row.skin??skins[row.key])))
-  const plain=award&&skin&&!shape?await bitmap(skin):undefined
+  const images=five&&await Promise.all(five.map(row=>bitmap(printable(row.skin??skins[row.key]))))
+  const plain=skin&&!shape?await bitmap(skin):undefined
   if(!valid())return
   const c=target.getContext('2d')!
+  function drawItem(){
+    if(shape)drawAward(c,shape)
+    else if(plain){
+      const {width,height,left,top,source}=plain
+      const ratio=Math.min(970/width,670/height)
+      c.drawImage(source,left,top,width,height,540-width*ratio/2,920-height*ratio/2,width*ratio,height*ratio)
+    }
+  }
   c.imageSmoothingQuality='high'
   const vars=getComputedStyle(target)
   const color=(name:string)=>vars.getPropertyValue('--rw-'+name).trim()
@@ -129,15 +144,10 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
     text(scope??(award.tied?'Совместный рекорд':label),498,58,sale?'ice':'ribbon')
     glow(540,920,530,sale?'sale':'buy',.48)
     if(shape||plain){
-      if(shape)drawAward(c,shape)
-      else if(plain){
-        const {width,height,left,top,source}=plain
-        const ratio=Math.min(970/width,670/height)
-        c.drawImage(source,left,top,width,height,540-width*ratio/2,920-height*ratio/2,width*ratio,height*ratio)
-      }
+      drawItem()
       text(skin.name,1390,80)
     }else{
-      // A display-only CDN image must never taint the downloadable canvas.
+      // Preserve the caption if even the embedded vector cannot be decoded.
       const [model,...rest]=skin.name.split(/ [|∣] /)
       for(const r of [310,370,430]){
         c.strokeStyle=color('wire')
@@ -152,7 +162,7 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
     }
     text(money(award.price),1600,158,tone)
     if(scope||award.tied)text((scope&&award.tied?'Совместный рекорд · ':'')+label,1710,54)
-  }else if(item&&skin&&record&&shape){
+  }else if(item&&skin&&record){
     const tone=record==='talon'?'sale':'gold'
     text(records[record]==='Любимчик'?titles.skin:records[record],497,107,'gold')
     text(year,618,102,'ribbon')
@@ -165,10 +175,10 @@ export async function paint(target:HTMLCanvasElement,art:Artwork,valid:()=>boole
       c.arc(540,968,r,0,2*Math.PI)
       c.stroke()
     }
-    drawAward(c,shape)
-    const [model,finish]=skin.name.split(' ∣ ')
+    drawItem()
+    const [model,finish]=skin.name.split(/ [∣|] /)
     text(model,1480,72)
-    text(finish,1572,78)
+    if(finish)text(finish,1572,78)
     text(record==='favourite'?number(art.wins!)+' '+unit(art.wins!,'покупка','покупки','покупок'):'Самая крупная продажа',1690,57,tone)
   }else if(style==='days'){
     text(titles.days,512,111)

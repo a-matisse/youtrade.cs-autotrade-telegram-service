@@ -1,3 +1,4 @@
+import {winterArt} from './winterArt'
 import {useEffect,useRef,useState} from 'react'
 import {Player,type Slide} from './Player'
 import {InventoryTime,Speed} from './SaleStories'
@@ -116,7 +117,7 @@ function Activity({start,end,dates,streak}:{start:number;end:number;dates:string
 
 const permitted=()=>!readPortfolioPrivacy()
 type TiedScene=Extract<Projection['scenes'][number],{slots:unknown}>
-type Sources={images?:unknown;imageAlternatives?:unknown}
+type Sources={images?:Record<string,unknown>;imageAlternatives?:Record<string,unknown>}
 
 // Decode only the visible page of a tie. Some editions contain hundreds of winners.
 function TiedLeaders({scene,answer,pictures}:{scene:TiedScene;answer:Answer;pictures?:Pictures}){
@@ -127,7 +128,7 @@ function TiedLeaders({scene,answer,pictures}:{scene:TiedScene;answer:Answer;pict
   useEffect(()=>{
     let live=true
     const options=scene.slots.slice(start,start+3)
-    const body={type:scene.id,options,images:answer.images??scene.images,imageAlternatives:answer.imageAlternatives??scene.imageAlternatives}
+    const body={type:scene.id,options,images:{...scene.images,...answer.images},imageAlternatives:{...scene.imageAlternatives,...answer.imageAlternatives}}
     void readPictures(body,pictures,scene.id).then(images=>{if(live)set({page,images})})
     return ()=>{live=false}
   },[answer,page,pictures,scene,start])
@@ -145,7 +146,7 @@ function TiedLeaders({scene,answer,pictures}:{scene:TiedScene;answer:Answer;pict
       {items.map(({render,name})=>{
         const ref=ready&&storyPortrait(render,name,loaded.images)
         return <div key={name} className="rw-option"><div className="rw-answer">
-          {ref?<Render skin={candidateSkin(ref)}/>:<span/>}
+          {ready?<Render skin={ref?candidateSkin(ref):winterArt(name)}/>:<span/>}
           <strong>{name}</strong>
         </div></div>
       })}
